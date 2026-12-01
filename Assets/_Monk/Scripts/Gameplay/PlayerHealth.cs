@@ -53,6 +53,8 @@ namespace Monk.Gameplay
         }
 
         /// <summary>True if the body sphere touches the box (used for door crushing).</summary>
+        public void Heal(float amount) => Health = Mathf.Min(maxHealth, Health + Mathf.Max(0f, amount));
+
         public bool Overlaps(Bounds b) => b.SqrDistance(BodyPosition) <= BodyRadius * BodyRadius;
 
         public void Damage(float amount, string cause)

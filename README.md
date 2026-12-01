@@ -23,26 +23,29 @@ Tests: Window > General > Test Runner > EditMode.
 - **Surface slip:** `SurfaceProperties.slipPercentage` (0 = rough bark, full traction; 1 = ice, hands slide). Presets: Rough, Normal, Smooth, Slick, Ice. The gym's north wall has one strip per preset.
 - **Arm-span scaling:** hold both grips with arms stretched out for 1.5 s (`ArmSpanCalibrator`). Hand reach scales by `referenceArmSpan / measuredSpan`, saved in PlayerPrefs.
 
-## The facility hub and Level 0
+## The liminal suburb
 
-Menu **Monk > Build Backrooms Map** (empty scene, URP assigned) generates everything: the facility hub, the Backrooms maze below it, the player rig and all gameplay. Save the scene afterwards. **Monk > Build Backrooms Map (new random layout)** builds a different maze. The hub is always the same.
+Menu **Monk > Build Liminal Suburb** (empty scene, URP assigned) generates the whole world, the spawn hub, the player rig and all systems. Save the scene afterwards. **Monk > Build Liminal Suburb (new random layout)** builds a different village (new seed).
 
-### Spawn hub (Async-style research facility)
-A concrete complex at ground level beside a huge open atrium, with grimy PBR concrete (normal maps, scuffs, streaks), metal floor grates and diamond plate with scuffed metallic reflections, hazard stripes, exposed conduits and hanging cable bundles.
-- **Observation window:** a wall-sized wire-reinforced glass window (unbreakable) looking out across the atrium and the maze beyond. Spot hazards (and, later, monsters) before you go out.
-- **Entry airlock:** a heavy blast door with glowing push-buttons (inside and out) that slides open with hydraulic sound, flashing warning lamps and a controller rumble. Beyond it is a flat, hazard-striped arrival apron level with the floor of Level 0: walk straight out into the atrium, no drop.
-- **Cosmetics wing:** a real-time reflective mirror (a hidden camera renders your reflection with an off-axis frustum, only while you are near), mannequins wearing sample outfits, rotating hologram displays, and a wardrobe board with buttons for hat, visor, badge and seven hazmat suit colours. Your choices are saved. Head, hat and visor are on a layer your own camera cannot see, but the mirror can.
-- **Computer terminal:** a retro CRT with a physical keyboard of tappable keys. Type a display name (shown on a name tag over your head in the mirror, saved) and flip to a server-stats page.
-- **Gamemode console:** four big mode buttons (Standard Escape, Infection / Tag, Lights Out, Speedrun), two levers (alarm mute, prep time) and glowing status screens. Changing the mode changes the hub: cool white / pulsing red with a siren and rotating beacons / near-dark amber with a klaxon / racing green chase lights with a ticking beep. Gamemodes themselves come later; for now the room reacts and keeps the choice.
-- **CCTV wall:** six live monitors showing real cameras placed in the atrium, the Pitfalls, a relay station and three corridors. Cameras render one at a time and only while you are near the wall, and the maze around them is kept loaded.
+The look is a pastel, empty, uncanny suburb: rolling bright-green hills under a pale blue sky, a dirt path winding up a big hill to a white water tower, cream two-storey clapboard houses with brown gabled roofs, white four-pane windows and a tan side wing, white picket fences. Nobody is home.
 
-### Level 0
-- A seeded 44 x 44 cell maze (176 m) with a low 2.6 m ceiling from `MapLayout.cs`: thin partition walls, dead ends, loops, pillar halls, tall halls with catwalks, flooded areas, three Pitfalls rooms, two server stations. Tests check everything is reachable from the atrium.
-- **Looks:** three wallpapers, three carpets and two ceiling tiles that change across the map, with normal maps (fabric weave, embossed paper), water stains, peeling corners, mold, cracks, tally marks and spray arrows. Textures are generated in code into `Assets/_Monk/Art/Generated` (delete with Monk > Delete Generated Map Textures). All sounds are synthesised at runtime.
-- **Verticality:** fallen drywall ramps, climbable server racks with crates stacked on top, crate stacks, shelving, cubicles, overhead pipes and cross bars to swing from, ventilation ducts, drywall holes through partitions, catwalks.
-- **Fire doors:** heavy doors in the corridors, worked by hand with push-buttons on both sides of both walls. Closing warns with sparks and beeps, then drops hard; being under it eliminates you. Six of them start locked (red lamps).
-- **Emergency fuse boxes** hidden in dead ends (some half-buried under drywall): flip the lever to unlock the doors wired to it, or to restore the ceiling lights (even dead ones) around it for a minute.
-- **Audio and haptics:** a fluorescent hum that rises in pitch near a panel, vent rumbles, wet carpet squelches, echoing distant footsteps, a hallway reverb; both controllers rumble when a heavy door slams nearby, and on button, lever and fuse hits.
+### The world
+- **Terrain:** 360 m of rolling hills (procedural mesh chunks with mesh colliders), ringed by steep hills so there is no way out. House pads and the hub pad are levelled; everything comes from a seed (`SuburbLayout.cs`, with tests).
+- **Houses (12):** each has a front door that is always open, a ground floor with a living room, a bed and a kitchen wing, a staircase, and an upper floor with two more beds. Windows are real openings with glass.
+- **Food and water in every house:** a fridge and tap that never run out, plus apples, bread, tinned food, water bottles and a jug that vanish for a while when used and then come back. Slap them to eat or drink.
+- **Beds:** slap a bed to sleep: the screen fades, eight hours pass, you wake rested.
+- **Needs:** hunger, thirst and energy drain slowly. Starving or going thirsty hurts; you slowly heal while fed and watered. Raise your left hand in front of you for the wrist display: time, health, food, water, energy.
+- **Day and night:** one directional light is the sun by day and the moon by night. Sky, fog, ambient light, stars, moon and the glow of every window follow the time (a full day is 16 minutes). After dusk the nearest lamps in houses and along the path switch on. The water tower has a red beacon.
+- **Sound:** wind all day, birds in daylight, crickets at night, grass rustle, wood thuds, quiet hand touches.
+
+### Spawn hub
+A concrete facility at the north edge of the village, level with the ground, its airlock opening onto a flat apron where the main path starts.
+- **Observation window:** a wide wire-reinforced glass window looking out over the village.
+- **Airlock:** a heavy blast door with glowing push-buttons (inside and out), hydraulic sound, flashing lamps and a controller rumble.
+- **Cosmetics wing:** a real-time mirror (a hidden camera renders your reflection with an off-axis frustum, only while you are near), mannequins, rotating holograms, and a wardrobe board for hat, visor, badge and seven hazmat colours. Choices are saved. Your head, hat and visor are on a layer your own camera cannot see, but the mirror can.
+- **Terminal:** a retro CRT with a physical keyboard. Type a display name (shown on a name tag in the mirror, saved) and flip to a stats page that includes the in-game clock.
+- **Gamemode console:** four mode buttons, two working levers and status screens. Changing the mode changes the hub's lights and alarms: cool white / pulsing red with a siren / dim amber with a klaxon / racing green with a ticking beep. Gamemodes themselves come later.
+- **CCTV wall:** six live monitors showing real cameras on the water tower, the arrivals apron, three streets and the hill path. Cameras render one at a time and only while you are near the wall.
 
 ### Performance
-The maze is built in 24 m blocks and `ChunkVisibility` keeps only the blocks within about 56 m active (plus those around the CCTV cameras while you are at the monitors), hidden in fog. Floors, ceilings and walls are merged into runs and batching-static. This is still a lot of geometry for a standalone headset: if Quest struggles, lower `radius` on `ChunkVisibility`, raise the fog density, or reduce `DefaultSize` in `MapLayout`.
+This is a lot of world for a standalone headset: terrain and houses are batching-static where they can be, there are no realtime shadows, and only a handful of real lights are on at night (`NightLightManager.maxLit`). If Quest struggles, reduce the number of houses in `SuburbLayout`, raise the fog density, or lower `farClipPlane`.

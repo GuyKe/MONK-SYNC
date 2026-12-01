@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Monk.EditorTools
@@ -61,6 +62,78 @@ namespace Monk.EditorTools
             mesh.triangles = tris;
             mesh.RecalculateBounds();
             return mesh;
+        }
+
+        /// <summary>A triangular prism (a gable end): base along X, apex up, extruded along Z. Centred on the base's middle.</summary>
+        public static Mesh TrianglePrism(Vector3 worldCenter, float width, float height, float thickness, float metersPerTile)
+        {
+            float hw = width * 0.5f, ht = thickness * 0.5f;
+            Vector3 a = new Vector3(-hw, 0f, 0f), b = new Vector3(hw, 0f, 0f), c = new Vector3(0f, height, 0f);
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tris = new List<int>();
+            var mid = new Vector3(0f, height * 0.33f, 0f);
+
+            void Quad(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3)
+            {
+                Vector3 centre = (p0 + p1 + p2 + p3) * 0.25f;
+                Vector3 n = Vector3.Cross(p1 - p0, p2 - p0);
+                if (Vector3.Dot(n, centre - mid) < 0f) { var t = p1; p1 = p3; p3 = t; }
+                int i = verts.Count;
+                foreach (var p in new[] { p0, p1, p2, p3 })
+                {
+                    verts.Add(p);
+                    Vector3 w = worldCenter + p;
+                    uvs.Add(new Vector2(Mathf.Abs(n.z) > Mathf.Abs(n.x) ? w.x : w.z, w.y) / metersPerTile);
+                }
+                tris.Add(i); tris.Add(i + 1); tris.Add(i + 2);
+                tris.Add(i); tris.Add(i + 2); tris.Add(i + 3);
+            }
+            void Face(float z, bool front)
+            {
+                int i = verts.Count;
+                foreach (var p in new[] { a, b, c })
+                {
+                    var q = new Vector3(p.x, p.y, z);
+                    verts.Add(q);
+                    Vector3 w = worldCenter + q;
+                    uvs.Add(new Vector2(w.x, w.y) / metersPerTile);
+                }
+                if (front) { tris.Add(i); tris.Add(i + 2); tris.Add(i + 1); }
+                else { tris.Add(i); tris.Add(i + 1); tris.Add(i + 2); }
+            }
+
+            Face(ht, true);
+            Face(-ht, false);
+            Quad(new Vector3(a.x, 0f, -ht), new Vector3(b.x, 0f, -ht), new Vector3(b.x, 0f, ht), new Vector3(a.x, 0f, ht));
+            Quad(new Vector3(a.x, 0f, -ht), new Vector3(c.x, c.y, -ht), new Vector3(c.x, c.y, ht), new Vector3(a.x, 0f, ht));
+            Quad(new Vector3(b.x, 0f, -ht), new Vector3(c.x, c.y, -ht), new Vector3(c.x, c.y, ht), new Vector3(b.x, 0f, ht));
+
+            var mesh = new Mesh { name = "GableEnd" };
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>Merges boxes (already placed in world space) into one mesh, for fences and similar repeated pieces.</summary>
+        public static Mesh Merge(List<(Vector3 centre, Vector3 size, Quaternion rotation)> boxes, float metersPerTile)
+        {
+            var combine = new CombineInstance[boxes.Count];
+            for (int i = 0; i < boxes.Count; i++)
+            {
+                var b = boxes[i];
+                combine[i].mesh = Box(b.centre, b.size, metersPerTile);
+                combine[i].transform = Matrix4x4.TRS(b.centre, b.rotation, Vector3.one);
+            }
+            var merged = new Mesh { name = "Merged" };
+            merged.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            merged.CombineMeshes(combine, true, true);
+            merged.RecalculateBounds();
+            foreach (var c in combine) Object.DestroyImmediate(c.mesh);
+            return merged;
         }
     }
 }

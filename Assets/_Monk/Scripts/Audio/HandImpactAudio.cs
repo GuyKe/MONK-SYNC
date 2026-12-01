@@ -57,6 +57,8 @@ namespace Monk.Audio
                 case SurfaceKind.Metal: clip = ProceduralAudio.Clank(); pitch *= 1.2f; break;
                 case SurfaceKind.Concrete: clip = ProceduralAudio.Thud(); pitch *= 1.3f; break;
                 case SurfaceKind.Glass: clip = ProceduralAudio.Clank(); pitch *= 1.8f; break;
+                case SurfaceKind.Grass: clip = ProceduralAudio.Rustle(); pitch *= 1.0f; break;
+                case SurfaceKind.Wood: clip = ProceduralAudio.Thud(); pitch *= 1.15f; break;
                 case SurfaceKind.Crate: clip = ProceduralAudio.Thud(); pitch *= 0.9f; break;
                 default: clip = ProceduralAudio.Thud(); pitch *= 1.05f; break;
             }

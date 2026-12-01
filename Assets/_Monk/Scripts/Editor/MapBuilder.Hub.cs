@@ -17,7 +17,7 @@ namespace Monk.EditorTools
     /// </summary>
     public static partial class MapBuilder
     {
-        private const float HubW = 40f, HubD = 24f, HubH = 4.8f, HubY = MapLayout.HubFloorY;
+        private const float HubW = 40f, HubD = 24f, HubH = 4.8f, HubY = SuburbLayout.HubBaseY;
 
         private static Vector3 _hubO;
         private static CctvSystem _cctvSystem;
@@ -60,8 +60,7 @@ namespace Monk.EditorTools
 
         private static void BuildHub(List<CctvRig> cams)
         {
-            var hub = MapLayout.HubRect;
-            _hubO = new Vector3(hub.x * C, HubY, hub.z * C);
+            _hubO = new Vector3(SuburbLayout.HubOrigin.x, HubY, SuburbLayout.HubOrigin.z);
             _spawnPads.Clear();
             _cosButtons.Clear();
 
@@ -80,6 +79,8 @@ namespace Monk.EditorTools
         {
             Transform conc = Group("Hub:Concrete");
             Part("HubFloor", conc, HP(20f, -0.15f, 12f), new Vector3(HubW, 0.3f, HubD), M.HubFloor, 2f);
+            Part("HubFoundation", conc, HP(20f, -1.3f, 12f), new Vector3(HubW + 0.6f, 2.0f, HubD + 0.6f), M.HubConcrete, 2f);
+            BuildHubSouthWall();
             Part("HubCeiling", conc, HP(20f, HubH + 0.15f, 12f), new Vector3(HubW + 0.6f, 0.3f, HubD + 0.6f), M.HubConcrete, 2f);
             Part("HubWallN", conc, HP(20f, HubH * 0.5f, HubD + 0.15f), new Vector3(HubW + 0.6f, HubH, 0.3f), M.HubConcrete, 2f);
             Part("HubWallW", conc, HP(-0.15f, HubH * 0.5f, 12f), new Vector3(0.3f, HubH, HubD + 0.6f), M.HubConcrete, 2f);
@@ -114,7 +115,7 @@ namespace Monk.EditorTools
                 Wire(HP(x, HubH - 0.4f, 9f + (i % 3) * 3f), HP(x + 3.6f, HubH - 0.4f, 9f + (i % 3) * 3f), 0.45f);
             }
             Label("ASYNC RESEARCH FACILITY", HP(HubW - 0.1f, 3.2f, 12f), ReadFromWest, 0.09f, new Color(0.95f, 0.78f, 0.1f), "Hub:Decor");
-            Label("SECTOR 0  -  LEVEL 0 ACCESS", HP(HubW - 0.1f, 2.7f, 12f), ReadFromWest, 0.045f, new Color(0.75f, 0.75f, 0.7f), "Hub:Decor");
+            Label("SECTOR 0  -  VILLAGE ACCESS", HP(HubW - 0.1f, 2.7f, 12f), ReadFromWest, 0.045f, new Color(0.75f, 0.75f, 0.7f), "Hub:Decor");
         }
 
         /// <summary>A hanging cable: a few cylinders along a parabola.</summary>
@@ -135,33 +136,49 @@ namespace Monk.EditorTools
 
         private static void BuildHubFacade()
         {
-            var atrium = MapLayout.AtriumRect;
-            float planeZ = MapLayout.HubRect.z * C;            // the facade plane
-            float x0 = (atrium.x + 4) * C, x1 = (atrium.x + 8) * C;
+            float planeZ = _hubO.z;                              // the south wall plane
+            float x0 = _hubO.x + 16f, x1 = _hubO.x + 32f;
             float yMid = HubY + 2.4f;
             Transform glass = Group("Hub:Glass"), metal = Group("Hub:Metal");
 
-            // Wire-reinforced panes, one per cell, in a heavy steel frame.
-            for (int i = 4; i <= 7; i++)
-                Part("ObservationGlass", glass, new Vector3((atrium.x + i + 0.5f) * C, yMid, planeZ), new Vector3(3.8f, 3.0f, 0.06f), M.ReinforcedGlass, 1.5f);
-            for (int i = 4; i <= 8; i++)
-                Part("Mullion", metal, new Vector3((atrium.x + i) * C, yMid, planeZ), new Vector3(0.4f, 3.2f, 0.5f), M.Metal, 1f);
+            // Wire-reinforced panes, one per 4 m bay, in a heavy steel frame.
+            for (int i = 0; i < 4; i++)
+                Part("ObservationGlass", glass, new Vector3(x0 + i * 4f + 2f, yMid, planeZ), new Vector3(3.8f, 3.0f, 0.06f), M.ReinforcedGlass, 1.5f);
+            for (int i = 0; i <= 4; i++)
+                Part("Mullion", metal, new Vector3(x0 + i * 4f, yMid, planeZ), new Vector3(0.4f, 3.2f, 0.5f), M.Metal, 1f);
             Part("Transom", metal, new Vector3((x0 + x1) * 0.5f, yMid, planeZ), new Vector3(x1 - x0, 0.14f, 0.5f), M.Metal, 1f);
             Part("SillFrame", metal, new Vector3((x0 + x1) * 0.5f, HubY + 0.85f, planeZ), new Vector3(x1 - x0, 0.2f, 0.6f), M.Metal, 1f);
             Part("HeadFrame", metal, new Vector3((x0 + x1) * 0.5f, HubY + 3.95f, planeZ), new Vector3(x1 - x0, 0.2f, 0.6f), M.Metal, 1f);
 
-            // A waist-high rail and warning labels on the inside.
+            // A waist-high rail and a label on the inside.
             Part("WindowRail", metal, new Vector3((x0 + x1) * 0.5f, HubY + 1.05f, planeZ + 0.7f), new Vector3(x1 - x0 - 0.4f, 0.06f, 0.06f), M.Metal, 1f);
             for (int i = 0; i <= 4; i++)
                 Part("RailPost", metal, new Vector3(x0 + 0.3f + i * ((x1 - x0 - 0.6f) / 4f), HubY + 0.5f, planeZ + 0.7f), new Vector3(0.06f, 1.0f, 0.06f), M.Metal, 1f);
             Label("OBSERVATION DECK", new Vector3((x0 + x1) * 0.5f, HubY + 4.3f, planeZ + 0.2f), ReadFromNorth, 0.07f, new Color(0.95f, 0.78f, 0.1f), "Hub:Decor");
         }
 
+        /// <summary>The south wall, with the big window and the airlock opening cut out of it.</summary>
+        private static void BuildHubSouthWall()
+        {
+            Transform conc = Group("Hub:Concrete");
+            void Seg(float xa, float xb, float ya, float yb)
+            {
+                if (xb - xa < 0.01f || yb - ya < 0.01f) return;
+                Part("HubWallS", conc, HP((xa + xb) * 0.5f, (ya + yb) * 0.5f, 0f), new Vector3(xb - xa, yb - ya, 0.3f), M.HubConcrete, 2f);
+            }
+            Seg(-0.3f, 16f, 0f, HubH);                 // west of the window
+            Seg(16f, 32f, 0f, 0.9f);                   // under the window
+            Seg(16f, 32f, 3.9f, HubH);                 // over the window
+            Seg(32f, 32.4f, 0f, HubH);                 // between window and door
+            Seg(32.4f, 35.6f, 3.4f, HubH);             // over the airlock opening
+            Seg(35.6f, 40.3f, 0f, HubH);               // east of the door
+        }
+
         // -------------------------------------------------------- airlock + apron
 
         private static void BuildAirlockAndApron()
         {
-            float planeZ = MapLayout.HubRect.z * C;
+            float planeZ = _hubO.z;
             Transform metal = Group("Hub:Metal");
 
             // Door: slides sideways into a housing in the hub's south-east corner.
@@ -214,7 +231,7 @@ namespace Monk.EditorTools
             Part("ApronEnd", Group("Hub:Decor"), new Vector3(apron.x, 0.045f, planeZ - 8.1f), new Vector3(6f, 0.01f, 0.25f), M.Hazard, 0.5f, false);
             for (int i = 0; i < 4; i++)
                 Part("ApronLight", Group("Hub:Decor"), new Vector3(apron.x + (i % 2 == 0 ? -2.6f : 2.6f), 0.05f, planeZ - 2f - (i / 2) * 4f), new Vector3(0.14f, 0.03f, 0.14f), M.LedCyan, 1f, false);
-            Label("LEVEL 0  -  ENTER", new Vector3(apron.x, 0.06f, planeZ - 6.2f), LyingFacingSouth * Quaternion.Euler(0f, 180f, 0f), 0.06f, new Color(0.95f, 0.78f, 0.1f), "Hub:Decor");
+            Label("WELCOME TO THE VILLAGE", new Vector3(apron.x, 0.06f, planeZ - 6.2f), LyingFacingSouth * Quaternion.Euler(0f, 180f, 0f), 0.06f, new Color(0.95f, 0.78f, 0.1f), "Hub:Decor");
             Label("HUB", new Vector3(apron.x, 3.2f, planeZ - 0.25f), ReadFromSouth, 0.07f, new Color(0.3f, 0.9f, 1f), "Hub:Decor");
         }
 
@@ -402,7 +419,7 @@ namespace Monk.EditorTools
             text.anchor = TextAnchor.MiddleCenter;
             var term = text.gameObject.AddComponent<TerminalScreen>();
             term.text = text;
-            term.mapSeed = MapLayout.Seed;
+            term.mapSeed = SuburbLayout.Seed;
 
             // Keyboard: rows of real, tappable keys.
             Part("KeyboardBase", plastic, HP(6.5f, 0.93f, 2.2f), new Vector3(1.85f, 0.06f, 1.0f), M.Plastic, 1f);
@@ -567,7 +584,7 @@ namespace Monk.EditorTools
                 list.Add(cc);
             }
             _cctvSystem.cameras = list.ToArray();
-            Label("SECURITY  -  LEVEL 0 CAMERAS", HP(27f, 4.45f, HubD - 0.2f), ReadFromSouth, 0.05f, new Color(0.95f, 0.78f, 0.1f), "Hub:Decor");
+            Label("SECURITY  -  VILLAGE CAMERAS", HP(27f, 4.45f, HubD - 0.2f), ReadFromSouth, 0.05f, new Color(0.95f, 0.78f, 0.1f), "Hub:Decor");
         }
 
         // ---------------------------------------------------------------- spawn pads
@@ -683,35 +700,6 @@ namespace Monk.EditorTools
                 var ve = v.AddComponent<VentEmitter>();
                 ve.volume = 0.22f;
             }
-        }
-
-        // ------------------------------------------------- player, spawn and gameplay
-
-        private static ArmLocomotion BuildPlayerAndGameplay()
-        {
-            Vector3 start = _spawnPads[0].position;
-            var loco = GymBuilder.BuildPlayer(_root, new Vector3(start.x, start.y + 0.1f, start.z), M);
-
-            var health = loco.gameObject.AddComponent<PlayerHealth>();
-            health.locomotion = loco;
-            health.startCheckpoint = start + Vector3.up * 1.3f;
-            // Safety net: if anything ever lets you out of the map, you are sent back to the hub.
-            health.limitToArea = true;
-            health.playArea = new Bounds(new Vector3(MapLayout.Width * C * 0.5f, 2f, MapLayout.Height * C * 0.5f),
-                new Vector3(MapLayout.Width * C + 6f, 24f, MapLayout.Height * C + 6f));
-            loco.gameObject.AddComponent<HandInteractor>().locomotion = loco;
-            loco.gameObject.AddComponent<HandImpactAudio>().locomotion = loco;
-            var spawn = loco.gameObject.AddComponent<RandomSpawn>();
-            spawn.locomotion = loco;
-            spawn.health = health;
-
-            // Wire the wardrobe to the player's avatar.
-            var cosmetics = loco.GetComponent<AvatarCosmetics>();
-            foreach (var b in _cosButtons) b.cosmetics = cosmetics;
-            if (_wardrobe != null) _wardrobe.cosmetics = cosmetics;
-
-            _root.gameObject.AddComponent<PowerGridTicker>();
-            return loco;
         }
     }
 }

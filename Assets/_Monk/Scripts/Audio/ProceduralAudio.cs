@@ -190,6 +190,85 @@ namespace Monk.Audio
         public static AudioClip Deny() => Build("deny", 0.28f, (i, t) =>
             (Mathf.Sign(Sin(150, t)) * 0.6f + Sin(300, t) * 0.3f) * Mathf.Clamp01((0.28f - t) * 20f) * Mathf.Clamp01(t * 200f));
 
+        /// <summary>Open-air wind: a slow breathing hush. 6 s loop.</summary>
+        public static AudioClip Wind()
+        {
+            var rng = new System.Random(41);
+            const int n = 22;
+            var ph = new float[n];
+            for (int k = 0; k < n; k++) ph[k] = (float)rng.NextDouble() * Tau;
+            return Build("wind", 6f, (i, t) =>
+            {
+                float s = 0f;
+                for (int k = 0; k < n; k++) s += Sin(70 + k * 23, t, ph[k]) / (1f + k * 0.18f);
+                float gust = 0.6f + 0.4f * Mathf.Sin(Tau * t / 6f + 1f) * Mathf.Sin(Tau * t / 3f);
+                return s * gust * 0.15f;
+            });
+        }
+
+        /// <summary>Night crickets. 4 s loop.</summary>
+        public static AudioClip Crickets() => Build("crickets", 4f, (i, t) =>
+        {
+            float p1 = (t * 5f) % 1f, p2 = (t * 4f + 0.37f) % 1f;
+            float e1 = p1 < 0.35f ? Mathf.Sin(Mathf.PI * p1 / 0.35f) : 0f;
+            float e2 = p2 < 0.3f ? Mathf.Sin(Mathf.PI * p2 / 0.3f) : 0f;
+            return (Sin(4200, t) + 0.5f * Sin(8400, t, 1f)) * e1 * 0.35f + (Sin(3900, t, 2f) + 0.5f * Sin(7800, t)) * e2 * 0.3f;
+        });
+
+        /// <summary>A short two-note bird call.</summary>
+        public static AudioClip Bird()
+        {
+            float phase = 0f;
+            return Build("bird", 0.5f, (i, t) =>
+            {
+                float f = t < 0.2f ? Mathf.Lerp(2600f, 3600f, t / 0.2f) : (t > 0.28f && t < 0.45f ? Mathf.Lerp(3400f, 2400f, (t - 0.28f) / 0.17f) : 0f);
+                phase += Tau * f / SampleRate;
+                float env = (t < 0.2f ? Mathf.Sin(Mathf.PI * t / 0.2f) : 0f) + ((t > 0.28f && t < 0.45f) ? Mathf.Sin(Mathf.PI * (t - 0.28f) / 0.17f) : 0f);
+                return Mathf.Sin(phase) * env;
+            });
+        }
+
+        /// <summary>Crunching food.</summary>
+        public static AudioClip Crunch()
+        {
+            var rng = new System.Random(43);
+            float lp = 0f;
+            return Build("crunch", 0.45f, (i, t) =>
+            {
+                float noise = (float)rng.NextDouble() * 2f - 1f;
+                lp += (noise - lp) * 0.45f;
+                float burst = 0f;
+                foreach (float b in new[] { 0f, 0.14f, 0.28f }) if (t > b) burst += Mathf.Exp(-(t - b) * 60f);
+                return lp * burst;
+            });
+        }
+
+        /// <summary>Gulping water.</summary>
+        public static AudioClip Gulp()
+        {
+            float phase = 0f;
+            return Build("gulp", 0.8f, (i, t) =>
+            {
+                float f = 320f - 140f * ((t * 3.5f) % 1f);
+                phase += Tau * f / SampleRate;
+                float gate = ((t * 3.5f) % 1f) < 0.6f ? 1f : 0f;
+                return Mathf.Sin(phase) * gate * Mathf.Clamp01(1f - t * 0.9f);
+            });
+        }
+
+        /// <summary>Soft swish of grass or bedding.</summary>
+        public static AudioClip Rustle()
+        {
+            var rng = new System.Random(47);
+            float lp = 0f;
+            return Build("rustle", 0.4f, (i, t) =>
+            {
+                float noise = (float)rng.NextDouble() * 2f - 1f;
+                lp += (noise - lp) * 0.2f;
+                return (noise - lp) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.4f));
+            });
+        }
+
         public static AudioClip Beep() => Build("beep", 0.14f, (i, t) =>
             Sin(1500, t) * Mathf.Clamp01(t * 200f) * Mathf.Clamp01((0.14f - t) * 200f));
 

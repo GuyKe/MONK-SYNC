@@ -98,15 +98,14 @@ namespace Monk.Hub
             else
             {
                 int t = (int)Time.realtimeSinceStartup;
-                int locked = 0;
-                foreach (var d in FindObjectsByType<IndustrialDoor>(FindObjectsInactive.Include, FindObjectsSortMode.None)) if (d.locked) locked++;
+                var cycle = DayNightCycle.Instance;
                 sb.AppendLine("SERVER    LOBBY-01");
                 sb.AppendLine($"UPTIME    {t / 3600:00}:{t / 60 % 60:00}:{t % 60:00}");
                 sb.AppendLine("PLAYERS   1 / 12");
                 sb.AppendLine("PING      " + (18 + (int)(Mathf.PerlinNoise(Time.time * 0.5f, 1f) * 14f)) + " MS");
                 sb.AppendLine("MODE      " + GameModeState.Title(GameModeState.Current));
-                sb.AppendLine("MAP       LEVEL 0  SEED " + mapSeed);
-                sb.AppendLine("DOORS     " + locked + " LOCKED");
+                sb.AppendLine("MAP       THE VILLAGE  SEED " + mapSeed);
+                sb.AppendLine("TIME      " + (cycle != null ? cycle.ClockText + (cycle.IsNight ? "  NIGHT" : "  DAY") : "--:--"));
                 sb.AppendLine(flashing ? "[ " + _flash + " ]" : "STATS = BACK");
             }
             text.text = sb.ToString();

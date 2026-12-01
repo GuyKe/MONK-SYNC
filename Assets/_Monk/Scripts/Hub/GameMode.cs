@@ -33,9 +33,9 @@ namespace Monk.Hub
             switch (m)
             {
                 case GameMode.Infection: return "ONE PLAYER IS INFECTED.\nTAG OTHERS BEFORE THE\nTIMER RUNS OUT.";
-                case GameMode.Blackout: return "THE POWER IS OUT.\nFIND THE FUSE BOXES\nIN THE DARK.";
-                case GameMode.Speedrun: return "REACH THE EXIT SEAM\nAS FAST AS YOU CAN.\nTHE CLOCK IS RUNNING.";
-                default: return "FIND THE EXIT SEAM\nAND ESCAPE LEVEL 0\nALIVE.";
+                case GameMode.Blackout: return "THE LIGHTS ARE OUT.\nNIGHT NEVER ENDS.\nSTAY CLOSE TO HOME.";
+                case GameMode.Speedrun: return "REACH THE WATER TOWER\nAS FAST AS YOU CAN.\nTHE CLOCK IS RUNNING.";
+                default: return "EXPLORE THE VILLAGE.\nFIND FOOD, WATER\nAND A PLACE TO SLEEP.";
             }
         }
     }

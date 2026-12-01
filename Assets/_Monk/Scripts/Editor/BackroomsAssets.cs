@@ -22,6 +22,9 @@ namespace Monk.EditorTools
             public Material Water, Glass, Peel, Stain, Crack;
             public Material HubConcrete, HubFloor, HubPlate, HubGrate, ReinforcedGlass, Plastic, KeyCap, Crt, Scanlines;
             public Material CctvScreen, Hologram, Mirror, Suit, Accessory, LedCyan, LedWhite;
+            // the liminal suburb
+            public Material Grass, Dirt, SidingCream, SidingTan, Shingle, Brick, WoodFloor, Plaster, Trim, TowerWhite;
+            public Material WindowGlass, JugWater, FadeBlack, Stars, Moon, Sky;
             public Material[] Visors;   // index = visor kind; element 0 unused
             public Material PanelOn, PanelFlicker, PanelDead, LampRed, LedGreen, LedRed, LedAmber;
             public Material Spark, ExitGlow, Rack, Red, Paper;
@@ -459,6 +462,122 @@ namespace Monk.EditorTools
             var scanlines = Tex("Scanlines", 64, (u, v) =>
                 new Color(0f, 0f, 0f, ((int)(v * 64f) % 2 == 0) ? 0.28f : 0f), true);
 
+
+            // ----- the liminal suburb -----
+            var grass = Tex("Grass", 512, (u, v) =>
+            {
+                float x = u * 512f, y = v * 512f;
+                float patch = Fbm(u, v, 4, 4, 201);
+                var c = Color.Lerp(new Color(0.36f, 0.54f, 0.22f), new Color(0.52f, 0.70f, 0.32f), patch);   // pastel, slightly unreal
+                float blade = 1f + (H((int)x, (int)(y / 3f), 202) - 0.5f) * 0.22f + (H((int)(x / 2f), (int)y, 203) - 0.5f) * 0.1f;
+                c *= blade;
+                float dry = Mathf.SmoothStep(0.7f, 0.9f, Fbm(u, v, 3, 3, 204));
+                c = Color.Lerp(c, new Color(0.62f, 0.62f, 0.34f), dry * 0.35f);
+                c.a = 1f;
+                return c;
+            });
+            var grassNormal = NormalTex("GrassNormal", 256, (u, v) => H((int)(u * 256f), (int)(v * 256f / 3f), 205) * 0.6f + Fbm(u, v, 16, 3, 206) * 0.4f, 1.6f);
+
+            var dirt = Tex("Dirt", 256, (u, v) =>
+            {
+                var c = Color.Lerp(new Color(0.50f, 0.40f, 0.28f), new Color(0.66f, 0.55f, 0.40f), Fbm(u, v, 5, 4, 211));
+                c *= 1f + (H((int)(u * 256f), (int)(v * 256f), 212) - 0.5f) * 0.14f;
+                if (H((int)(u * 256f / 2f), (int)(v * 256f / 2f), 213) > 0.985f) c *= 1.35f;           // pebbles
+                c.a = 1f;
+                return c;
+            });
+
+            var sidingCream = Tex("SidingCream", 512, (u, v) =>
+            {
+                float y = v * 512f, x = u * 512f;
+                int board = (int)(y / 40f);
+                float within = (y % 40f) / 40f;
+                var c = new Color(0.93f, 0.85f, 0.58f);
+                c *= 0.96f + H(board, 0, 221) * 0.08f;
+                if (within < 0.07f) c *= 0.7f;                                                            // shadow under each board
+                if (within > 0.9f) c *= 1.06f;
+                if (((int)(x + board * 97f) % 512) < 2) c *= 0.85f;                                        // butt joints
+                float grime = Mathf.SmoothStep(0.55f, 0.85f, Fbm(u, v, 4, 3, 222));
+                c = Color.Lerp(c, new Color(0.62f, 0.55f, 0.38f), grime * 0.22f);
+                c.a = 1f;
+                return c;
+            });
+            var sidingNormal = NormalTex("SidingNormal", 512, (u, v) =>
+            {
+                float within = ((v * 512f) % 40f) / 40f;
+                return within < 0.1f ? -0.8f : within * 0.4f;
+            }, 3f);
+
+            var sidingTan = Tex("SidingTan", 512, (u, v) =>
+            {
+                float x = u * 512f;
+                int panel = (int)(x / 40f);
+                float within = (x % 40f) / 40f;
+                var c = new Color(0.70f, 0.62f, 0.47f) * (0.95f + H(panel, 0, 231) * 0.1f);
+                if (within < 0.06f) c *= 0.72f;
+                c = Color.Lerp(c, new Color(0.45f, 0.4f, 0.3f), Mathf.SmoothStep(0.6f, 0.88f, Fbm(u, v, 4, 3, 232)) * 0.25f);
+                c.a = 1f;
+                return c;
+            });
+
+            var shingle = Tex("Shingle", 512, (u, v) =>
+            {
+                float x = u * 512f, y = v * 512f;
+                int row = (int)(y / 32f);
+                float within = (y % 32f) / 32f;
+                int tab = (int)((x + (row % 2) * 32f) / 64f);
+                var c = new Color(0.30f, 0.22f, 0.19f) * (0.82f + H(tab, row, 241) * 0.36f);
+                if (within < 0.1f || ((x + (row % 2) * 32f) % 64f) < 2f) c *= 0.55f;
+                c.a = 1f;
+                return c;
+            });
+            var shingleNormal = NormalTex("ShingleNormal", 512, (u, v) =>
+            {
+                float x = u * 512f, y = v * 512f;
+                int row = (int)(y / 32f);
+                float within = (y % 32f) / 32f;
+                return (within < 0.1f || ((x + (row % 2) * 32f) % 64f) < 2f) ? -0.7f : within * 0.5f;
+            }, 3f);
+
+            var brick = Tex("Brick", 512, (u, v) =>
+            {
+                float x = u * 512f, y = v * 512f;
+                int row = (int)(y / 32f);
+                float bx = (x + (row % 2) * 32f) % 64f, by = y % 32f;
+                bool mortar = bx < 4f || by < 4f;
+                var c = mortar ? new Color(0.68f, 0.66f, 0.6f) : new Color(0.55f, 0.30f, 0.24f) * (0.8f + H((int)((x + (row % 2) * 32f) / 64f), row, 251) * 0.4f);
+                c.a = 1f;
+                return c;
+            });
+
+            var woodFloor = Tex("WoodFloor", 512, (u, v) =>
+            {
+                float y = v * 512f, x = u * 512f;
+                int plank = (int)(y / 64f);
+                float grain = 1f + Mathf.Sin(x * Mathf.PI * 2f / 512f * 6f + H(plank, 0, 261) * 9f) * 0.05f + (H((int)(x / 3f), plank, 262) - 0.5f) * 0.08f;
+                var c = new Color(0.60f, 0.42f, 0.25f) * (0.85f + H(plank, 1, 263) * 0.3f) * grain;
+                if ((y % 64f) < 2f) c *= 0.55f;
+                if (((int)(x + plank * 150f) % 512) < 2) c *= 0.6f;
+                c.a = 1f;
+                return c;
+            });
+
+            var plaster = Tex("Plaster", 256, (u, v) =>
+            {
+                var c = new Color(0.90f, 0.86f, 0.72f) * (1f + (H((int)(u * 256f), (int)(v * 256f), 271) - 0.5f) * 0.04f);
+                c = Color.Lerp(c, new Color(0.7f, 0.62f, 0.45f), Mathf.SmoothStep(0.62f, 0.88f, Fbm(u, v, 3, 3, 272)) * 0.3f);
+                c.a = 1f;
+                return c;
+            });
+
+            var starTex = Tex("Stars", 1024, (u, v) =>
+            {
+                float r = H((int)(u * 1024f), (int)(v * 1024f), 281);
+                if (r > 0.9965f) return new Color(1f, 1f, 1f, 1f);
+                if (r > 0.992f) return new Color(0.8f, 0.85f, 1f, 0.5f);
+                return new Color(0, 0, 0, 0);
+            }, true);
+
             // ----- materials -----
             s.Wallpapers = new[]
             {
@@ -519,6 +638,39 @@ namespace Monk.EditorTools
             SetEmission(s.LedCyan, new Color(0.2f, 0.9f, 1f) * 2f);
             s.LedWhite = Mat("LedWhite", Color.black, null, 0.5f, 0f);
             SetEmission(s.LedWhite, new Color(1f, 1f, 1f) * 2f);
+
+
+            // The suburb.
+            s.Grass = WithNormal(Mat("Grass", Color.white, grass, 0.04f, 0f), grassNormal, 0.6f);
+            s.Dirt = Mat("Dirt", Color.white, dirt, 0.02f, 0f);
+            s.SidingCream = WithNormal(Mat("SidingCream", Color.white, sidingCream, 0.12f, 0f), sidingNormal, 0.9f);
+            s.SidingTan = WithNormal(Mat("SidingTan", Color.white, sidingTan, 0.1f, 0f), sidingNormal, 0.7f);
+            s.Shingle = WithNormal(Mat("Shingle", Color.white, shingle, 0.1f, 0f), shingleNormal, 1f);
+            s.Brick = Mat("Brick", Color.white, brick, 0.08f, 0f);
+            s.WoodFloor = Mat("WoodFloor", Color.white, woodFloor, 0.3f, 0f);
+            s.Plaster = Mat("Plaster", Color.white, plaster, 0.03f, 0f);
+            s.Trim = Mat("Trim", new Color(0.94f, 0.94f, 0.9f), null, 0.3f, 0f);
+            s.TowerWhite = Mat("TowerWhite", new Color(0.86f, 0.88f, 0.92f), null, 0.4f, 0.3f);
+
+            s.WindowGlass = Mat("WindowGlass", new Color(0.18f, 0.24f, 0.34f, 0.55f), null, 0.92f, 0f);
+            SetEmission(s.WindowGlass, Color.black);
+            MakeTransparent(s.WindowGlass);
+            s.JugWater = Mat("JugWater", new Color(0.4f, 0.7f, 1f, 0.5f), null, 0.9f, 0f);
+            MakeTransparent(s.JugWater);
+            s.FadeBlack = MatWithShader("FadeBlack", Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color"), new Color(0f, 0f, 0f, 0f), null);
+            MakeTransparent(s.FadeBlack);
+            // Stars and moon use the sprite shader: it ignores fog, which would otherwise swallow anything this far away.
+            var spriteShader = Shader.Find("Sprites/Default") ?? Shader.Find("Unlit/Transparent");
+            s.Stars = MatWithShader("Stars", spriteShader, Color.white, starTex);
+            s.Moon = MatWithShader("Moon", spriteShader, new Color(0.92f, 0.94f, 1f), null);
+            var skyShader = Shader.Find("Skybox/Procedural");
+            s.Sky = MatWithShader("Sky", skyShader, new Color(0.5f, 0.62f, 0.92f), null);
+            if (s.Sky.HasProperty("_SunSize")) s.Sky.SetFloat("_SunSize", 0.045f);
+            if (s.Sky.HasProperty("_SunSizeConvergence")) s.Sky.SetFloat("_SunSizeConvergence", 5f);
+            if (s.Sky.HasProperty("_AtmosphereThickness")) s.Sky.SetFloat("_AtmosphereThickness", 1f);
+            if (s.Sky.HasProperty("_SkyTint")) s.Sky.SetColor("_SkyTint", new Color(0.5f, 0.62f, 0.92f));
+            if (s.Sky.HasProperty("_GroundColor")) s.Sky.SetColor("_GroundColor", new Color(0.55f, 0.65f, 0.45f));
+            if (s.Sky.HasProperty("_Exposure")) s.Sky.SetFloat("_Exposure", 1.25f);
 
             s.Visors = new Material[5];
             s.Visors[1] = Mat("VisorClear", new Color(0.7f, 0.95f, 1f, 0.22f), null, 0.95f, 0f);
