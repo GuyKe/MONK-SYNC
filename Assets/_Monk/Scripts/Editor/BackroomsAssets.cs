@@ -612,7 +612,6 @@ namespace Monk.EditorTools
             foreach (var m in s.Wallpapers) WithNormal(m, wallpaperNormal, 0.8f);
             foreach (var m in s.Carpets) WithNormal(m, carpetNormal, 1.2f);
             foreach (var m in s.Ceilings) WithNormal(m, ceilingNormal, 0.8f);
-            WithNormal(s.Concrete, concreteNormal, 1f);
 
             // Facility hub: grimy concrete, scuffed floor, metal plate and grating with metallic reflections.
             s.HubConcrete = WithNormal(Mat("HubConcrete", Color.white, hubConcrete, 0.15f, 0f), hubConcreteNormal, 1f);
@@ -679,7 +678,7 @@ namespace Monk.EditorTools
             s.Visors[4] = Mat("VisorGold", new Color(1f, 0.78f, 0.2f, 0.7f), null, 0.9f, 0.5f);
             for (int i = 1; i < s.Visors.Length; i++) MakeTransparent(s.Visors[i]);
             SetEmission(s.Visors[3], new Color(1f, 0.05f, 0.03f) * 1.5f);
-            s.Concrete = Mat("Concrete", Color.white, concrete, 0.1f, 0f);
+            s.Concrete = WithNormal(Mat("Concrete", Color.white, concrete, 0.1f, 0f), concreteNormal, 1f);
             s.Metal = Mat("Metal", Color.white, metal, 0.55f, 0.6f);
             s.Hazard = Mat("Hazard", Color.white, hazard, 0.2f, 0f);
             s.Crate = Mat("Crate", Color.white, crate, 0.05f, 0f);
