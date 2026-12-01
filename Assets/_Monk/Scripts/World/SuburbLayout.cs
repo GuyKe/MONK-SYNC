@@ -31,6 +31,10 @@ namespace Monk.World
         }
     }
 
+    public struct WaterTowerPlot { public Pt pos; public float baseY; public float scale; }
+
+    public struct SpawnSpot { public Pt pos; public float yaw; }
+
     public sealed class PathLine
     {
         public readonly List<Pt> points = new List<Pt>();
@@ -40,31 +44,30 @@ namespace Monk.World
     public struct FenceSeg { public Pt a, b; public FenceSeg(Pt a, Pt b) { this.a = a; this.b = b; } }
 
     /// <summary>
-    /// The liminal suburb as data: rolling pastel hills, a big central hill with a water tower, cream houses dotted
-    /// over the slopes, dirt paths, picket fences, and a levelled pad for the spawn hub. Everything comes from a seed.
+    /// The liminal suburb as data: rolling pastel hills, a water tower on top of every big hill, cream houses dotted
+    /// over the slopes, dirt paths, picket fences, and spawn spots along the entrance path. Everything comes from a seed.
     /// World units are metres; the world spans -Half..Half on x and z.
     /// </summary>
     public static class SuburbLayout
     {
-        public const float Half = 180f;
-        public const float HubBaseY = 0f;
-        public const float HubW = 40f, HubD = 24f;
+        public const float Half = 300f;
+        public const int HouseCount = 40;
 
         public static int Seed { get; private set; }
-        public static Pt HubOrigin { get; private set; }     // south-west corner of the hub footprint
-        public static Pt TowerPos { get; private set; }
-        public static float TowerBaseY { get; private set; }
 
         public static readonly List<HousePlot> Houses = new List<HousePlot>();
+        public static readonly List<WaterTowerPlot> Towers = new List<WaterTowerPlot>();
+        public static readonly List<SpawnSpot> Spawns = new List<SpawnSpot>();
         public static readonly List<PathLine> Paths = new List<PathLine>();
         public static readonly List<FenceSeg> Fences = new List<FenceSeg>();
         public static readonly List<Pt> Lamps = new List<Pt>();
 
         private struct Hill { public float x, z, radius, height; }
-        private struct Pad { public float x, z, ax, az, inner, outer, y; public bool round; }
+        private struct Pad { public float x, z, inner, outer, y; }
 
         private static readonly List<Hill> Hills = new List<Hill>();
         private static readonly List<Pad> Pads = new List<Pad>();
+        private static readonly List<Pt> RoadPoints = new List<Pt>();
         private static float _ox, _oz;   // noise offsets
 
         // ------------------------------------------------------------------ height
@@ -88,9 +91,10 @@ namespace Monk.World
             // gentle rolling
             h += 1.6f * (float)(Math.Sin(x * 0.031 + _ox) * Math.Cos(z * 0.027 + _oz));
             h += 0.8f * (float)(Math.Sin(x * 0.073 + _oz) * Math.Sin(z * 0.061 + _ox));
-            // a bowl of hills around the edge keeps everyone inside
+            // a bowl of hills around the edge keeps everyone in
             float r = (float)Math.Sqrt(x * x + z * z);
-            if (r > 115f) { float e = Math.Min((r - 115f) / 65f, 1.25f); h += e * e * 75f; }
+            const float bowl = Half - 70f;
+            if (r > bowl) { float e = Math.Min((r - bowl) / 65f, 1.25f); h += e * e * 75f; }
             return h;
         }
 
@@ -100,9 +104,10 @@ namespace Monk.World
             foreach (var p in Pads)
             {
                 float dx = x - p.x, dz = z - p.z;
-                float d = p.round ? (float)Math.Sqrt(dx * dx + dz * dz) / p.ax : Math.Max(Math.Abs(dx) / p.ax, Math.Abs(dz) / p.az);
+                float d = (float)Math.Sqrt(dx * dx + dz * dz);
+                if (d >= p.outer) continue;
                 float w = 1f - Smooth(p.inner, p.outer, d);
-                if (w > 0f) h += (p.y - h) * w;
+                h += (p.y - h) * w;
             }
             return h;
         }
@@ -116,138 +121,205 @@ namespace Monk.World
             return (float)Math.Sqrt(dx * dx + dz * dz);
         }
 
-        // -------------------------------------------------------------- generation
-
-        public static void Generate(int seed = 20261201)
-        {
-            Seed = seed;
-            var rng = new Random(seed);
-            Houses.Clear(); Paths.Clear(); Fences.Clear(); Lamps.Clear(); Hills.Clear(); Pads.Clear();
-            _ox = (float)(rng.NextDouble() * 6.0);
-            _oz = (float)(rng.NextDouble() * 6.0);
-
-            // The spawn hub sits near the north edge, its door facing south toward the village.
-            HubOrigin = new Pt(-20f + Round(rng.NextDouble() * 10 - 5), 108f);
-            var hubCentre = new Pt(HubOrigin.x + HubW * 0.5f, HubOrigin.z + HubD * 0.5f);
-            var apron = new Pt(HubOrigin.x + 34f, HubOrigin.z - 4f);
-
-            // The big hill with the water tower, and a few smaller ones.
-            Hills.Add(new Hill { x = 0f, z = 0f, radius = 62f, height = 27f });
-            int small = 0, guard = 0;
-            while (small < 6 && guard++ < 200)
-            {
-                double ang = rng.NextDouble() * Math.PI * 2.0;
-                float rad = 75f + (float)rng.NextDouble() * 50f;
-                var p = new Pt((float)Math.Cos(ang) * rad, (float)Math.Sin(ang) * rad);
-                if (Pt.Distance(p, hubCentre) < 70f) continue;
-                bool close = false;
-                foreach (var h in Hills) if (Pt.Distance(new Pt(h.x, h.z), p) < 55f) close = true;
-                if (close) continue;
-                Hills.Add(new Hill { x = p.x, z = p.z, radius = 32f + (float)rng.NextDouble() * 16f, height = 9f + (float)rng.NextDouble() * 12f });
-                small++;
-            }
-
-            // Level pads: the tower, the hub and its apron.
-            TowerPos = new Pt(0f, 0f);
-            TowerBaseY = RawHeight(0f, 0f);
-            Pads.Add(new Pad { x = 0f, z = 0f, ax = 1f, az = 1f, inner = 6f, outer = 15f, y = TowerBaseY, round = true });
-            Pads.Add(new Pad { x = hubCentre.x, z = hubCentre.z, ax = 26f, az = 20f, inner = 1f, outer = 1.9f, y = HubBaseY });
-            Pads.Add(new Pad { x = apron.x, z = apron.z - 6f, ax = 14f, az = 14f, inner = 1f, outer = 2.2f, y = HubBaseY });
-
-            // Houses on the slopes and in the flats, never too close to each other or the hub.
-            int attempts = 0;
-            while (Houses.Count < 12 && attempts++ < 4000)
-            {
-                double ang = rng.NextDouble() * Math.PI * 2.0;
-                float rad = 34f + (float)rng.NextDouble() * 92f;
-                var p = new Pt((float)Math.Cos(ang) * rad, (float)Math.Sin(ang) * rad);
-                if (Pt.Distance(p, hubCentre) < 72f) continue;
-                if (Pt.Distance(p, apron) < 46f) continue;
-                bool close = false;
-                foreach (var h in Houses) if (Pt.Distance(h.pos, p) < 34f) close = true;
-                if (close) continue;
-                if (SlopeRaw(p.x, p.z, 11f) > 0.3f) continue;
-
-                float by = (float)Math.Round(RawHeight(p.x, p.z) * 2f) / 2f;
-                // The front faces downhill if there is a slope, otherwise toward the middle of the world.
-                float gx = RawHeight(p.x + 3f, p.z) - RawHeight(p.x - 3f, p.z);
-                float gz = RawHeight(p.x, p.z + 3f) - RawHeight(p.x, p.z - 3f);
-                float fx, fz;
-                if (Math.Abs(gx) + Math.Abs(gz) > 0.5f) { fx = -gx; fz = -gz; } else { fx = -p.x; fz = -p.z; }
-                float yaw = (float)(Math.Atan2(fx, fz) * 180.0 / Math.PI) + (float)(rng.NextDouble() * 40.0 - 20.0);
-
-                var plot = new HousePlot { pos = p, yaw = yaw, baseY = by, fenced = rng.NextDouble() < 0.7, variant = rng.Next(3) };
-                Houses.Add(plot);
-                Pads.Add(new Pad { x = p.x, z = p.z, ax = 1f, az = 1f, inner = 12f, outer = 24f, y = by, round = true });
-            }
-
-            BuildPaths(rng, apron);
-            BuildFences();
-        }
-
-        private static float Round(double v) => (float)Math.Round(v);
-
         private static float SlopeRaw(float x, float z, float r)
         {
             float a = RawHeight(x + r, z), b = RawHeight(x - r, z), c = RawHeight(x, z + r), d = RawHeight(x, z - r);
             return (float)Math.Sqrt((a - b) * (a - b) + (c - d) * (c - d)) / (2f * r);
         }
 
-        // -------------------------------------------------------------------- paths
+        // -------------------------------------------------------------- generation
 
-        private static void BuildPaths(Random rng, Pt apron)
+        public static void Generate(int seed = 20261201)
         {
-            // Main path: from the airlock apron down the valley, then spiralling up the big hill to the water tower.
-            var main = new PathLine { width = 2.6f };
-            var from = apron;
-            double startAng = Math.Atan2(apron.z, apron.x);
-            const float startR = 56f;
-            var spiralStart = new Pt((float)Math.Cos(startAng) * startR, (float)Math.Sin(startAng) * startR);
+            Seed = seed;
+            var rng = new Random(seed);
+            Houses.Clear(); Towers.Clear(); Spawns.Clear(); Paths.Clear(); Fences.Clear(); Lamps.Clear();
+            Hills.Clear(); Pads.Clear(); RoadPoints.Clear();
+            _ox = (float)(rng.NextDouble() * 6.0);
+            _oz = (float)(rng.NextDouble() * 6.0);
 
-            const int lead = 22;
-            for (int i = 0; i <= lead; i++)
+            // The big hill in the middle, and many smaller ones scattered about.
+            Hills.Add(new Hill { x = 0f, z = 0f, radius = 66f, height = 28f });
+            int guard = 0;
+            while (Hills.Count < 13 && guard++ < 1500)
             {
-                float t = i / (float)lead;
-                float wob = (float)Math.Sin(t * 5.5 + _ox) * 9f * (float)Math.Sin(t * Math.PI);
-                var p = new Pt(from.x + (spiralStart.x - from.x) * t + wob, from.z + (spiralStart.z - from.z) * t);
-                main.points.Add(p);
+                double ang = rng.NextDouble() * Math.PI * 2.0;
+                float rad = 100f + (float)rng.NextDouble() * (Half - 140f);
+                var p = new Pt((float)Math.Cos(ang) * rad, (float)Math.Sin(ang) * rad);
+                bool close = false;
+                foreach (var h in Hills) if (Pt.Distance(new Pt(h.x, h.z), p) < 78f) close = true;
+                if (close) continue;
+                Hills.Add(new Hill { x = p.x, z = p.z, radius = 34f + (float)rng.NextDouble() * 18f, height = 9f + (float)rng.NextDouble() * 14f });
             }
-            const int turns = 46;
-            for (int i = 1; i <= turns; i++)
+
+            // A water tower on top of the big hill and on the tallest of the others.
+            var order = new List<int>();
+            for (int i = 1; i < Hills.Count; i++) if (Hills[i].height >= 12f) order.Add(i);
+            order.Sort((a, b) => Hills[b].height.CompareTo(Hills[a].height));
+            var towerHills = new List<int> { 0 };
+            for (int i = 0; i < order.Count && towerHills.Count < 6; i++) towerHills.Add(order[i]);
+            foreach (int hi in towerHills)
             {
-                float t = i / (float)turns;
-                double ang = startAng - t * 4.1;   // about 235 degrees round the hill
-                float r = startR + (6f - startR) * t;
-                main.points.Add(new Pt((float)Math.Cos(ang) * r, (float)Math.Sin(ang) * r));
+                var hill = Hills[hi];
+                float by = RawHeight(hill.x, hill.z);
+                Towers.Add(new WaterTowerPlot { pos = new Pt(hill.x, hill.z), baseY = by, scale = hi == 0 ? 1.15f : 0.85f + (float)rng.NextDouble() * 0.3f });
+                Pads.Add(new Pad { x = hill.x, z = hill.z, inner = 6f, outer = 15f, y = by });
             }
+
+            BuildRoads(rng, towerHills);
+
+            // Houses on the slopes and in the flats, never too close to each other, a road or a tower.
+            int attempts = 0;
+            while (Houses.Count < HouseCount && attempts++ < 20000)
+            {
+                double ang = rng.NextDouble() * Math.PI * 2.0;
+                float rad = 34f + (float)rng.NextDouble() * (Half - 80f);
+                var p = new Pt((float)Math.Cos(ang) * rad, (float)Math.Sin(ang) * rad);
+                bool tooClose = false;
+                foreach (var t in Towers) if (Pt.Distance(t.pos, p) < 44f) tooClose = true;
+                foreach (var h in Houses) if (Pt.Distance(h.pos, p) < 34f) tooClose = true;
+                if (tooClose) continue;
+                float road = float.MaxValue;
+                foreach (var rp in RoadPoints) road = Math.Min(road, Pt.Distance(rp, p));
+                if (road < 15f || road > 85f) continue;
+                if (SlopeRaw(p.x, p.z, 11f) > 0.3f) continue;
+
+                float by = (float)Math.Round(RawHeight(p.x, p.z) * 2f) / 2f;
+                // The front faces downhill if there is a slope, otherwise toward the nearest road.
+                float gx = RawHeight(p.x + 3f, p.z) - RawHeight(p.x - 3f, p.z);
+                float gz = RawHeight(p.x, p.z + 3f) - RawHeight(p.x, p.z - 3f);
+                float fx, fz;
+                if (Math.Abs(gx) + Math.Abs(gz) > 0.5f) { fx = -gx; fz = -gz; }
+                else
+                {
+                    var near = Nearest(p);
+                    fx = near.x - p.x; fz = near.z - p.z;
+                }
+                float yaw = (float)(Math.Atan2(fx, fz) * 180.0 / Math.PI) + (float)(rng.NextDouble() * 40.0 - 20.0);
+
+                Houses.Add(new HousePlot { pos = p, yaw = yaw, baseY = by, fenced = rng.NextDouble() < 0.7, variant = rng.Next(3) });
+                Pads.Add(new Pad { x = p.x, z = p.z, inner = 12f, outer = 24f, y = by });
+            }
+
+            BuildSpurs(rng);
+            BuildFences();
+        }
+
+        private static Pt Nearest(Pt p)
+        {
+            Pt best = RoadPoints[0]; float bestD = float.MaxValue;
+            foreach (var rp in RoadPoints)
+            {
+                float d = Pt.Distance(rp, p);
+                if (d < bestD) { bestD = d; best = rp; }
+            }
+            return best;
+        }
+
+        // -------------------------------------------------------------------- roads
+
+        private static PathLine Spiral(double startAng, float startR, float endR, double sweep, int n, float width)
+        {
+            var line = new PathLine { width = width };
+            for (int i = 0; i <= n; i++)
+            {
+                float t = i / (float)n;
+                double ang = startAng - t * sweep;
+                float r = startR + (endR - startR) * t;
+                line.points.Add(new Pt((float)Math.Cos(ang) * r, (float)Math.Sin(ang) * r));
+            }
+            return line;
+        }
+
+        private static PathLine Connector(Random rng, Pt a, Pt b, float width, float wobble)
+        {
+            var line = new PathLine { width = width };
+            var d = b - a;
+            float len = Math.Max(0.001f, d.Length);
+            var perp = new Pt(-d.z / len, d.x / len);
+            float phase = (float)(rng.NextDouble() * 6.0);
+            int n = Math.Max(6, (int)(len / 5f));
+            for (int i = 0; i <= n; i++)
+            {
+                float t = i / (float)n;
+                float w = (float)Math.Sin(t * 5.5 + phase) * wobble * (float)Math.Sin(t * Math.PI);
+                var p = a + d * t + perp * w;
+                line.points.Add(p);
+            }
+            return line;
+        }
+
+        private static void BuildRoads(Random rng, List<int> towerHills)
+        {
+            // Main road: in from the edge of the world, then spiralling up the big hill to its water tower.
+            double startAng = rng.NextDouble() * Math.PI * 2.0;
+            var edge = new Pt((float)Math.Cos(startAng) * (Half - 90f), (float)Math.Sin(startAng) * (Half - 90f));
+            var hillFoot = new Pt((float)Math.Cos(startAng) * 62f, (float)Math.Sin(startAng) * 62f);
+
+            var main = Connector(rng, edge, hillFoot, 2.6f, 12f);
+            var spiral = Spiral(startAng, 62f, 6f, 4.1, 46, 2.6f);
+            for (int i = 1; i < spiral.points.Count; i++) main.points.Add(spiral.points[i]);
             Paths.Add(main);
+            int lead = main.points.Count - spiral.points.Count + 1;
+            RoadPoints.AddRange(main.points);
 
-            // Street lamps along the lower part of the path.
-            for (int i = 2; i < lead; i += 3)
+            // Spawn spots on the grass beside the road, spread along the way in.
+            for (int k = 0; k < 6; k++)
+            {
+                int i = Math.Min(lead - 2, 2 + k * Math.Max(1, (lead - 4) / 6));
+                var a = main.points[i]; var b = main.points[i + 1];
+                var dir = b - a; float len = Math.Max(0.001f, dir.Length);
+                float side = k % 2 == 0 ? 1f : -1f;
+                var pos = new Pt(a.x - dir.z / len * 3.2f * side, a.z + dir.x / len * 3.2f * side);
+                Spawns.Add(new SpawnSpot { pos = pos, yaw = (float)(Math.Atan2(dir.x, dir.z) * 180.0 / Math.PI) });
+            }
+
+            // Street lamps along the road in.
+            for (int i = 3; i < lead - 1; i += 4)
             {
                 var a = main.points[i]; var b = main.points[i + 1];
                 var dir = b - a; float len = Math.Max(0.001f, dir.Length);
-                Lamps.Add(new Pt(a.x - dir.z / len * 2.6f, a.z + dir.x / len * 2.6f));
+                Lamps.Add(new Pt(a.x - dir.z / len * 2.8f, a.z + dir.x / len * 2.8f));
             }
 
-            // A short spur from each house door to the nearest point on the main path.
+            // Each other tower gets its own path up its hill, joined to the road.
+            for (int t = 1; t < towerHills.Count; t++)
+            {
+                var hill = Hills[towerHills[t]];
+                var centre = new Pt(hill.x, hill.z);
+                double ang = Math.Atan2(-hill.z, -hill.x);              // the side facing the middle of the world
+                float footR = hill.radius * 0.85f;
+                var foot = new Pt(centre.x + (float)Math.Cos(ang) * footR, centre.z + (float)Math.Sin(ang) * footR);
+
+                Pt join = main.points[0]; float bestD = float.MaxValue;
+                for (int i = 0; i < lead; i++)
+                {
+                    float d = Pt.Distance(main.points[i], foot);
+                    if (d < bestD) { bestD = d; join = main.points[i]; }
+                }
+                var link = Connector(rng, join, foot, 2.2f, 8f);
+                Paths.Add(link);
+                RoadPoints.AddRange(link.points);
+
+                var up = Spiral(ang, footR, 5f, 5.2, 34, 2.2f);
+                for (int i = 0; i < up.points.Count; i++) up.points[i] = new Pt(up.points[i].x + centre.x, up.points[i].z + centre.z);
+                Paths.Add(up);
+                RoadPoints.AddRange(up.points);
+            }
+        }
+
+        private static void BuildSpurs(Random rng)
+        {
             foreach (var h in Houses)
             {
                 var door = h.ToWorld(-6f, 7.5f);
-                int best = 0; float bestD = float.MaxValue;
-                for (int i = 0; i < main.points.Count; i++)
-                {
-                    float d = Pt.Distance(door, main.points[i]);
-                    if (d < bestD) { bestD = d; best = i; }
-                }
-                var spur = new PathLine { width = 1.6f };
-                var target = main.points[best];
+                var target = Nearest(door);
                 var mid = new Pt((door.x + target.x) * 0.5f + (float)(rng.NextDouble() * 10 - 5), (door.z + target.z) * 0.5f + (float)(rng.NextDouble() * 10 - 5));
+                var spur = new PathLine { width = 1.6f };
                 const int n = 10;
                 for (int i = 0; i <= n; i++)
                 {
-                    float t = i / (float)n;
-                    float u = 1f - t;
+                    float t = i / (float)n, u = 1f - t;
                     spur.points.Add(new Pt(u * u * door.x + 2 * u * t * mid.x + t * t * target.x, u * u * door.z + 2 * u * t * mid.z + t * t * target.z));
                 }
                 Paths.Add(spur);

@@ -11,7 +11,7 @@ namespace Monk.Tests
         [Test]
         public void HasAVillageOfSpacedOutHouses()
         {
-            Assert.AreEqual(12, SuburbLayout.Houses.Count);
+            Assert.AreEqual(SuburbLayout.HouseCount, SuburbLayout.Houses.Count);
             for (int i = 0; i < SuburbLayout.Houses.Count; i++)
                 for (int j = i + 1; j < SuburbLayout.Houses.Count; j++)
                     Assert.GreaterOrEqual(Pt.Distance(SuburbLayout.Houses[i].pos, SuburbLayout.Houses[j].pos), 33f);
@@ -34,38 +34,29 @@ namespace Monk.Tests
         }
 
         [Test]
-        public void HubPadAndApronAreFlatAtGroundLevel()
+        public void SeveralWaterTowersStandOnLevelHilltops()
         {
-            var o = SuburbLayout.HubOrigin;
-            for (float x = 0f; x <= 40f; x += 4f)
-                for (float z = -4f; z <= 24f; z += 4f)
-                    Assert.AreEqual(SuburbLayout.HubBaseY, SuburbLayout.HeightAt(o.x + x, o.z + z), 0.25f);
-            Assert.AreEqual(SuburbLayout.HubBaseY, SuburbLayout.HeightAt(o.x + 34f, o.z - 8f), 0.25f);
+            Assert.GreaterOrEqual(SuburbLayout.Towers.Count, 3);
+            foreach (var t in SuburbLayout.Towers)
+                Assert.AreEqual(t.baseY, SuburbLayout.HeightAt(t.pos.x, t.pos.z), 0.01f);
+            Assert.Greater(SuburbLayout.Towers[0].baseY, 15f);
         }
 
         [Test]
-        public void BigHillWithTheWaterTowerOnTop()
+        public void SpawnsAreOutdoorsInsideTheWorld()
         {
-            Assert.Greater(SuburbLayout.TowerBaseY, 15f);
-            Assert.AreEqual(SuburbLayout.TowerBaseY, SuburbLayout.HeightAt(0f, 0f), 0.01f);
+            Assert.GreaterOrEqual(SuburbLayout.Spawns.Count, 3);
+            foreach (var s in SuburbLayout.Spawns)
+                Assert.Less(s.pos.Length, SuburbLayout.Half - 40f);
         }
 
         [Test]
-        public void MainPathRunsFromTheAirlockToTheTower()
+        public void EveryHouseHasASpurAndTheWorldIsRingedByHills()
         {
-            var o = SuburbLayout.HubOrigin;
-            var main = SuburbLayout.Paths[0].points;
-            Assert.Less(Pt.Distance(main[0], new Pt(o.x + 34f, o.z - 4f)), 0.01f);
-            Assert.Less(Pt.Distance(main[main.Count - 1], new Pt(0f, 0f)), 12f);
-            Assert.AreEqual(1 + SuburbLayout.Houses.Count, SuburbLayout.Paths.Count, "a spur to every house");
-        }
-
-        [Test]
-        public void HillsWallInTheWorld()
-        {
-            Assert.Greater(SuburbLayout.HeightAt(170f, 0f), 35f);
-            Assert.Greater(SuburbLayout.HeightAt(0f, -170f), 35f);
-            Assert.Greater(SuburbLayout.HeightAt(-170f, 0f), 35f);
+            Assert.GreaterOrEqual(SuburbLayout.Paths.Count, 1 + SuburbLayout.Houses.Count);
+            Assert.Greater(SuburbLayout.HeightAt(SuburbLayout.Half - 5f, 0f), 35f);
+            Assert.Greater(SuburbLayout.HeightAt(0f, -(SuburbLayout.Half - 5f)), 35f);
+            Assert.Greater(SuburbLayout.HeightAt(-(SuburbLayout.Half - 5f), 0f), 35f);
         }
 
         [Test]
@@ -74,7 +65,8 @@ namespace Monk.Tests
             for (int seed = 1; seed <= 25; seed++)
             {
                 SuburbLayout.Generate(seed);
-                Assert.AreEqual(12, SuburbLayout.Houses.Count, "seed " + seed);
+                Assert.AreEqual(SuburbLayout.HouseCount, SuburbLayout.Houses.Count, "seed " + seed);
+                Assert.GreaterOrEqual(SuburbLayout.Towers.Count, 3, "seed " + seed);
             }
         }
     }

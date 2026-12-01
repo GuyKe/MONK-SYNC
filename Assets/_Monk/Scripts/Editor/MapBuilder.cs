@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Monk.Audio;
 using Monk.Cosmetics;
 using Monk.Gameplay;
-using Monk.Hub;
 using Monk.Locomotion;
 using Monk.World;
 using UnityEditor;
@@ -16,7 +15,7 @@ namespace Monk.EditorTools
     /// <summary>
     /// Menu: Monk > Build Liminal Suburb.
     /// Builds a pastel, empty, eerie suburb: rolling hills, cream houses with beds, food and water, picket fences,
-    /// a dirt path spiralling up to a water tower, a day/night cycle, and the facility hub you spawn in.
+    /// a dirt path spiralling up to a water tower, a day/night cycle and several water towers; you start out in the open on the road in.
     /// </summary>
     public static partial class MapBuilder
     {
@@ -58,25 +57,25 @@ namespace Monk.EditorTools
                 BuildPaths();
 
                 Progress("Houses", 0.25f);
+                var houseRoots = new List<Transform>();
                 for (int i = 0; i < SuburbLayout.Houses.Count; i++)
                 {
                     Progress($"House {i + 1} of {SuburbLayout.Houses.Count}", 0.25f + 0.4f * i / SuburbLayout.Houses.Count);
-                    BuildHouse(i, SuburbLayout.Houses[i]);
+                    houseRoots.Add(BuildHouse(i, SuburbLayout.Houses[i]));
                 }
 
                 Progress("Fences, tower, lamps", 0.68f);
                 BuildFences();
-                BuildWaterTower();
+                BuildWaterTowers();
                 BuildLamps();
 
-                Progress("Facility hub", 0.76f);
-                var cams = BuildWorldCctv();
-                BuildHub(cams);
+                BuildSpawnPoints();
 
                 Progress("Player, sky and systems", 0.88f);
                 var loco = BuildPlayerAndGameplay();
                 BuildSkyAndDayNight(loco);
                 BuildAudio(loco);
+                BuildHouseCulling(loco, houseRoots);
                 MarkStatic();
 
                 Selection.activeGameObject = _root.gameObject;
@@ -116,11 +115,6 @@ namespace Monk.EditorTools
                 case "Glass": kind = SurfaceKind.Glass; slip = 0.1f; break;
                 case "Crates": kind = SurfaceKind.Crate; slip = 0.02f; break;
                 case "Fences": kind = SurfaceKind.Wood; slip = 0.03f; break;
-                case "Hub:Concrete": kind = SurfaceKind.Concrete; slip = 0.05f; break;
-                case "Hub:Metal": kind = SurfaceKind.Metal; slip = 0.08f; break;
-                case "Hub:Floor": kind = SurfaceKind.Metal; slip = 0.1f; break;
-                case "Hub:Props": kind = SurfaceKind.Crate; slip = 0.02f; break;
-                case "Hub:Glass": kind = SurfaceKind.Glass; slip = 0.1f; break;
                 default: kind = SurfaceKind.Wood; slip = 0f; has = false; break;
             }
         }
@@ -196,7 +190,7 @@ namespace Monk.EditorTools
 
         private static void MarkStatic()
         {
-            var names = new HashSet<string> { "Terrain", "Masonry", "Fences", "Hub:Concrete", "Hub:Metal", "Hub:Floor", "Hub:Glass" };
+            var names = new HashSet<string> { "Terrain", "Masonry", "Fences" };
             foreach (var kv in Groups)
                 if (names.Contains(kv.Key) && kv.Value != null)
                     foreach (var t in kv.Value.GetComponentsInChildren<Transform>())

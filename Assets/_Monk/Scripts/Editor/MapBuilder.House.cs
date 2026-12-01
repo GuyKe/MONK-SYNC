@@ -138,7 +138,7 @@ namespace Monk.EditorTools
 
         // ------------------------------------------------------------------ house
 
-        private static void BuildHouse(int index, HousePlot plot)
+        private static Transform BuildHouse(int index, HousePlot plot)
         {
             var root = new GameObject("House " + (index + 1)).transform;
             root.SetParent(_root, false);
@@ -152,6 +152,7 @@ namespace Monk.EditorTools
             BuildShell(siding, wing);
             BuildRoof(siding);
             BuildInterior(plot);
+            return root;
         }
 
         private static void BuildShell(Material siding, Material wing)

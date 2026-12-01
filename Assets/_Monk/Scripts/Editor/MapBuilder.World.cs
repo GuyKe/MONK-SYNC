@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using Monk.Audio;
 using Monk.Cosmetics;
 using Monk.Gameplay;
-using Monk.Hub;
 using Monk.Locomotion;
 using Monk.World;
 using UnityEngine;
@@ -19,7 +18,7 @@ namespace Monk.EditorTools
         /// <summary>The rolling hills: a grid of mesh chunks with smooth analytic normals and mesh colliders.</summary>
         private static void BuildTerrain()
         {
-            const float chunk = 45f, step = 2.5f;
+            const float chunk = 50f, step = 2.5f;
             int segs = Mathf.RoundToInt(chunk / step);
             int count = Mathf.RoundToInt(2f * SuburbLayout.Half / chunk);
             var group = Group("Terrain");
@@ -182,11 +181,16 @@ namespace Monk.EditorTools
 
         // -------------------------------------------------------------- water tower
 
-        private static void BuildWaterTower()
+        private static void BuildWaterTowers()
         {
-            Vector3 c = new Vector3(SuburbLayout.TowerPos.x, SuburbLayout.TowerBaseY, SuburbLayout.TowerPos.z);
+            foreach (var t in SuburbLayout.Towers) BuildWaterTower(t);
+        }
+
+        private static void BuildWaterTower(WaterTowerPlot plot)
+        {
+            Vector3 c = new Vector3(plot.pos.x, plot.baseY, plot.pos.z);
             Transform metal = Group("Metal");
-            const float legH = 13f, off = 2.4f;
+            float legH = 13f * plot.scale, off = 2.4f * plot.scale;
 
             foreach (float sx in new[] { -off, off })
                 foreach (float sz in new[] { -off, off })
@@ -270,66 +274,6 @@ namespace Monk.EditorTools
             }
         }
 
-        // ------------------------------------------------------------- CCTV cameras
-
-        private struct CctvRig { public Camera cam; public Light light; public string title; }
-
-        private static CctvRig MakeCctv(string title, Vector3 pos, Vector3 lookAt)
-        {
-            Vector3 dir = (lookAt - pos).normalized;
-            var body = Part("CctvBody", Group("Decor"), pos, new Vector3(0.22f, 0.2f, 0.42f), M.Rack, 1f, false);
-            body.transform.rotation = Quaternion.LookRotation(dir);
-            var lens = Cylinder("CctvLens", pos + dir * 0.24f, new Vector3(0.1f, 0.03f, 0.1f), M.LedRed);
-            lens.transform.rotation = Quaternion.LookRotation(dir) * Quaternion.Euler(90f, 0f, 0f);
-
-            var go = new GameObject("CCTV " + title);
-            go.transform.SetParent(Group("Decor"), false);
-            go.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(dir));
-            var cam = go.AddComponent<Camera>();
-            cam.fieldOfView = 70f;
-            cam.nearClipPlane = 0.1f;
-            cam.farClipPlane = 500f;
-            cam.clearFlags = CameraClearFlags.Skybox;
-            cam.enabled = false;
-            var lightGo = new GameObject("AssistLight");
-            lightGo.transform.SetParent(go.transform, false);
-            lightGo.transform.localPosition = new Vector3(0f, -0.4f, 1.2f);
-            var light = lightGo.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.range = 18f;
-            light.intensity = 1.4f;
-            light.color = new Color(1f, 0.92f, 0.7f);
-            light.shadows = LightShadows.None;
-            light.enabled = false;
-            return new CctvRig { cam = cam, light = light, title = title };
-        }
-
-        private static List<CctvRig> BuildWorldCctv()
-        {
-            var rigs = new List<CctvRig>();
-            var hubO = SuburbLayout.HubOrigin;
-            var tower = SuburbLayout.TowerPos;
-            Vector3 towerTop = new Vector3(tower.x, SuburbLayout.TowerBaseY + 14.5f, tower.z + 3f);
-
-            rigs.Add(MakeCctv("CAM 01  WATER TOWER", towerTop, new Vector3(hubO.x + 20f, 4f, hubO.z - 20f)));
-            rigs.Add(MakeCctv("CAM 02  ARRIVALS", new Vector3(hubO.x + 31f, 4.8f, hubO.z - 2f), new Vector3(hubO.x + 30f, 0.5f, hubO.z - 40f)));
-
-            string[] names = { "CAM 03  MAPLE ST", "CAM 04  ELM ST", "CAM 05  OAK ST" };
-            int step = Mathf.Max(1, SuburbLayout.Houses.Count / 3);
-            for (int i = 0; i < 3 && i * step < SuburbLayout.Houses.Count; i++)
-            {
-                var h = SuburbLayout.Houses[i * step];
-                Pt eaves = h.ToWorld(2f, 5.4f), look = h.ToWorld(0f, 22f);
-                rigs.Add(MakeCctv(names[i], new Vector3(eaves.x, h.baseY + 6.0f, eaves.z), new Vector3(look.x, GroundY(look.x, look.z) + 1f, look.z)));
-            }
-
-            var main = SuburbLayout.Paths[0].points;
-            var pp = main[Mathf.Min(main.Count - 1, 34)];
-            var pn = main[Mathf.Min(main.Count - 1, 38)];
-            rigs.Add(MakeCctv("CAM 06  HILL PATH", new Vector3(pp.x, GroundY(pp.x, pp.z) + 3.2f, pp.z), new Vector3(pn.x, GroundY(pn.x, pn.z) + 1f, pn.z)));
-            return rigs;
-        }
-
         // ------------------------------------------------------- sky and day/night
 
         private static void BuildSkyAndDayNight(ArmLocomotion loco)
@@ -408,13 +352,14 @@ namespace Monk.EditorTools
 
         private static ArmLocomotion BuildPlayerAndGameplay()
         {
-            Vector3 start = _spawnPads[0].position;
+            var sp0 = SuburbLayout.Spawns[0];
+            Vector3 start = new Vector3(sp0.pos.x, GroundY(sp0.pos.x, sp0.pos.z), sp0.pos.z);
             var loco = GymBuilder.BuildPlayer(_root, new Vector3(start.x, start.y + 0.1f, start.z), M);
 
             var health = loco.gameObject.AddComponent<PlayerHealth>();
             health.locomotion = loco;
             health.startCheckpoint = start + Vector3.up * 1.3f;
-            // Safety net: if anything ever lets you out of the world you are sent back to the hub.
+            // Safety net: if anything ever lets you out of the world you are sent back to the road in.
             health.limitToArea = true;
             health.playArea = new Bounds(new Vector3(0f, 60f, 0f), new Vector3(SuburbLayout.Half * 2f + 8f, 260f, SuburbLayout.Half * 2f + 8f));
 
@@ -445,11 +390,42 @@ namespace Monk.EditorTools
             var fader = loco.gameObject.AddComponent<ScreenFader>();
             fader.quad = fr;
 
-            // Wire the wardrobe to the player's avatar.
-            var cosmetics = loco.GetComponent<AvatarCosmetics>();
-            foreach (var b in _cosButtons) b.cosmetics = cosmetics;
-            if (_wardrobe != null) _wardrobe.cosmetics = cosmetics;
             return loco;
+        }
+
+        // ------------------------------------------------- spawn points and culling
+
+        private static void BuildSpawnPoints()
+        {
+            var group = new GameObject("Spawn Points").transform;
+            group.SetParent(_root, false);
+            for (int i = 0; i < SuburbLayout.Spawns.Count; i++)
+            {
+                var sp = SuburbLayout.Spawns[i];
+                var go = new GameObject("Spawn " + (i + 1));
+                go.transform.SetParent(group, false);
+                go.transform.SetPositionAndRotation(new Vector3(sp.pos.x, GroundY(sp.pos.x, sp.pos.z) + 0.05f, sp.pos.z), Quaternion.Euler(0f, sp.yaw, 0f));
+                go.AddComponent<SpawnPoint>();
+            }
+        }
+
+        /// <summary>Far houses are switched off so the headset only draws the ones around you.</summary>
+        private static void BuildHouseCulling(ArmLocomotion loco, List<Transform> houses)
+        {
+            var go = new GameObject("House Culling");
+            go.transform.SetParent(_root, false);
+            var cv = go.AddComponent<ChunkVisibility>();
+            cv.target = loco.head;
+            cv.radius = 130f;
+            cv.hysteresis = 15f;
+            cv.blockSize = 30f;
+            cv.blocks = new GameObject[houses.Count];
+            cv.centers = new Vector3[houses.Count];
+            for (int i = 0; i < houses.Count; i++)
+            {
+                cv.blocks[i] = houses[i].gameObject;
+                cv.centers[i] = houses[i].position;
+            }
         }
     }
 }
