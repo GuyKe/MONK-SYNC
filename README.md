@@ -8,6 +8,17 @@ Unity VR game: arm-locomotion movement in a procedural Backrooms. See [docs/PLAN
 3. XR Plug-in Management > OpenXR (enable Oculus Touch Controller Profile; Meta Quest feature group on Android).
 4. Physics > Fixed Timestep: `0.01111` (90 Hz).
 
+## Build to Quest
+Needs Unity 6000.6.11f1 with Android Build Support (SDK/NDK, OpenJDK). Close the Unity editor first.
+
+```
+tools/quest.sh                                   # configure, generate scene, build APK, install + launch
+tools/quest.sh build                             # build only -> Builds/MonkSync.apk (log: Builds/build.log)
+ANDROID_SERIAL=<headset-ip>:5555 tools/quest.sh install   # install the last build over Wi-Fi
+```
+
+The same steps are in the editor under **Monk > Quest** (`QuestBuild.cs`). Wireless adb: plug in once, `adb tcpip 5555`, then `adb connect <headset-ip>:5555` (resets when the headset reboots).
+
 ## M1: locomotion gym
 1. New empty scene, then menu **Monk > Build M1 Locomotion Gym**. It creates the whitebox gym, the rig (`ArmLocomotion`), and `Assets/_Monk/LocomotionProfile.asset`.
 2. Press Play with a headset (Link / Air Link) or build to Quest.
