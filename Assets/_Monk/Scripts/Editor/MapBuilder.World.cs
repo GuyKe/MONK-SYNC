@@ -183,7 +183,35 @@ namespace Monk.EditorTools
 
         private static void BuildWaterTowers()
         {
-            foreach (var t in SuburbLayout.Towers) BuildWaterTower(t);
+            foreach (var t in SuburbLayout.Towers)
+            {
+                var metal = Group("Metal"); var decor = Group("Decor");
+                int m0 = metal.childCount, d0 = decor.childCount;
+                BuildWaterTower(t);
+
+                // Gather the tower's parts under one root so a 'glitched' tower can be sunk, tilted or flipped as a whole.
+                var root = new GameObject("Water Tower").transform;
+                root.SetParent(_root, false);
+                root.position = new Vector3(t.pos.x, t.baseY, t.pos.z);
+                var parts = new List<Transform>();
+                for (int i = m0; i < metal.childCount; i++) parts.Add(metal.GetChild(i));
+                for (int i = d0; i < decor.childCount; i++) parts.Add(decor.GetChild(i));
+                foreach (var p in parts) p.SetParent(root, true);
+                var sp = root.gameObject.AddComponent<SurfaceProperties>();
+                sp.kind = SurfaceKind.Metal; sp.slipPercentage = 0.08f;
+
+                if (t.floating)
+                {
+                    root.position += Vector3.up * 60f;
+                    root.rotation = Quaternion.Euler(180f, 0f, 0f);
+                    foreach (var c in root.GetComponentsInChildren<Collider>()) Object.DestroyImmediate(c);   // look but don't touch
+                }
+                else if (t.sink > 0f)
+                {
+                    root.position += Vector3.down * t.sink;
+                    root.rotation = Quaternion.Euler(t.tiltX, 0f, t.tiltZ);
+                }
+            }
         }
 
         private static void BuildWaterTower(WaterTowerPlot plot)
@@ -369,12 +397,17 @@ namespace Monk.EditorTools
             spawn.locomotion = loco;
             spawn.health = health;
 
+            var cosmetics = loco.GetComponent<AvatarCosmetics>();
+            var menu = loco.gameObject.AddComponent<MainMenu>();
+            menu.locomotion = loco;
+            menu.cosmetics = cosmetics;
+            var loading = loco.gameObject.AddComponent<LoadingScreen>();
+            loading.cam = loco.head.GetComponent<Camera>();
+            loading.cosmetics = cosmetics;
+            loading.spawn = spawn;
+
             var needs = loco.gameObject.AddComponent<PlayerNeeds>();
             needs.health = health;
-            var wrist = loco.gameObject.AddComponent<WristStatus>();
-            wrist.locomotion = loco;
-            wrist.needs = needs;
-            wrist.health = health;
 
             // Sleeping fades the screen through a black quad just in front of the eyes.
             var fadeQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);

@@ -15,12 +15,12 @@ namespace Monk.Cosmetics
         public const int HiddenLayer = 30;
 
         public static readonly string[] HatNames = { "NONE", "HARD HAT", "TOP HAT", "TRAFFIC CONE", "ANTENNA" };
-        public static readonly string[] VisorNames = { "NONE", "CLEAR", "TINTED", "RED", "GOLD" };
+        public static readonly string[] VisorNames = HazmatModel.VisorNames;
         public static readonly string[] BadgeNames = { "NONE", "STAR", "CIRCLE", "SQUARE", "BOLT" };
         public static readonly string[] SuitNames = { "YELLOW", "ORANGE", "WHITE", "BLUE", "GREEN", "RED", "BLACK" };
         public static readonly Color[] SuitColors =
         {
-            new Color(0.95f, 0.78f, 0.1f), new Color(0.95f, 0.42f, 0.08f), new Color(0.9f, 0.9f, 0.88f),
+            new Color(0.86f, 0.66f, 0.14f), new Color(0.95f, 0.42f, 0.08f), new Color(0.9f, 0.9f, 0.88f),
             new Color(0.15f, 0.35f, 0.85f), new Color(0.15f, 0.65f, 0.25f), new Color(0.8f, 0.1f, 0.1f), new Color(0.1f, 0.1f, 0.12f),
         };
 

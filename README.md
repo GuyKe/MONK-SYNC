@@ -45,9 +45,17 @@ The look is a pastel, empty, uncanny suburb: rolling bright-green hills under a 
 - **Houses (40):** each has a front door that is always open, a ground floor with a living room, a bed and a kitchen wing, a staircase, and an upper floor with two more beds. Windows are real openings with glass.
 - **Food and water in every house:** a fridge and tap that never run out, plus apples, bread, tinned food, water bottles and a jug that vanish for a while when used and then come back. Slap them to eat or drink.
 - **Beds:** slap a bed to sleep: the screen fades, eight hours pass, you wake rested.
-- **Needs:** hunger, thirst and energy drain slowly. Starving or going thirsty hurts; you slowly heal while fed and watered. Raise your left hand in front of you for the wrist display: time, health, food, water, energy.
+- **Needs:** hunger, thirst and energy drain slowly. Starving or going thirsty hurts; you slowly heal while fed and watered. There is no HUD on your wrist; the needs are felt, not read.
 - **Day and night:** one directional light is the sun by day and the moon by night. Sky, fog, ambient light, stars, moon and the glow of every window follow the time (a full day is 16 minutes). After dusk the nearest lamps in houses and along the path switch on. Every water tower has a red beacon.
 - **Sound:** wind all day, birds in daylight, crickets at night, grass rustle, wood thuds, quiet hand touches.
+
+### Character, menu and loading screen
+- **The character:** a legless, bean-shaped hazmat survivor, built from simple shapes in `HazmatModel.cs`: faded, scuffed mustard-yellow suit with fabric creases, black seam tape and straps, a bulky hood with a boxy respirator and a reflective cyan visor, a grey filter canister on the chest, extra-long arms with an elbow, and chunky three-fingered rubber gloves. Textures are generated in code. The same model is your body, the figure in the menu, and the picture on the loading screen.
+- **Main menu:** press **X** (left controller). The game pauses and a panel floats in front of you with your character in an A-pose and rows for suit colour, visor, hat and badge (poke the arrows with your fingertips), plus **Resume** (or press X again). Choices are saved.
+- **Loading screen:** at start you see only a picture of the character and a loading bar until the world has settled and you are placed.
+
+### Deliberate glitches
+The world is broken on purpose, in ways that never get in your way: some houses and towers have sunk into the ground and tilted (you can sometimes walk in through an upstairs window), a house and a water tower hang upside down in the sky, missing-texture cubes shiver in the fields, sheets of grass and dirt z-fight, chunks of hillside drift overhead, stretched spikes shoot out of the hills, and giant glitched survivors are stuck waist-deep in the ground. Props have no colliders (`GlitchObject.cs`).
 
 ### Water towers and spawning
 There is a big tower on the central hill and five more on the tallest other hills, each with its own path up. You start outside on the road into the village (one of six spots, picked at random) with no building around you. The old spawn hub (wardrobe/mirror, terminal, gamemode console, CCTV) was removed; its scripts are still in `Scripts/Hub` and `Scripts/Cosmetics` for re-use.

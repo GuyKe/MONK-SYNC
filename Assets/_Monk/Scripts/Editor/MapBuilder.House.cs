@@ -142,7 +142,10 @@ namespace Monk.EditorTools
         {
             var root = new GameObject("House " + (index + 1)).transform;
             root.SetParent(_root, false);
-            root.SetPositionAndRotation(new Vector3(plot.pos.x, plot.baseY, plot.pos.z), Quaternion.Euler(0f, plot.yaw, 0f));
+            if (plot.floating)
+                root.SetPositionAndRotation(new Vector3(plot.pos.x, plot.baseY + 46f, plot.pos.z), Quaternion.Euler(0f, plot.yaw, 180f));
+            else
+                root.SetPositionAndRotation(new Vector3(plot.pos.x, plot.baseY - plot.sink, plot.pos.z), Quaternion.Euler(plot.tiltX, plot.yaw, plot.tiltZ));
             _h = new HouseCtx { root = root, index = index };
 
             Color[] tints = { Color.white, new Color(1f, 0.96f, 0.96f), new Color(0.97f, 1f, 0.9f) };

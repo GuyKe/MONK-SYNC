@@ -59,31 +59,18 @@ namespace Monk.EditorTools
 
             rig.AddComponent<ArmSpanCalibrator>().locomotion = loco;
 
-            // Legless avatar: torso + two arms, no lower body.
-            var torso = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-            torso.name = "Torso";
-            torso.layer = IgnoreRaycastLayer;
-            Object.DestroyImmediate(torso.GetComponent<Collider>());
+            // Legless hazmat avatar: AvatarCosmetics builds the bean torso, long arms and gloves at runtime.
+            var torso = new GameObject("Torso") { layer = IgnoreRaycastLayer };
             torso.transform.SetParent(parent, false);
-            torso.transform.localScale = new Vector3(0.35f, 0.25f, 0.2f);
             var avatar = rig.AddComponent<UpperBodyAvatar>();
             avatar.locomotion = loco;
             avatar.torso = torso.transform;
-            avatar.leftArm = MakeArm("LeftArm", parent);
-            avatar.rightArm = MakeArm("RightArm", parent);
 
-            if (materials != null)
-            {
-                var cosmetics = rig.AddComponent<AvatarCosmetics>();
-                cosmetics.head = head.transform;
-                cosmetics.torso = torso.transform;
-                cosmetics.suitMaterial = materials.Suit;
-                cosmetics.accessoryMaterial = materials.Accessory;
-                cosmetics.visorMaterials = materials.Visors;
-                cosmetics.armMaterial = materials.Mirror; // plain unlit white
-                cosmetics.suitRenderers = new Renderer[] { torso.GetComponent<Renderer>(), leftVis.GetComponent<Renderer>(), rightVis.GetComponent<Renderer>() };
-                cosmetics.armRenderers = new Renderer[] { avatar.leftArm, avatar.rightArm };
-            }
+            var cosmetics = rig.AddComponent<AvatarCosmetics>();
+            cosmetics.head = head.transform;
+            cosmetics.torso = torso.transform;
+            cosmetics.suitMaterial = materials != null ? materials.Suit : null;
+            cosmetics.accessoryMaterial = materials != null ? materials.Accessory : null;
             return loco;
         }
 

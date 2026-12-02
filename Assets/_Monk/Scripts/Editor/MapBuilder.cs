@@ -70,6 +70,7 @@ namespace Monk.EditorTools
                 BuildLamps();
 
                 BuildSpawnPoints();
+                BuildGlitches();
 
                 Progress("Player, sky and systems", 0.88f);
                 var loco = BuildPlayerAndGameplay();

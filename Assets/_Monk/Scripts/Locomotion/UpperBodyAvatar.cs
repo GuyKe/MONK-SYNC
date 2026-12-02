@@ -1,3 +1,4 @@
+using Monk.Cosmetics;
 using UnityEngine;
 
 namespace Monk.Locomotion
@@ -12,6 +13,9 @@ namespace Monk.Locomotion
         public Transform torso;            // any mesh, e.g. a scaled capsule. Optional.
         public LineRenderer leftArm;
         public LineRenderer rightArm;
+        // Filled in at runtime by AvatarCosmetics (the hazmat model).
+        public HazmatModel.ArmRig leftRig, rightRig;
+        public Transform leftGlove, rightGlove;
         public float shoulderWidth = 0.38f;
         public float shoulderDrop = 0.22f;
         public float torsoDrop = 0.45f;
@@ -31,8 +35,18 @@ namespace Monk.Locomotion
             {
                 torso.SetPositionAndRotation(head.position + Vector3.down * torsoDrop, yaw);
             }
-            Draw(leftArm, neck + yaw * Vector3.left * shoulderWidth * 0.5f, locomotion.leftVisual);
-            Draw(rightArm, neck + yaw * Vector3.right * shoulderWidth * 0.5f, locomotion.rightVisual);
+            Vector3 ls = neck + yaw * Vector3.left * shoulderWidth * 0.5f, rs = neck + yaw * Vector3.right * shoulderWidth * 0.5f;
+            Draw(leftArm, ls, locomotion.leftVisual);
+            Draw(rightArm, rs, locomotion.rightVisual);
+            Limb(leftRig, leftGlove, ls, locomotion.leftVisual, yaw * new Vector3(-0.5f, -1f, -0.5f));
+            Limb(rightRig, rightGlove, rs, locomotion.rightVisual, yaw * new Vector3(0.5f, -1f, -0.5f));
+        }
+
+        private static void Limb(HazmatModel.ArmRig rig, Transform glove, Vector3 shoulder, Transform hand, Vector3 bendHint)
+        {
+            if (rig == null || hand == null) return;
+            rig.Pose(shoulder, hand.position, bendHint);
+            if (glove != null) glove.SetPositionAndRotation(hand.position, hand.rotation);
         }
 
         private static void Draw(LineRenderer lr, Vector3 shoulder, Transform hand)

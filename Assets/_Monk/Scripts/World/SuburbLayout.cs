@@ -21,6 +21,9 @@ namespace Monk.World
         public float baseY;     // ground height the house is levelled to
         public bool fenced;
         public int variant;
+        public float sink;           // metres the whole house has sunk into its pad (a deliberate 'bug')
+        public float tiltX, tiltZ;   // degrees
+        public bool floating;        // hangs upside down in the sky instead
 
         /// <summary>Local (x right, z toward the front) to world, ignoring height.</summary>
         public Pt ToWorld(float lx, float lz)
@@ -31,7 +34,7 @@ namespace Monk.World
         }
     }
 
-    public struct WaterTowerPlot { public Pt pos; public float baseY; public float scale; }
+    public struct WaterTowerPlot { public Pt pos; public float baseY; public float scale; public float sink, tiltX, tiltZ; public bool floating; }
 
     public struct SpawnSpot { public Pt pos; public float yaw; }
 
@@ -201,8 +204,49 @@ namespace Monk.World
                 Pads.Add(new Pad { x = p.x, z = p.z, inner = 12f, outer = 24f, y = by });
             }
 
+            AssignGlitches(rng);
             BuildSpurs(rng);
             BuildFences();
+        }
+
+        /// <summary>
+        /// On purpose, the world is slightly broken: a few houses and towers have sunk into the ground and tilted, and one
+        /// of each hangs upside down in the sky. It is all visual; the hills and paths are still fine to walk on.
+        /// </summary>
+        private static void AssignGlitches(Random rng)
+        {
+            var picked = new List<int>();
+            int guardN = 0;
+            while (picked.Count < 6 && guardN++ < 200)
+            {
+                int i = rng.Next(Houses.Count);
+                if (!picked.Contains(i)) picked.Add(i);
+            }
+            for (int k = 0; k < picked.Count; k++)
+            {
+                var h = Houses[picked[k]];
+                if (k < 4)
+                {
+                    h.sink = 2.4f + (float)rng.NextDouble() * 2.2f;
+                    h.tiltX = (float)(rng.NextDouble() * 16 - 8);
+                    h.tiltZ = (float)(rng.NextDouble() * 16 - 8);
+                }
+                else if (k == 4) h.floating = true;
+                else { h.sink = 1.2f; h.tiltX = 24f; h.tiltZ = -9f; }   // keeling over
+                Houses[picked[k]] = h;
+            }
+            for (int i = 2; i < Towers.Count; i++)
+            {
+                var t = Towers[i];
+                if (i == 3) t.floating = true;
+                else if (i % 2 == 0)
+                {
+                    t.sink = 6f + (float)rng.NextDouble() * 5f;
+                    t.tiltX = (float)(rng.NextDouble() * 20 - 10);
+                    t.tiltZ = (float)(rng.NextDouble() * 20 - 10);
+                }
+                Towers[i] = t;
+            }
         }
 
         private static Pt Nearest(Pt p)

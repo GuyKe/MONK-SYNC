@@ -11,59 +11,58 @@ namespace Monk.Cosmetics
     public class AvatarCosmetics : MonoBehaviour
     {
         public Transform head;
+        [Tooltip("An empty transform under the head; the bean torso is built into it.")]
         public Transform torso;
-        [Tooltip("Everything that takes the suit colour: torso, arms, hand visuals.")]
-        public Renderer[] suitRenderers;
-        [Tooltip("Arms are line renderers, which need an unlit material.")]
-        public Renderer[] armRenderers;
-        public Material armMaterial;
-        public Material suitMaterial;
+        public Material suitMaterial;      // template shader/material for the generated suit materials
         public Material accessoryMaterial;
-        [Tooltip("Index = VisorKind. Element 0 is unused.")]
-        public Material[] visorMaterials;
 
         public int Hat { get; private set; }
         public int Visor { get; private set; }
         public int Badge { get; private set; }
         public int Suit { get; private set; }
+        public HazmatModel.Mats Mats { get; private set; }
+        public Material AccessoryMaterial => accessoryMaterial;
         public event Action Changed;
 
-        private Material _suit, _arm;
-        private Transform _hatRoot, _visorRoot, _badgeAnchor;
-        private GameObject _hat, _visor, _badge;
+        private Transform _hatRoot, _badgeAnchor;
+        private GameObject _hat, _badge;
         private TextMesh _nameTag;
 
         private void Start()
         {
             Hat = PlayerPrefs.GetInt("monk.cos.hat", 0);
-            Visor = PlayerPrefs.GetInt("monk.cos.visor", 1);
+            Visor = PlayerPrefs.GetInt("monk.cos.visor", 0);
             Badge = PlayerPrefs.GetInt("monk.cos.badge", 0);
             Suit = PlayerPrefs.GetInt("monk.cos.suit", 0);
             Clamp();
 
-            _suit = new Material(suitMaterial);
-            foreach (var r in suitRenderers) if (r != null) r.sharedMaterial = _suit;
-            if (armMaterial != null)
-            {
-                _arm = new Material(armMaterial);
-                foreach (var r in armRenderers) if (r != null) r.sharedMaterial = _arm;
-            }
+            Mats = HazmatModel.CreateMats(suitMaterial);
 
+            const int bodyLayer = 2; // Ignore Raycast: your own body never blocks your hands
             var cam = head.GetComponent<Camera>();
             if (cam != null) cam.cullingMask &= ~(1 << CosmeticModels.HiddenLayer);
 
-            // Head, neck and name tag, hidden from your own camera.
-            var headMesh = CosmeticModels.Prim(PrimitiveType.Sphere, head, new Vector3(0f, 0f, -0.02f), Vector3.one * 0.26f, suitMaterial, Color.white, CosmeticModels.HiddenLayer);
-            headMesh.GetComponent<MeshRenderer>().sharedMaterial = _suit;
-            CosmeticModels.Prim(PrimitiveType.Cylinder, head, new Vector3(0f, -0.2f, -0.02f), new Vector3(0.1f, 0.08f, 0.1f), suitMaterial, Color.white, CosmeticModels.HiddenLayer)
-                .GetComponent<MeshRenderer>().sharedMaterial = _suit;
+            // Your head and hood are on a hidden layer: you never see them from inside, but a mirror (or other players) would.
+            HazmatModel.Hood(head, Mats, CosmeticModels.HiddenLayer);
+
+            // Bean torso, very long arms and chunky gloves follow the head and hands.
+            HazmatModel.Torso(torso, Mats, bodyLayer);
+            var avatar = GetComponent<Monk.Locomotion.UpperBodyAvatar>();
+            var loco = avatar != null ? avatar.locomotion : null;
+            if (avatar != null && loco != null)
+            {
+                Transform space = torso.parent;
+                avatar.leftRig = HazmatModel.Arm(space, Mats, bodyLayer);
+                avatar.rightRig = HazmatModel.Arm(space, Mats, bodyLayer);
+                avatar.leftGlove = HazmatModel.Glove(space, Mats, true, bodyLayer);
+                avatar.rightGlove = HazmatModel.Glove(space, Mats, false, bodyLayer);
+                foreach (var v in new[] { loco.leftVisual, loco.rightVisual })
+                    if (v != null && v.TryGetComponent<Renderer>(out var vr)) vr.enabled = false;
+            }
 
             _hatRoot = new GameObject("HatRoot") { layer = CosmeticModels.HiddenLayer }.transform;
             _hatRoot.SetParent(head, false);
             _hatRoot.localPosition = new Vector3(0f, 0.11f, -0.02f);
-            _visorRoot = new GameObject("VisorRoot") { layer = CosmeticModels.HiddenLayer }.transform;
-            _visorRoot.SetParent(head, false);
-            _visorRoot.localPosition = new Vector3(0f, 0f, -0.02f);
 
             _badgeAnchor = new GameObject("BadgeAnchor").transform;
             _badgeAnchor.SetParent(transform, false);
@@ -142,14 +141,12 @@ namespace Monk.Cosmetics
 
         private void Apply()
         {
-            if (_suit == null) return;
-            _suit.color = CosmeticModels.SuitColors[Suit];
-            if (_arm != null) _arm.color = CosmeticModels.SuitColors[Suit];
+            if (Mats == null) return;
+            Mats.suit.color = CosmeticModels.SuitColors[Suit];
+            Mats.visor.color = HazmatModel.VisorColors[Visor];
 
             if (_hat != null) Destroy(_hat);
             _hat = CosmeticModels.Hat(Hat, _hatRoot, accessoryMaterial, CosmeticModels.HiddenLayer);
-            if (_visor != null) Destroy(_visor);
-            _visor = CosmeticModels.Visor(Visor, _visorRoot, visorMaterials, CosmeticModels.HiddenLayer);
             if (_badge != null) Destroy(_badge);
             _badge = CosmeticModels.Badge(Badge, _badgeAnchor, accessoryMaterial, 0);
 
