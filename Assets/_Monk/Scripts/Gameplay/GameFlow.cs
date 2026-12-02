@@ -13,7 +13,9 @@ namespace Monk.Gameplay
     public class GameFlow : MonoBehaviour
     {
         public static GameFlow Instance { get; private set; }
-        public static bool InPool { get; private set; }
+        public enum Level { Zero, Village, Pool }
+        public static Level Current { get; private set; } = Level.Zero;
+        public static bool InPool => Current == Level.Pool;
 
         public ArmLocomotion locomotion;
         public PlayerHealth health;
@@ -22,18 +24,82 @@ namespace Monk.Gameplay
         public Bounds poolBounds;
         public Material freezeMaterial;       // an unlit material to show the frozen picture
         public Material blackMaterial;
-        public GameObject[] hideInPool;       // the sun, the stars, the village ambience
+        public GameObject[] hideInPool;       // the village: sun, stars, ambience, monsters (switched off in Level 0 and Level 37)
+        public GameObject[] level0Objects;    // the Bacteria
+        public Transform villageArrival;
+        public Bounds villageBounds, level0Bounds;
+        public Color level0Fog = new Color(0.52f, 0.47f, 0.27f);
         public Color poolFog = new Color(0.58f, 0.84f, 0.87f);
         public float crashSeconds = 6f;
 
         private bool _busy;
 
         private void Awake() => Instance = this;
-        private void OnDestroy() { if (Instance == this) Instance = null; InPool = false; }
+        private GameObject _level0Hum;
+
+        private void Start() => EnterZero();
+        private void OnDestroy() { if (Instance == this) Instance = null; Current = Level.Zero; }
+
+        private void EnterZero()
+        {
+            Current = Level.Zero;
+            foreach (var g in hideInPool) if (g != null) g.SetActive(false);
+            foreach (var g in level0Objects) if (g != null) g.SetActive(true);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = level0Fog;
+            RenderSettings.fogDensity = 0.014f;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.74f, 0.69f, 0.46f);
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = level0Fog;
+            cam.farClipPlane = 200f;
+            if (health != null) { health.limitToArea = true; health.playArea = level0Bounds; }
+
+            // The hum of the lights: louder and more tiresome than any real fluorescent tube.
+            _level0Hum = new GameObject("Level 0 Hum");
+            _level0Hum.transform.SetParent(transform, false);
+            var hum = _level0Hum.AddComponent<AudioSource>();
+            hum.clip = ProceduralAudio.Hum();
+            hum.loop = true;
+            hum.volume = 0.4f;
+            hum.spatialBlend = 0f;
+            hum.Play();
+        }
+
+        /// <summary>You walked into a stretch of wall that is not there: you fall out of Level 0 into the village.</summary>
+        public void LeaveLevelZero()
+        {
+            if (_busy || Current != Level.Zero) return;
+            StartCoroutine(ToVillage());
+        }
+
+        private IEnumerator ToVillage()
+        {
+            _busy = true;
+            var fader = ScreenFader.Instance;
+            if (fader != null) yield return fader.Fade(1f, 0.7f);
+            Current = Level.Village;
+            if (_level0Hum != null) Destroy(_level0Hum);
+            foreach (var g in level0Objects) if (g != null) g.SetActive(false);
+            foreach (var g in hideInPool) if (g != null) g.SetActive(true);
+            cam.clearFlags = CameraClearFlags.Skybox;
+            cam.farClipPlane = 1200f;
+            if (health != null)
+            {
+                health.limitToArea = true;
+                health.playArea = villageBounds;
+                health.SetCheckpoint(villageArrival.position + Vector3.up * 1.3f);
+            }
+            locomotion.Teleport(villageArrival.position + Vector3.up * 1.3f);
+            yield return new WaitForSeconds(0.4f);
+            if (fader != null) yield return fader.Fade(0f, 1.2f);
+            _busy = false;
+        }
 
         public void TriggerCrash()
         {
-            if (_busy || InPool) return;
+            if (_busy || Current != Level.Village) return;
             StartCoroutine(Crash());
         }
 
@@ -133,7 +199,7 @@ namespace Monk.Gameplay
 
         private void EnterPool()
         {
-            InPool = true;
+            Current = Level.Pool;
             foreach (var g in hideInPool) if (g != null) g.SetActive(false);
 
             RenderSettings.skybox = null;

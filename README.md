@@ -36,7 +36,7 @@ Tests: Window > General > Test Runner > EditMode.
 
 ## The liminal suburb
 
-Menu **Monk > Build Liminal Suburb** (empty scene, URP assigned) generates the whole world, the player rig and all systems. Save the scene afterwards. **Monk > Build Liminal Suburb (new random layout)** builds a different village (new seed).
+Menu **Monk > Build Liminal Suburb** (empty scene, URP assigned) generates all three levels (Level 0, the village and Level 37), the player rig and all systems. Save the scene afterwards. **Monk > Build Liminal Suburb (new random layout)** builds a different village (new seed).
 
 The look is a pastel, empty, uncanny suburb: rolling bright-green hills under a pale blue sky, dirt paths winding up the hills to white water towers, cream two-storey clapboard houses with brown gabled roofs, white four-pane windows and a tan side wing, white picket fences. Nobody is home.
 
@@ -63,6 +63,17 @@ The world is broken on purpose, in ways that never get in your way: some houses 
 
 ### Level 37: the Poolrooms
 A huge (960 m x 960 m, 40 x 40 halls) calm, empty marble complex of deep pools, shallow wading pools with columns and dry tiled halls, lit by skylights and thick with fog. Every wall has a doorway or a wide arch, and every pool has a dry walkway, so everywhere is reachable. There are no hostile creatures. Look for almond water, fruit, bread and tins on the benches and pool edges, and sun loungers you can sleep on. Three small survivors wander about: **Bob**, **No I'm Bob** (purple) and **I'm actually Bob** (blue). It is built far from the village (`MapBuilder.Pool.cs`, `PoolLayout.cs`) and split into chunks so only nearby halls are drawn.
+
+### Level 0: where you start
+You wake up in a random room of **Level 0**: a 480 m x 480 m, ~600-room maze of yellowed diamond wallpaper, damp tan carpet, low ceilings and fluorescent tubes (some dead, some missing), with wall sockets and big open halls, pillars and free-standing partitions (`Level0Layout.cs`, `MapBuilder.Level0.cs`).
+- **The hum:** a constant, over-loud fluorescent buzz.
+- **Not Euclidean:** 14 pairs of far-apart doorways are secretly linked (`TopologyShift`). Walk through one and you come out of the other, still going the same way, in a room that looks just like the last. Walk a straight line and you end up somewhere else.
+- **The Bacteria:** three identical tall black stick-figure humanoids roam and hunt you by path-finding through the maze. They are the only threat. If one gets you, you wake up at your checkpoint.
+- **Scarcity:** about 40 almond waters and tins on cardboard boxes in room corners, each usable once. Hunger, thirst and exhaustion are the other danger.
+- **The way out:** three stretches of wall far from the middle are not really there. Find one and walk into it: you fall out of the level and land in the village safe house.
+
+### The village
+Reached by falling out of Level 0. (Everything below about the village is unchanged.)
 
 ### Water towers and spawning
 There is a big tower on the central hill and five more on the tallest other hills, each with its own path up.  The old spawn hub (wardrobe/mirror, terminal, gamemode console, CCTV) was removed; its scripts are still in `Scripts/Hub` and `Scripts/Cosmetics` for re-use.

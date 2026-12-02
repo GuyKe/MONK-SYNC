@@ -122,7 +122,6 @@ namespace Monk.Gameplay
 
         private void Update()
         {
-            if (GameFlow.InPool) { gameObject.SetActive(false); return; }
             if (player == null || Time.deltaTime <= 0f) return;
             float dt = Time.deltaTime;
             Vector3 me = transform.position;

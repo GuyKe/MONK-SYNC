@@ -380,16 +380,16 @@ namespace Monk.EditorTools
 
         private static ArmLocomotion BuildPlayerAndGameplay()
         {
-            var sp0 = SuburbLayout.Spawns[0];
-            Vector3 start = new Vector3(sp0.pos.x, GroundY(sp0.pos.x, sp0.pos.z) + sp0.lift, sp0.pos.z);
+            Vector3 start = _l0Start;   // you wake up in Level 0
             var loco = GymBuilder.BuildPlayer(_root, new Vector3(start.x, start.y + 0.1f, start.z), M);
 
             var health = loco.gameObject.AddComponent<PlayerHealth>();
             health.locomotion = loco;
             health.startCheckpoint = start + Vector3.up * 1.3f;
-            // Safety net: if anything ever lets you out of the world you are sent back to the road in.
+            // Safety net: if anything ever lets you out of the world you are sent back to your last checkpoint.
             health.limitToArea = true;
-            health.playArea = new Bounds(new Vector3(0f, 60f, 0f), new Vector3(SuburbLayout.Half * 2f + 8f, 260f, SuburbLayout.Half * 2f + 8f));
+            _villageBounds = new Bounds(new Vector3(0f, 60f, 0f), new Vector3(SuburbLayout.Half * 2f + 8f, 260f, SuburbLayout.Half * 2f + 8f));
+            health.playArea = _l0Bounds;
 
             loco.gameObject.AddComponent<HandInteractor>().locomotion = loco;
             var spawn = loco.gameObject.AddComponent<RandomSpawn>();
@@ -424,18 +424,17 @@ namespace Monk.EditorTools
 
         // ------------------------------------------------- spawn points and culling
 
+        private static Transform _villageArrival;
+        private static Bounds _villageBounds;
+
+        /// <summary>Where you land in the village after falling out of Level 0: the living room of the safe house.</summary>
         private static void BuildSpawnPoints()
         {
-            var group = new GameObject("Spawn Points").transform;
-            group.SetParent(_root, false);
-            for (int i = 0; i < SuburbLayout.Spawns.Count; i++)
-            {
-                var sp = SuburbLayout.Spawns[i];
-                var go = new GameObject("Spawn " + (i + 1));
-                go.transform.SetParent(group, false);
-                go.transform.SetPositionAndRotation(new Vector3(sp.pos.x, GroundY(sp.pos.x, sp.pos.z) + 0.05f + sp.lift, sp.pos.z), Quaternion.Euler(0f, sp.yaw, 0f));
-                go.AddComponent<SpawnPoint>();
-            }
+            var sp = SuburbLayout.Spawns[0];
+            var go = new GameObject("Village Arrival");
+            go.transform.SetParent(_root, false);
+            go.transform.SetPositionAndRotation(new Vector3(sp.pos.x, GroundY(sp.pos.x, sp.pos.z) + 0.05f + sp.lift, sp.pos.z), Quaternion.Euler(0f, sp.yaw, 0f));
+            _villageArrival = go.transform;
         }
 
         /// <summary>Far houses are switched off so the headset only draws the ones around you.</summary>
@@ -496,10 +495,14 @@ namespace Monk.EditorTools
             flow.cam = loco.head.GetComponent<Camera>();
             flow.poolSpawn = _poolSpawn;
             flow.poolBounds = _poolBounds;
+            flow.villageArrival = _villageArrival;
+            flow.villageBounds = _villageBounds;
+            flow.level0Bounds = _l0Bounds;
+            flow.level0Objects = new[] { _bacteriaGroup.gameObject };
             flow.freezeMaterial = new Material(M.FadeBlack) { color = Color.white };
             flow.blackMaterial = new Material(M.FadeBlack) { color = Color.black };
             var hide = new List<GameObject>();
-            foreach (var n in new[] { "Day Night Cycle", "Outdoor Ambience" })
+            foreach (var n in new[] { "Day Night Cycle", "Outdoor Ambience", "Monsters" })
             {
                 var t = _root.Find(n);
                 if (t != null) hide.Add(t.gameObject);

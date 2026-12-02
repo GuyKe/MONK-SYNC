@@ -69,6 +69,8 @@ namespace Monk.EditorTools
                 BuildWaterTowers();
                 BuildLamps();
 
+                Progress("Level 0", 0.74f);
+                BuildLevel0();
                 BuildSpawnPoints();
                 BuildGlitches();
                 BuildErrorBlock();
@@ -83,6 +85,7 @@ namespace Monk.EditorTools
                 BuildMonsters(loco);
                 BuildGameFlow(loco);
                 if (_poolCull != null) _poolCull.target = loco.head;
+                FinishLevel0(loco);
                 MarkStatic();
 
                 Selection.activeGameObject = _root.gameObject;
