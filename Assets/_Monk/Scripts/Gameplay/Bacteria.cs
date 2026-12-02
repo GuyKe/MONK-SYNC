@@ -12,7 +12,7 @@ namespace Monk.Gameplay
     {
         public Material template;
         public PlayerHealth player;
-        public float roamSpeed = 1.5f, chaseSpeed = 3.3f, senseRange = 26f, loseRange = 55f;
+        public float roamSpeed = 1.8f, chaseSpeed = 4.6f, senseRange = 26f, loseRange = 55f;
 
         private Transform _legL, _legR, _armL, _armR, _body;
         private bool _chasing;
@@ -20,11 +20,23 @@ namespace Monk.Gameplay
         private Vector3 _goal, _step;
         private bool _hasStep;
 
-        private void Start()
+        public float minSpawnDistance = 100f;
+
+        private System.Collections.IEnumerator Start()
         {
             Build();
             _goal = transform.position;
             _step = transform.position;
+            // Wait until you have been placed at your start, then appear well away from you.
+            var spawn = player != null ? player.GetComponent<RandomSpawn>() : null;
+            while (spawn != null && !spawn.Done) yield return null;
+            var nav = Level0Nav.Instance;
+            if (nav != null && player != null && nav.RandomFar(player.BodyPosition, minSpawnDistance, out var p))
+            {
+                transform.position = p;
+                _goal = p;
+                _step = p;
+            }
         }
 
         private Transform Limb(Transform parent, Vector3 pivot, float length, float thick, Material m)

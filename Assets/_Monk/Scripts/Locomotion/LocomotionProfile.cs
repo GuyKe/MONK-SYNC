@@ -30,8 +30,8 @@ namespace Monk.Locomotion
 
         [Header("Momentum")]
         [Tooltip("Multiplier on the arm velocity that becomes body velocity.")]
-        public float jumpMultiplier = 1.1f;
-        public float maxJumpSpeed = 6.5f;
+        public float jumpMultiplier = 1.8f;
+        public float maxJumpSpeed = 11f;
         [Tooltip("Body speed (m/s) below which a touch does not launch you. Keeps resting contact calm.")]
         public float velocityLimit = 0.3f;
         public int velocityHistorySize = 8;
@@ -39,6 +39,6 @@ namespace Monk.Locomotion
         [Tooltip("Air drag, 1/s.")]
         public float drag = 0.05f;
         [Tooltip("Hard cap on how fast hands can shove the body (m/s).")]
-        public float maxPushSpeed = 12f;
+        public float maxPushSpeed = 20f;
     }
 }

@@ -18,7 +18,7 @@ namespace Monk.Gameplay
         public Vector3 safeCenter;
         public float safeRadius = 20f;
         public float roamRadius = 230f;
-        public float roamSpeed = 2.2f, chaseSpeed = 4.4f;
+        public float roamSpeed = 2.4f, chaseSpeed = 5.6f;
         public float senseRange = 48f, loseRange = 80f;
 
         private sealed class Limb

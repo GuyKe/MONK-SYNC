@@ -48,6 +48,20 @@ namespace Monk.World
             return false;
         }
 
+        /// <summary>A random free cell at least minDistance (m) from a point.</summary>
+        public bool RandomFar(Vector3 from, float minDistance, out Vector3 point)
+        {
+            for (int i = 0; i < 400; i++)
+            {
+                int x = Random.Range(0, size), z = Random.Range(0, size);
+                if (!IsFree(x, z)) continue;
+                var c = Centre(x, z);
+                if (Vector2.Distance(new Vector2(c.x, c.z), new Vector2(from.x, from.z)) >= minDistance) { point = c; return true; }
+            }
+            point = from;
+            return false;
+        }
+
         /// <summary>The next cell centre on a shortest path from 'from' toward 'to' (false if there is none within maxCells).</summary>
         public bool NextStep(Vector3 from, Vector3 to, int maxCells, out Vector3 next)
         {

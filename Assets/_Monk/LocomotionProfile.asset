@@ -22,10 +22,10 @@ MonoBehaviour:
   bodyRadius: 0.2
   bodyOffset: {x: 0, y: -0.1, z: 0}
   bodySkin: 0.01
-  jumpMultiplier: 1.1
-  maxJumpSpeed: 6.5
+  jumpMultiplier: 1.8
+  maxJumpSpeed: 11
   velocityLimit: 0.3
   velocityHistorySize: 8
   gravity: 9.81
   drag: 0.05
-  maxPushSpeed: 12
+  maxPushSpeed: 20
