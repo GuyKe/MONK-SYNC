@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e2e1a9a02da64cdb96ab28a11f03598, type: 3}
+  m_Name: LocomotionProfile
+  m_EditorClassIdentifier: Monk.Runtime::Monk.Locomotion.LocomotionProfile
+  maxArmLength: 1.5
+  handRadius: 0.06
+  handSkin: 0.005
+  defaultSlip: 0.03
+  referenceArmSpan: 1.6
+  minArmScale: 0.7
+  maxArmScale: 1.5
+  bodyRadius: 0.2
+  bodyOffset: {x: 0, y: -0.1, z: 0}
+  bodySkin: 0.01
+  jumpMultiplier: 1.8
+  maxJumpSpeed: 11
+  velocityLimit: 0.3
+  velocityHistorySize: 8
+  gravity: 9.81
+  drag: 0.05
+  maxPushSpeed: 20
