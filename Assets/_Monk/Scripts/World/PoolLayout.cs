@@ -29,6 +29,8 @@ namespace Monk.World
         public static readonly List<PoolItem> Items = new List<PoolItem>();
         public static readonly List<PoolBob> Bobs = new List<PoolBob>();
         public static readonly List<(float x, float z, float yaw)> Loungers = new List<(float, float, float)>();
+        public static readonly List<(float x, float z)> AmmoSpots = new List<(float, float)>();
+        public static readonly List<(float x, float z, int kind)> Monsters = new List<(float, float, int)>();   // kind 0 = Bacteria, 1 = Crawler
         public static int SpawnX, SpawnZ;
 
         public static float DepthOf(PoolRoom r) => r == PoolRoom.Pool ? 3.2f : r == PoolRoom.Wade ? 0.9f : 0f;
@@ -39,7 +41,7 @@ namespace Monk.World
         public static void Generate(int seed)
         {
             var rng = new Random(seed * 7 + 37);
-            Items.Clear(); Bobs.Clear(); Loungers.Clear();
+            Items.Clear(); Bobs.Clear(); Loungers.Clear(); AmmoSpots.Clear(); Monsters.Clear();
             for (int z = 0; z < N; z++)
                 for (int x = 0; x < N; x++)
                 {
@@ -80,6 +82,27 @@ namespace Monk.World
                     }
                 }
 
+            // Ammunition boxes, for survival.
+            for (int z = 0; z < N; z++)
+                for (int x = 0; x < N; x++)
+                {
+                    var (cx, cz) = CellCentre(x, z);
+                    if (Rooms[x, z] == PoolRoom.Dry) { if (rng.NextDouble() < 0.5) AmmoSpots.Add((cx + (float)(rng.NextDouble() * 10 - 5), cz - 6.5f)); }
+                    else if (rng.NextDouble() < 0.05) AmmoSpots.Add((cx + (float)(rng.NextDouble() * 14 - 7), cz - (12f - Rim * 0.5f)));
+                }
+
+            // Monsters, far from where you arrive.
+            var (ax, az) = CellCentre(SpawnX, SpawnZ);
+            int guard = 0;
+            while (Monsters.Count < 12 && guard++ < 2000)
+            {
+                int mx = rng.Next(N), mz = rng.Next(N);
+                var (px, pz) = CellCentre(mx, mz);
+                float dx = px - ax, dz = pz - az;
+                if (dx * dx + dz * dz < 70f * 70f || Rooms[mx, mz] != PoolRoom.Dry) continue;
+                Monsters.Add((px, pz, Monsters.Count % 3 == 2 ? 1 : 0));
+            }
+
             // Three small, friendly Bobs near the middle.
             string[] names = { "Bob", "No I'm Bob", "I'm actually Bob" };
             int[,] spots = { { 3, 1 }, { -2, 3 }, { 1, -3 } };
@@ -89,6 +112,34 @@ namespace Monk.World
                 Rooms[SpawnX + spots[i, 0], SpawnZ + spots[i, 1]] = PoolRoom.Dry;
                 Bobs.Add(new PoolBob { x = bx + 3f, z = bz + 3f, name = names[i], colour = i });
             }
+        }
+
+        /// <summary>Can something walk here? Not through walls, columns, or into the pools. (Used for the monsters' path finding.)</summary>
+        public static bool Walkable(float x, float z)
+        {
+            if (x < 1f || z < 1f || x > Size - 1f || z > Size - 1f) return false;
+            int cx = Math.Min(N - 1, (int)(x / Cell)), cz = Math.Min(N - 1, (int)(z / Cell));
+            float lx = x - cx * Cell, lz = z - cz * Cell;
+            var room = Rooms[cx, cz];
+            if (room != PoolRoom.Dry && lx > Rim && lx < Cell - Rim && lz > Rim && lz < Cell - Rim) return false;
+            float half = Cell * 0.5f;
+            if (room == PoolRoom.Pool)
+            {
+                float e = half - Rim * 0.5f;
+                if (Math.Abs(Math.Abs(lx - half) - e) < 1.2f && Math.Abs(Math.Abs(lz - half) - e) < 1.2f) return false;
+            }
+            else if (room == PoolRoom.Dry)
+            {
+                if (Math.Abs(Math.Abs(lx - half) - 8f) < 1.2f && Math.Abs(Math.Abs(lz - half) - 8f) < 1.2f) return false;
+            }
+            const float wall = 1.2f;
+            // east wall of this hall
+            if (Cell - lx < wall && (cx == N - 1 || Math.Abs(z - (cz * Cell + half + EastC[cx, cz])) > EastW[cx, cz] * 0.5f - 0.6f)) return false;
+            // west wall = east wall of the hall to the left
+            if (lx < wall && (cx == 0 || Math.Abs(z - (cz * Cell + half + EastC[cx - 1, cz])) > EastW[cx - 1, cz] * 0.5f - 0.6f)) return false;
+            if (Cell - lz < wall && (cz == N - 1 || Math.Abs(x - (cx * Cell + half + NorthC[cx, cz])) > NorthW[cx, cz] * 0.5f - 0.6f)) return false;
+            if (lz < wall && (cz == 0 || Math.Abs(x - (cx * Cell + half + NorthC[cx, cz - 1])) > NorthW[cx, cz - 1] * 0.5f - 0.6f)) return false;
+            return true;
         }
     }
 }

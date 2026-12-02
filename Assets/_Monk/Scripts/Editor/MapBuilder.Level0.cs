@@ -13,11 +13,9 @@ namespace Monk.EditorTools
         private static Vector3 _l0Start;
         private static Bounds _l0Bounds;
         private static ChunkVisibility _l0Cull;
-        private static Transform _bacteriaGroup, _l0Root;
+        private static Transform _l0MonsterGroup, _l0Root, _shopSpawn;
         private static Level0Nav _l0Nav;
         private static TopologyShift _l0Shift;
-        private static readonly List<Transform> _l0SpawnObjects = new List<Transform>();
-        private static readonly List<Transform> _seamObjects = new List<Transform>();
 
         private static void LBox(List<(Vector3, Vector3, Quaternion)> l, float cx, float cy, float cz, float sx, float sy, float sz)
         {
@@ -26,7 +24,7 @@ namespace Monk.EditorTools
 
         private static void BuildLevel0()
         {
-            Level0Layout.Generate(SuburbLayout.Seed);
+            Level0Layout.Generate(Seed);
             const float S = Level0Layout.Size, H = Level0Layout.Height, T = Level0Layout.Thick;
             int cs = Level0Layout.ChunkSize;
             int chunks = Mathf.CeilToInt(S / cs);
@@ -65,7 +63,7 @@ namespace Monk.EditorTools
             int Ck(float v) => Mathf.Clamp((int)(v / cs), 0, chunks - 1);
 
             // Fluorescent tubes on a loose grid: some on, some dead, some missing.
-            var prng = new System.Random(SuburbLayout.Seed + 99);
+            var prng = new System.Random(Seed + 99);
             for (float pz = 2.5f; pz < S; pz += 5f)
                 for (float px = 2.5f; px < S; px += 5f)
                 {
@@ -77,7 +75,7 @@ namespace Monk.EditorTools
                     LBox(list, px, H - 0.03f, pz, turn ? 1.25f : 0.62f, 0.05f, turn ? 0.62f : 1.25f);
                 }
 
-            var wrng = new System.Random(SuburbLayout.Seed + 5);
+            var wrng = new System.Random(Seed + 5);
             foreach (var w in Level0Layout.Walls)
             {
                 float mx = (w.x0 + w.x1) * 0.5f, mz = (w.z0 + w.z1) * 0.5f;
@@ -126,78 +124,36 @@ namespace Monk.EditorTools
                     PMesh("Sockets", parent, outlets[kx, kz], M.Trim, 1f, false, SurfaceKind.Wallpaper, 0f);
                 }
 
-            // Scarce supplies, each on a cardboard box in the corner of a room.
-            foreach (var it in Level0Layout.Items)
-            {
-                var parent = chunkRoots[Ck(it.x), Ck(it.z)];
-                Vector3 c = Level0Origin + new Vector3(it.x, 0f, it.z);
-                Part("Box", parent, c + Vector3.up * 0.25f, new Vector3(0.5f, 0.5f, 0.5f), M.Crate, 1f);
-                GameObject go;
-                if (it.kind == 0)
-                {
-                    go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    go.transform.localScale = new Vector3(0.09f, 0.14f, 0.09f);
-                    go.GetComponent<MeshRenderer>().sharedMaterial = M.JugWater;
-                    go.name = "Almond Water";
-                }
-                else
-                {
-                    go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                    go.transform.localScale = new Vector3(0.09f, 0.055f, 0.09f);
-                    go.GetComponent<MeshRenderer>().sharedMaterial = Tinted(M.Metal, new Color(0.75f, 0.2f, 0.15f));
-                    go.name = "Tinned Food";
-                }
-                go.transform.SetParent(parent, false);
-                go.transform.position = c + Vector3.up * (it.kind == 0 ? 0.6f : 0.56f);
-                NoShadows(go);
-                var con = go.AddComponent<Consumable>();
-                con.kind = it.kind == 0 ? Consumable.Kind.Water : Consumable.Kind.Food;
-                con.amount = it.kind == 0 ? 0.35f : 0.25f;
-                con.respawnSeconds = 100000f;   // used once, gone for good
-            }
-
-            // Places you can wake up.
-            var spawns = new GameObject("Spawn Points").transform;
-            spawns.SetParent(root, false);
-            for (int i = 0; i < Level0Layout.Spawns.Count; i++)
-            {
-                var sp = Level0Layout.Spawns[i];
-                var go = new GameObject("Level 0 Spawn " + (i + 1));
-                go.transform.SetParent(spawns, false);
-                go.transform.SetPositionAndRotation(Level0Origin + new Vector3(sp.x, 0.05f, sp.z), Quaternion.Euler(0f, sp.yaw, 0f));
-                _l0SpawnObjects.Add(go.transform);
-            }
+            // Where you start: inside the gun shop, facing the counter.
             var s0 = Level0Layout.Spawns[0];
             _l0Start = Level0Origin + new Vector3(s0.x, 0.05f, s0.z);
+            var spawnGo = new GameObject("Shop Spawn");
+            spawnGo.transform.SetParent(root, false);
+            spawnGo.transform.SetPositionAndRotation(_l0Start, Quaternion.Euler(0f, s0.yaw, 0f));
+            _shopSpawn = spawnGo.transform;
             _l0Bounds = new Bounds(Level0Origin + new Vector3(S * 0.5f, 5f, S * 0.5f), new Vector3(S + 8f, 40f, S + 8f));
 
-            // The walkability grid for the Bacteria.
+            // The walkability grid for the monsters. They can't enter the shop (it is the safe room).
             _l0Nav = root.gameObject.AddComponent<Level0Nav>();
             _l0Nav.blocked = (byte[])Level0Layout.Blocked.Clone();
             _l0Nav.size = Level0Layout.Grid;
             _l0Nav.origin = Level0Origin;
+            _l0Nav.cellSize = 1f;
+            for (int z = Mathf.FloorToInt(Level0Layout.Shop.z0); z <= Mathf.CeilToInt(Level0Layout.Shop.z1); z++)
+                for (int x = Mathf.FloorToInt(Level0Layout.Shop.x0); x <= Mathf.CeilToInt(Level0Layout.Shop.x1); x++)
+                    _l0Nav.blocked[z * Level0Layout.Grid + x] = 1;
 
-            // The Bacteria: all identical.
-            _bacteriaGroup = new GameObject("Bacteria").transform;
-            _bacteriaGroup.SetParent(root, false);
-            foreach (var b in Level0Layout.Bacteria)
+            // Bacteria and Crawlers outside the shop.
+            _l0MonsterGroup = new GameObject("Level 0 Monsters").transform;
+            _l0MonsterGroup.SetParent(root, false);
+            foreach (var b in Level0Layout.Monsters)
             {
-                var go = new GameObject("Bacteria");
-                go.transform.SetParent(_bacteriaGroup, false);
+                var go = new GameObject(b.kind == 0 ? "Bacteria" : "Crawler");
+                go.transform.SetParent(_l0MonsterGroup, false);
                 go.transform.position = Level0Origin + new Vector3(b.x, 0f, b.z);
-                go.AddComponent<Bacteria>().template = M.Suit;
-            }
-
-            // The way out: wall that is not there.
-            var seamMat = Tinted(wallMatB, new Color(0.9f, 1f, 0.82f));
-            foreach (var sm in Level0Layout.Seams)
-            {
-                var p = Level0Origin + new Vector3(sm.x, H * 0.5f, sm.z);
-                var panel = Part("Wall (thin)", root, p, sm.alongX ? new Vector3(sm.width, H, T * 0.8f) : new Vector3(T * 0.8f, H, sm.width), seamMat, 2.5f, false);
-                var seam = new GameObject("Exit Seam").AddComponent<ExitSeam>();
-                seam.transform.SetParent(root, false);
-                seam.transform.position = Level0Origin + new Vector3(sm.x, 0f, sm.z);
-                _seamObjects.Add(seam.transform);
+                var mon = go.AddComponent<Bacteria>();
+                mon.kind = b.kind == 0 ? Bacteria.Kind.Bacteria : Bacteria.Kind.Crawler;
+                mon.template = M.Suit;
             }
 
             // Doorways that are not what they seem.
@@ -226,10 +182,8 @@ namespace Monk.EditorTools
         {
             _l0Cull.target = loco.head;
             _l0Shift.locomotion = loco;
-            foreach (var t in _seamObjects) t.GetComponent<ExitSeam>().locomotion = loco;
-            var bs = _bacteriaGroup.GetComponentsInChildren<Bacteria>(true);
             var health = loco.GetComponent<PlayerHealth>();
-            foreach (var b in bs) b.player = health;
+            foreach (var b in _l0MonsterGroup.GetComponentsInChildren<Bacteria>(true)) b.player = health;
         }
     }
 }

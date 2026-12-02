@@ -30,7 +30,9 @@ namespace Monk.World
         public static readonly List<Portal> Portals = new List<Portal>();
         public static readonly List<Spot> Items = new List<Spot>();          // kind 0 water, 1 food
         public static readonly List<Spot> Spawns = new List<Spot>();
-        public static readonly List<Spot> Bacteria = new List<Spot>();
+        public static readonly List<Spot> Monsters = new List<Spot>();         // kind 0 = Bacteria, 1 = Crawler
+        public static Rect Shop;                                                // the gun shop, a sealed room with three glass doors
+        public static readonly List<Opening> ShopDoors = new List<Opening>();
         public static byte[] Blocked;                                         // 1 m cells, 1 = wall or pillar
         public const int Grid = (int)Size;
 
@@ -114,16 +116,43 @@ namespace Monk.World
         {
             var rng = new Random(seed * 13 + 0);
             Rooms.Clear(); Walls.Clear(); Openings.Clear(); Seams.Clear(); Pillars.Clear(); Portals.Clear();
-            Items.Clear(); Spawns.Clear(); Bacteria.Clear();
+            Items.Clear(); Spawns.Clear(); Monsters.Clear(); ShopDoors.Clear();
 
             // Outer walls.
             AddWall(true, 0f, 0f, Size); AddWall(true, Size, 0f, Size); AddWall(false, 0f, 0f, Size); AddWall(false, Size, 0f, Size);
             Split(new Rect { x0 = 0, z0 = 0, x1 = Size, z1 = Size }, rng);
 
-            // Pillars and free-standing partitions inside the bigger rooms.
-            foreach (var r in Rooms)
+            // The gun shop goes in a big room near the middle: a sealed box with three glass doors.
+            int shopRoom = -1;
+            float bestD = float.MaxValue;
+            for (int i = 0; i < Rooms.Count; i++)
             {
-                if (r.W < 22f || r.H < 22f) continue;
+                var r = Rooms[i];
+                if (r.W < 24f || r.H < 20f) continue;
+                float dx = (r.x0 + r.x1) * 0.5f - Size * 0.5f, dz = (r.z0 + r.z1) * 0.5f - Size * 0.5f;
+                if (dx * dx + dz * dz < bestD) { bestD = dx * dx + dz * dz; shopRoom = i; }
+            }
+            if (shopRoom < 0) throw new InvalidOperationException("no room big enough for the gun shop");
+            {
+                var r = Rooms[shopRoom];
+                float cx = (r.x0 + r.x1) * 0.5f, cz = (r.z0 + r.z1) * 0.5f;
+                Shop = new Rect { x0 = cx - 8f, x1 = cx + 8f, z0 = cz - 5.5f, z1 = cz + 5.5f };
+                const float dw = 2.8f;
+                // south wall, west wall and east wall each have a glass door in the middle; the north wall is solid.
+                AddWall(false, Shop.z0, Shop.x0, cx - dw * 0.5f); AddWall(false, Shop.z0, cx + dw * 0.5f, Shop.x1);
+                AddWall(true, Shop.x0, Shop.z0, cz - dw * 0.5f); AddWall(true, Shop.x0, cz + dw * 0.5f, Shop.z1);
+                AddWall(true, Shop.x1, Shop.z0, cz - dw * 0.5f); AddWall(true, Shop.x1, cz + dw * 0.5f, Shop.z1);
+                AddWall(false, Shop.z1, Shop.x0, Shop.x1);
+                ShopDoors.Add(new Opening { x = cx, z = Shop.z0, width = dw, alongX = true });
+                ShopDoors.Add(new Opening { x = Shop.x0, z = cz, width = dw, alongX = false });
+                ShopDoors.Add(new Opening { x = Shop.x1, z = cz, width = dw, alongX = false });
+            }
+
+            // Pillars and free-standing partitions inside the bigger rooms (not the shop's).
+            for (int ri = 0; ri < Rooms.Count; ri++)
+            {
+                var r = Rooms[ri];
+                if (ri == shopRoom || r.W < 22f || r.H < 22f) continue;
                 double roll = rng.NextDouble();
                 if (roll < 0.35)
                 {
@@ -175,14 +204,8 @@ namespace Monk.World
             var order = new List<Rect>(Rooms);
             for (int i = order.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var t = order[i]; order[i] = order[j]; order[j] = t; }
 
-            // Where you can start: the middle, and a handful of other rooms.
-            Spawns.Add(new Spot { x = start % Grid + 0.5f, z = start / Grid + 0.5f, yaw = (float)(rng.NextDouble() * 360) });
-            foreach (var r in order)
-            {
-                if (Spawns.Count >= 8) break;
-                float x = (r.x0 + r.x1) * 0.5f, z = (r.z0 + r.z1) * 0.5f;
-                if (Ok(x, z)) Spawns.Add(new Spot { x = x, z = z, yaw = (float)(rng.NextDouble() * 360) });
-            }
+            // You start in the shop, a few metres in from the south door, facing the counter.
+            Spawns.Add(new Spot { x = (Shop.x0 + Shop.x1) * 0.5f, z = Shop.z0 + 2.5f, yaw = 0f });
 
             // Scarce supplies, mostly water.
             foreach (var r in order)
@@ -192,46 +215,14 @@ namespace Monk.World
                 if (Ok(x, z)) Items.Add(new Spot { x = x, z = z, kind = rng.NextDouble() < 0.7 ? 0 : 1 });
             }
 
-            // The Bacteria start far away from where you start.
+            // Monsters wait in the rooms around the shop: Bacteria and Crawlers.
+            float sx = (Shop.x0 + Shop.x1) * 0.5f, sz = (Shop.z0 + Shop.z1) * 0.5f;
             foreach (var r in order)
             {
-                if (Bacteria.Count >= 3) break;
+                if (Monsters.Count >= 10) break;
                 float x = (r.x0 + r.x1) * 0.5f, z = (r.z0 + r.z1) * 0.5f;
-                float dx = x - Spawns[0].x, dz = z - Spawns[0].z;
-                if (Ok(x, z) && dx * dx + dz * dz > 120f * 120f) Bacteria.Add(new Spot { x = x, z = z });
-            }
-
-            // The way out: three stretches of wall far from the middle that you can walk straight through.
-            var far = new List<int>();
-            for (int i = 0; i < Walls.Count; i++)
-            {
-                var w = Walls[i];
-                float len = w.AlongX ? w.x1 - w.x0 : w.z1 - w.z0;
-                float mx = (w.x0 + w.x1) * 0.5f, mz = (w.z0 + w.z1) * 0.5f;
-                float dx = mx - Size * 0.5f, dz = mz - Size * 0.5f;
-                if (len >= 5f && dx * dx + dz * dz > 150f * 150f && (w.AlongX ? Ok(mx, mz + 1.5f) : Ok(mx + 1.5f, mz))) far.Add(i);
-            }
-            for (int i = far.Count - 1; i > 0; i--) { int j = rng.Next(i + 1); var t = far[i]; far[i] = far[j]; far[j] = t; }
-            var cutIdx = new List<int>();
-            foreach (int wi in far)
-            {
-                if (Seams.Count >= 3) break;
-                var w = Walls[wi];
-                float mx = (w.x0 + w.x1) * 0.5f, mz = (w.z0 + w.z1) * 0.5f;
-                bool close = false;
-                foreach (var s in Seams) if ((s.x - mx) * (s.x - mx) + (s.z - mz) * (s.z - mz) < 100f * 100f) close = true;
-                if (close) continue;
-                Seams.Add(new Opening { x = mx, z = mz, width = 2.2f, alongX = w.AlongX });
-                cutIdx.Add(wi);
-            }
-            cutIdx.Sort((p, q) => q.CompareTo(p));
-            foreach (int wi in cutIdx)
-            {
-                var w = Walls[wi];
-                Walls.RemoveAt(wi);
-                float mx = (w.x0 + w.x1) * 0.5f, mz = (w.z0 + w.z1) * 0.5f;
-                if (w.AlongX) { AddWall(false, w.z0, w.x0, mx - 1.1f); AddWall(false, w.z0, mx + 1.1f, w.x1); }
-                else { AddWall(true, w.x0, w.z0, mz - 1.1f); AddWall(true, w.x0, mz + 1.1f, w.z1); }
+                float dx = x - sx, dz = z - sz, dd = dx * dx + dz * dz;
+                if (Ok(x, z) && dd > 28f * 28f && dd < 110f * 110f) Monsters.Add(new Spot { x = x, z = z, kind = Monsters.Count % 5 == 4 || Monsters.Count % 5 == 2 ? 1 : 0 });
             }
 
             // Secret links between far-apart doorways of the same kind: the topology of the level is not what it seems.

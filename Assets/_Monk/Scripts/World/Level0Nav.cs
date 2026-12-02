@@ -7,10 +7,13 @@ namespace Monk.World
     public class Level0Nav : MonoBehaviour
     {
         public static Level0Nav Instance { get; private set; }
+        /// <summary>The grid the monsters use right now (Level 0 or the Poolrooms).</summary>
+        public static Level0Nav Active { get; set; }
 
         public byte[] blocked;
         public int size;
         public Vector3 origin;
+        public float cellSize = 1f;
 
         private int[] _dist, _stamp;
         private int _stampId;
@@ -20,20 +23,21 @@ namespace Monk.World
         private void Awake()
         {
             Instance = this;
+            if (Active == null) Active = this;
             _dist = new int[size * size];
             _stamp = new int[size * size];
         }
 
-        private void OnDestroy() { if (Instance == this) Instance = null; }
+        private void OnDestroy() { if (Instance == this) Instance = null; if (Active == this) Active = null; }
 
         public bool Cell(Vector3 world, out int x, out int z)
         {
-            x = Mathf.FloorToInt(world.x - origin.x);
-            z = Mathf.FloorToInt(world.z - origin.z);
+            x = Mathf.FloorToInt((world.x - origin.x) / cellSize);
+            z = Mathf.FloorToInt((world.z - origin.z) / cellSize);
             return x >= 0 && z >= 0 && x < size && z < size;
         }
 
-        public Vector3 Centre(int x, int z) => new Vector3(origin.x + x + 0.5f, origin.y, origin.z + z + 0.5f);
+        public Vector3 Centre(int x, int z) => new Vector3(origin.x + (x + 0.5f) * cellSize, origin.y, origin.z + (z + 0.5f) * cellSize);
 
         public bool IsFree(int x, int z) => x >= 0 && z >= 0 && x < size && z < size && blocked[z * size + x] == 0;
 

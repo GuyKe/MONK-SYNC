@@ -21,6 +21,8 @@ namespace Monk.Gameplay
         [Tooltip("If set, leaving this box (clipping out of the map) sends you back to your checkpoint.")]
         public bool limitToArea;
         public Bounds playArea;
+        [Tooltip("Unlimited mode: nothing can hurt you.")]
+        public bool invincible;
 
         public float Health { get; private set; }
         public event Action<string> Died;
@@ -59,7 +61,7 @@ namespace Monk.Gameplay
 
         public void Damage(float amount, string cause)
         {
-            if (_grace > 0f || amount <= 0f) return;
+            if (invincible || _grace > 0f || amount <= 0f) return;
             Health -= amount;
             if (Health <= 0f) Die(cause);
         }

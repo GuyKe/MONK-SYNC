@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Monk.Locomotion;
+using Monk.Gameplay;
 using Monk.World;
 using UnityEngine;
 
@@ -9,7 +10,8 @@ namespace Monk.EditorTools
     public static partial class MapBuilder
     {
         private static readonly Vector3 PoolOrigin = new Vector3(4000f, 0f, 0f);
-        private static Transform _poolSpawn;
+        private static Transform _poolSpawn, _poolMonsterGroup;
+        private static Level0Nav _poolNav;
         private static Bounds _poolBounds;
 
         private sealed class PoolLists
@@ -69,7 +71,7 @@ namespace Monk.EditorTools
 
         private static void BuildPoolrooms()
         {
-            PoolLayout.Generate(SuburbLayout.Seed);
+            PoolLayout.Generate(Seed);
             const int N = PoolLayout.N;
             const float C = PoolLayout.Cell, H = PoolLayout.Height, Rim = PoolLayout.Rim;
             var root = new GameObject("Level 37 - Poolrooms").transform;
@@ -241,6 +243,39 @@ namespace Monk.EditorTools
             _poolSpawn = spawn.transform;
             _poolBounds = new Bounds(PoolOrigin + new Vector3(PoolLayout.Size * 0.5f, 0f, PoolLayout.Size * 0.5f), new Vector3(PoolLayout.Size + 8f, 90f, PoolLayout.Size + 8f));
 
+            // Ammunition boxes for survival.
+            var ammoMat = Tinted(M.Plastic, new Color(0.3f, 0.36f, 0.2f));
+            var stripe = Tinted(M.Plastic, new Color(0.95f, 0.8f, 0.2f));
+            foreach (var (ax, az) in PoolLayout.AmmoSpots)
+            {
+                int kx = Mathf.Clamp((int)(ax / chunkSize), 0, chunks - 1), kz = Mathf.Clamp((int)(az / chunkSize), 0, chunks - 1);
+                var box = Part("Ammo Box", chunkRoots[kx, kz], PoolOrigin + new Vector3(ax, 0.17f, az), new Vector3(0.45f, 0.3f, 0.28f), ammoMat, 1f, false);
+                Part("Stripe", box.transform, PoolOrigin + new Vector3(ax, 0.32f, az), new Vector3(0.46f, 0.02f, 0.1f), stripe, 1f, false);
+                box.AddComponent<AmmoPickup>();
+            }
+
+            // The monsters' map of where they can walk (2 m cells) and the monsters themselves.
+            _poolNav = root.gameObject.AddComponent<Level0Nav>();
+            int cells = Mathf.RoundToInt(PoolLayout.Size / 2f);
+            _poolNav.size = cells;
+            _poolNav.cellSize = 2f;
+            _poolNav.origin = PoolOrigin;
+            _poolNav.blocked = new byte[cells * cells];
+            for (int z = 0; z < cells; z++)
+                for (int x = 0; x < cells; x++)
+                    _poolNav.blocked[z * cells + x] = PoolLayout.Walkable(x * 2f + 1f, z * 2f + 1f) ? (byte)0 : (byte)1;
+            _poolMonsterGroup = new GameObject("Pool Monsters").transform;
+            _poolMonsterGroup.SetParent(root, false);
+            foreach (var m in PoolLayout.Monsters)
+            {
+                var go = new GameObject(m.kind == 0 ? "Bacteria" : "Crawler");
+                go.transform.SetParent(_poolMonsterGroup, false);
+                go.transform.position = PoolOrigin + new Vector3(m.x, 0f, m.z);
+                var mon = go.AddComponent<Bacteria>();
+                mon.kind = m.kind == 0 ? Bacteria.Kind.Bacteria : Bacteria.Kind.Crawler;
+                mon.template = M.Suit;
+            }
+
             // The Bobs.
             Color[] suits = { new Color(0.86f, 0.66f, 0.14f), new Color(0.55f, 0.2f, 0.78f), new Color(0.2f, 0.42f, 0.95f) };
             foreach (var b in PoolLayout.Bobs)
@@ -257,5 +292,12 @@ namespace Monk.EditorTools
         }
 
         private static ChunkVisibility _poolCull;
+
+        private static void FinishPool(Monk.Locomotion.ArmLocomotion loco)
+        {
+            _poolCull.target = loco.head;
+            var health = loco.GetComponent<Monk.Gameplay.PlayerHealth>();
+            foreach (var b in _poolMonsterGroup.GetComponentsInChildren<Monk.Gameplay.Bacteria>(true)) b.player = health;
+        }
     }
 }

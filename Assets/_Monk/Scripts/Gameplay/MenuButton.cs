@@ -5,48 +5,40 @@ using UnityEngine;
 
 namespace Monk.Gameplay
 {
-    /// <summary>A big button in the menu hall, the shop and the lobby. Slap it with a hand.</summary>
+    /// <summary>A button in the main menu or the gun shop. Point the laser at it and pull the trigger (or slap it).</summary>
     public class MenuButton : MonoBehaviour, IHandPressable
     {
-        public enum Action
-        {
-            PlayRegular, OpenLobby, Volume, Speed,
-            ShopCategory, ShopPrev, ShopNext, ShopBuy,
-            VoteMode, VoteLevel, LobbyStart, LobbyBack,
-        }
+        public enum Action { StartUnlimited, StartSurvival, Volume, Speed, BuyGun }
 
         public Action action;
         public int arg;
         public GameSettings settings;
-        public CosmeticShop shop;
-        public LobbyVote lobby;
+        public GunShop shop;
         public TextMesh label;
 
         private float _next;
+        private Vector3 _baseScale;
 
+        private void Awake() => _baseScale = transform.localScale;
         private void Start() => Refresh();
 
-        public void Press(HandContactEvent contact)
+        public void SetHover(bool on) => transform.localScale = _baseScale * (on ? 1.06f : 1f);
+
+        public void Press(HandContactEvent contact) => Activate();
+
+        public void Activate()
         {
             if (Time.unscaledTime < _next) return;
-            _next = Time.unscaledTime + 0.6f;
+            _next = Time.unscaledTime + 0.4f;
             AudioSource.PlayClipAtPoint(ProceduralAudio.Click(), transform.position, 0.8f);
             HapticFeedback.Pulse(0.4f, 0.06f);
-            var flow = GameFlow.Instance;
             switch (action)
             {
-                case Action.PlayRegular: flow?.Launch(GameFlow.Level.Zero, false); break;
-                case Action.OpenLobby: flow?.Launch(GameFlow.Level.Lobby, false); break;
+                case Action.StartUnlimited: GameFlow.Instance?.StartMode(GameFlow.Mode.Unlimited); break;
+                case Action.StartSurvival: GameFlow.Instance?.StartMode(GameFlow.Mode.Survival); break;
                 case Action.Volume: settings?.CycleVolume(); break;
                 case Action.Speed: settings?.CycleSpeed(); break;
-                case Action.ShopCategory: shop?.NextCategory(); break;
-                case Action.ShopPrev: shop?.Step(-1); break;
-                case Action.ShopNext: shop?.Step(1); break;
-                case Action.ShopBuy: shop?.BuyOrEquip(); break;
-                case Action.VoteMode: lobby?.VoteMode(arg); break;
-                case Action.VoteLevel: lobby?.VoteLevel(arg); break;
-                case Action.LobbyStart: lobby?.Launch(); break;
-                case Action.LobbyBack: flow?.Launch(GameFlow.Level.Menu, false); break;
+                case Action.BuyGun: shop?.Buy(arg); break;
             }
             Refresh();
         }
