@@ -71,6 +71,7 @@ namespace Monk.EditorTools
 
                 Progress("Level 0", 0.74f);
                 BuildLevel0();
+                BuildMenuRoom();
                 BuildSpawnPoints();
                 BuildGlitches();
                 BuildErrorBlock();
@@ -86,6 +87,7 @@ namespace Monk.EditorTools
                 BuildGameFlow(loco);
                 if (_poolCull != null) _poolCull.target = loco.head;
                 FinishLevel0(loco);
+                FinishMenuRoom();
                 MarkStatic();
 
                 Selection.activeGameObject = _root.gameObject;

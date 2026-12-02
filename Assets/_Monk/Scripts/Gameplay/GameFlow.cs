@@ -13,8 +13,8 @@ namespace Monk.Gameplay
     public class GameFlow : MonoBehaviour
     {
         public static GameFlow Instance { get; private set; }
-        public enum Level { Zero, Village, Pool }
-        public static Level Current { get; private set; } = Level.Zero;
+        public enum Level { Menu, Zero, Village, Pool }
+        public static Level Current { get; private set; } = Level.Menu;
         public static bool InPool => Current == Level.Pool;
 
         public ArmLocomotion locomotion;
@@ -27,7 +27,8 @@ namespace Monk.Gameplay
         public GameObject[] hideInPool;       // the village: sun, stars, ambience, monsters (switched off in Level 0 and Level 37)
         public GameObject[] level0Objects;    // the Bacteria
         public Transform villageArrival;
-        public Bounds villageBounds, level0Bounds;
+        public Bounds villageBounds, level0Bounds, menuBounds;
+        public Transform[] level0Spawns;
         public Color level0Fog = new Color(0.52f, 0.47f, 0.27f);
         public Color poolFog = new Color(0.58f, 0.84f, 0.87f);
         public float crashSeconds = 6f;
@@ -37,14 +38,15 @@ namespace Monk.Gameplay
         private void Awake() => Instance = this;
         private GameObject _level0Hum;
 
-        private void Start() => EnterZero();
-        private void OnDestroy() { if (Instance == this) Instance = null; Current = Level.Zero; }
+        private void Start() => EnterMenu();
+        private void OnDestroy() { if (Instance == this) Instance = null; Current = Level.Menu; }
 
-        private void EnterZero()
+        /// <summary>The main menu: a box in the Level 0 look with nothing hostile in it.</summary>
+        private void EnterMenu()
         {
-            Current = Level.Zero;
+            Current = Level.Menu;
             foreach (var g in hideInPool) if (g != null) g.SetActive(false);
-            foreach (var g in level0Objects) if (g != null) g.SetActive(true);
+            foreach (var g in level0Objects) if (g != null) g.SetActive(false);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = level0Fog;
@@ -54,7 +56,7 @@ namespace Monk.Gameplay
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = level0Fog;
             cam.farClipPlane = 200f;
-            if (health != null) { health.limitToArea = true; health.playArea = level0Bounds; }
+            if (health != null) { health.limitToArea = true; health.playArea = menuBounds; }
 
             // The hum of the lights: louder and more tiresome than any real fluorescent tube.
             _level0Hum = new GameObject("Level 0 Hum");
@@ -65,6 +67,31 @@ namespace Monk.Gameplay
             hum.volume = 0.4f;
             hum.spatialBlend = 0f;
             hum.Play();
+        }
+
+        /// <summary>Play was pressed: leave the menu box and wake up in a random room of Level 0.</summary>
+        public void StartGame()
+        {
+            if (_busy || Current != Level.Menu) return;
+            StartCoroutine(ToLevelZero());
+        }
+
+        private IEnumerator ToLevelZero()
+        {
+            _busy = true;
+            var fader = ScreenFader.Instance;
+            if (fader != null) yield return fader.Fade(1f, 0.7f);
+            Current = Level.Zero;
+            cam.farClipPlane = 200f;
+            var spawn = level0Spawns[Random.Range(0, level0Spawns.Length)];
+            Vector3 head = spawn.position + Vector3.up * 1.3f;
+            if (health != null) { health.playArea = level0Bounds; health.SetCheckpoint(head); }
+            locomotion.Teleport(head);
+            yield return null;
+            foreach (var g in level0Objects) if (g != null) g.SetActive(true);   // the Bacteria appear only now, away from you
+            yield return new WaitForSeconds(0.5f);
+            if (fader != null) yield return fader.Fade(0f, 1.2f);
+            _busy = false;
         }
 
         /// <summary>You walked into a stretch of wall that is not there: you fall out of Level 0 into the village.</summary>

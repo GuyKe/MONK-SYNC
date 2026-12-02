@@ -16,6 +16,7 @@ namespace Monk.EditorTools
         private static Transform _bacteriaGroup, _l0Root;
         private static Level0Nav _l0Nav;
         private static TopologyShift _l0Shift;
+        private static readonly List<Transform> _l0SpawnObjects = new List<Transform>();
         private static readonly List<Transform> _seamObjects = new List<Transform>();
 
         private static void LBox(List<(Vector3, Vector3, Quaternion)> l, float cx, float cy, float cz, float sx, float sy, float sz)
@@ -164,7 +165,7 @@ namespace Monk.EditorTools
                 var go = new GameObject("Level 0 Spawn " + (i + 1));
                 go.transform.SetParent(spawns, false);
                 go.transform.SetPositionAndRotation(Level0Origin + new Vector3(sp.x, 0.05f, sp.z), Quaternion.Euler(0f, sp.yaw, 0f));
-                go.AddComponent<SpawnPoint>();
+                _l0SpawnObjects.Add(go.transform);
             }
             var s0 = Level0Layout.Spawns[0];
             _l0Start = Level0Origin + new Vector3(s0.x, 0.05f, s0.z);

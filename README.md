@@ -64,7 +64,10 @@ The world is broken on purpose, in ways that never get in your way: some houses 
 ### Level 37: the Poolrooms
 A huge (960 m x 960 m, 40 x 40 halls) calm, empty marble complex of deep pools, shallow wading pools with columns and dry tiled halls, lit by skylights and thick with fog. Every wall has a doorway or a wide arch, and every pool has a dry walkway, so everywhere is reachable. There are no hostile creatures. Look for almond water, fruit, bread and tins on the benches and pool edges, and sun loungers you can sleep on. Three small survivors wander about: **Bob**, **No I'm Bob** (purple) and **I'm actually Bob** (blue). It is built far from the village (`MapBuilder.Pool.cs`, `PoolLayout.cs`) and split into chunks so only nearby halls are drawn.
 
-### Level 0: where you start
+### Main menu
+The game opens in a small sealed room in the Level 0 look (yellow wallpaper, carpet, humming lights) with nothing hostile in it. Two big buttons on the wall: **PLAY** and **SETTINGS**. Slap a button with a hand. SETTINGS opens a panel on the left wall with **Volume** (25-100%) and **Speed** (slow / normal / fast arm launch); both are saved. PLAY fades out and drops you in a random room of Level 0, and only then do the Bacteria appear.
+
+### Level 0: where you play
 You wake up in a random room of **Level 0**: a 480 m x 480 m, ~600-room maze of yellowed diamond wallpaper, damp tan carpet, low ceilings and fluorescent tubes (some dead, some missing), with wall sockets and big open halls, pillars and free-standing partitions (`Level0Layout.cs`, `MapBuilder.Level0.cs`).
 - **The hum:** a constant, over-loud fluorescent buzz.
 - **Not Euclidean:** 14 pairs of far-apart doorways are secretly linked (`TopologyShift`). Walk through one and you come out of the other, still going the same way, in a room that looks just like the last. Walk a straight line and you end up somewhere else.

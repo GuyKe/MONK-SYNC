@@ -380,7 +380,7 @@ namespace Monk.EditorTools
 
         private static ArmLocomotion BuildPlayerAndGameplay()
         {
-            Vector3 start = _l0Start;   // you wake up in Level 0
+            Vector3 start = _menuStart;   // you start in the main-menu box
             var loco = GymBuilder.BuildPlayer(_root, new Vector3(start.x, start.y + 0.1f, start.z), M);
 
             var health = loco.gameObject.AddComponent<PlayerHealth>();
@@ -389,7 +389,7 @@ namespace Monk.EditorTools
             // Safety net: if anything ever lets you out of the world you are sent back to your last checkpoint.
             health.limitToArea = true;
             _villageBounds = new Bounds(new Vector3(0f, 60f, 0f), new Vector3(SuburbLayout.Half * 2f + 8f, 260f, SuburbLayout.Half * 2f + 8f));
-            health.playArea = _l0Bounds;
+            health.playArea = _menuBounds;
 
             loco.gameObject.AddComponent<HandInteractor>().locomotion = loco;
             var spawn = loco.gameObject.AddComponent<RandomSpawn>();
@@ -401,6 +401,10 @@ namespace Monk.EditorTools
             loading.cam = loco.head.GetComponent<Camera>();
             loading.cosmetics = cosmetics;
             loading.spawn = spawn;
+
+            var gameSettings = loco.gameObject.AddComponent<GameSettings>();
+            gameSettings.locomotion = loco;
+            _gameSettings = gameSettings;
 
             var needs = loco.gameObject.AddComponent<PlayerNeeds>();
             needs.health = health;
@@ -498,6 +502,8 @@ namespace Monk.EditorTools
             flow.villageArrival = _villageArrival;
             flow.villageBounds = _villageBounds;
             flow.level0Bounds = _l0Bounds;
+            flow.menuBounds = _menuBounds;
+            flow.level0Spawns = _l0SpawnObjects.ToArray();
             flow.level0Objects = new[] { _bacteriaGroup.gameObject };
             flow.freezeMaterial = new Material(M.FadeBlack) { color = Color.white };
             flow.blackMaterial = new Material(M.FadeBlack) { color = Color.black };
