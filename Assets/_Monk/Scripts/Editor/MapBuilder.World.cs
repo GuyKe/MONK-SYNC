@@ -381,7 +381,7 @@ namespace Monk.EditorTools
         private static ArmLocomotion BuildPlayerAndGameplay()
         {
             var sp0 = SuburbLayout.Spawns[0];
-            Vector3 start = new Vector3(sp0.pos.x, GroundY(sp0.pos.x, sp0.pos.z), sp0.pos.z);
+            Vector3 start = new Vector3(sp0.pos.x, GroundY(sp0.pos.x, sp0.pos.z) + sp0.lift, sp0.pos.z);
             var loco = GymBuilder.BuildPlayer(_root, new Vector3(start.x, start.y + 0.1f, start.z), M);
 
             var health = loco.gameObject.AddComponent<PlayerHealth>();
@@ -392,15 +392,11 @@ namespace Monk.EditorTools
             health.playArea = new Bounds(new Vector3(0f, 60f, 0f), new Vector3(SuburbLayout.Half * 2f + 8f, 260f, SuburbLayout.Half * 2f + 8f));
 
             loco.gameObject.AddComponent<HandInteractor>().locomotion = loco;
-            loco.gameObject.AddComponent<HandImpactAudio>().locomotion = loco;
             var spawn = loco.gameObject.AddComponent<RandomSpawn>();
             spawn.locomotion = loco;
             spawn.health = health;
 
             var cosmetics = loco.GetComponent<AvatarCosmetics>();
-            var menu = loco.gameObject.AddComponent<MainMenu>();
-            menu.locomotion = loco;
-            menu.cosmetics = cosmetics;
             var loading = loco.gameObject.AddComponent<LoadingScreen>();
             loading.cam = loco.head.GetComponent<Camera>();
             loading.cosmetics = cosmetics;
@@ -437,7 +433,7 @@ namespace Monk.EditorTools
                 var sp = SuburbLayout.Spawns[i];
                 var go = new GameObject("Spawn " + (i + 1));
                 go.transform.SetParent(group, false);
-                go.transform.SetPositionAndRotation(new Vector3(sp.pos.x, GroundY(sp.pos.x, sp.pos.z) + 0.05f, sp.pos.z), Quaternion.Euler(0f, sp.yaw, 0f));
+                go.transform.SetPositionAndRotation(new Vector3(sp.pos.x, GroundY(sp.pos.x, sp.pos.z) + 0.05f + sp.lift, sp.pos.z), Quaternion.Euler(0f, sp.yaw, 0f));
                 go.AddComponent<SpawnPoint>();
             }
         }
@@ -459,6 +455,56 @@ namespace Monk.EditorTools
                 cv.blocks[i] = houses[i].gameObject;
                 cv.centers[i] = houses[i].position;
             }
+        }
+
+        // ------------------------------------------------- monsters and the way out
+
+        private static void BuildMonsters(ArmLocomotion loco)
+        {
+            var health = loco.GetComponent<PlayerHealth>();
+            var safe = SuburbLayout.Houses[SuburbLayout.SafeHouse];
+            var safeC = new Vector3(safe.pos.x, safe.baseY, safe.pos.z);
+            var rng = new System.Random(SuburbLayout.Seed ^ 0x3011);
+            var group = new GameObject("Monsters").transform;
+            group.SetParent(_root, false);
+            for (int i = 0; i < 2; i++)
+            {
+                Pt p = new Pt(0f, 0f);
+                for (int k = 0; k < 100; k++)
+                {
+                    p = RandomOpenPoint(rng, 20f, SuburbLayout.Half - 80f);
+                    if (Pt.Distance(p, safe.pos) > 110f) break;
+                }
+                var go = new GameObject("Tall One " + (i + 1));
+                go.transform.SetParent(group, false);
+                go.transform.position = new Vector3(p.x, GroundY(p.x, p.z), p.z);
+                var m = go.AddComponent<Monster>();
+                m.template = M.Suit;
+                m.player = health;
+                m.safeCenter = safeC;
+                m.roamRadius = SuburbLayout.Half - 80f;
+            }
+        }
+
+        private static void BuildGameFlow(ArmLocomotion loco)
+        {
+            var go = new GameObject("Game Flow");
+            go.transform.SetParent(_root, false);
+            var flow = go.AddComponent<GameFlow>();
+            flow.locomotion = loco;
+            flow.health = loco.GetComponent<PlayerHealth>();
+            flow.cam = loco.head.GetComponent<Camera>();
+            flow.poolSpawn = _poolSpawn;
+            flow.poolBounds = _poolBounds;
+            flow.freezeMaterial = new Material(M.FadeBlack) { color = Color.white };
+            flow.blackMaterial = new Material(M.FadeBlack) { color = Color.black };
+            var hide = new List<GameObject>();
+            foreach (var n in new[] { "Day Night Cycle", "Outdoor Ambience" })
+            {
+                var t = _root.Find(n);
+                if (t != null) hide.Add(t.gameObject);
+            }
+            flow.hideInPool = hide.ToArray();
         }
     }
 }

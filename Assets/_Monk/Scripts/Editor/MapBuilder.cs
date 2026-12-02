@@ -71,12 +71,18 @@ namespace Monk.EditorTools
 
                 BuildSpawnPoints();
                 BuildGlitches();
+                BuildErrorBlock();
+                Progress("Level 37: the Poolrooms", 0.72f);
+                BuildPoolrooms();
 
                 Progress("Player, sky and systems", 0.88f);
                 var loco = BuildPlayerAndGameplay();
                 BuildSkyAndDayNight(loco);
                 BuildAudio(loco);
                 BuildHouseCulling(loco, houseRoots);
+                BuildMonsters(loco);
+                BuildGameFlow(loco);
+                if (_poolCull != null) _poolCull.target = loco.head;
                 MarkStatic();
 
                 Selection.activeGameObject = _root.gameObject;

@@ -31,6 +31,7 @@ namespace Monk.Cosmetics
         public sealed class ArmRig
         {
             public Transform upper, fore, elbow, cuff;
+            public float upperLen = UpperArm, foreLen = ForeArm, widthMul = 1f;
             public bool local;   // positions are in the parent's space (parent must have unit scale)
 
             public void Pose(Vector3 shoulder, Vector3 hand, Vector3 bendHint)
@@ -42,18 +43,18 @@ namespace Monk.Cosmetics
                 Vector3 dir = d / len;
 
                 Vector3 elbowPos;
-                float reach = UpperArm + ForeArm;
-                if (len >= reach * 0.995f) elbowPos = shoulder + d * (UpperArm / reach);
+                float reach = upperLen + foreLen;
+                if (len >= reach * 0.995f) elbowPos = shoulder + d * (upperLen / reach);
                 else
                 {
-                    float a = (UpperArm * UpperArm - ForeArm * ForeArm + len * len) / (2f * len);
-                    float h = Mathf.Sqrt(Mathf.Max(0f, UpperArm * UpperArm - a * a));
+                    float a = (upperLen * upperLen - foreLen * foreLen + len * len) / (2f * len);
+                    float h = Mathf.Sqrt(Mathf.Max(0f, upperLen * upperLen - a * a));
                     Vector3 side = Vector3.ProjectOnPlane(bendHint, dir);
                     if (side.sqrMagnitude < 1e-4f) side = Vector3.ProjectOnPlane(Vector3.down, dir);
                     elbowPos = shoulder + dir * a + side.normalized * h;
                 }
-                Segment(upper, shoulder, elbowPos, 0.12f);
-                Segment(fore, elbowPos, hand, 0.105f);
+                Segment(upper, shoulder, elbowPos, 0.12f * widthMul);
+                Segment(fore, elbowPos, hand, 0.105f * widthMul);
                 if (elbow != null) Place(elbow, elbowPos, Quaternion.identity);
                 if (cuff != null)
                 {

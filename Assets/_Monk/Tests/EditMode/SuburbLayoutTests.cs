@@ -43,11 +43,13 @@ namespace Monk.Tests
         }
 
         [Test]
-        public void SpawnsAreOutdoorsInsideTheWorld()
+        public void YouStartInsideTheSafeHouse()
         {
-            Assert.GreaterOrEqual(SuburbLayout.Spawns.Count, 3);
-            foreach (var s in SuburbLayout.Spawns)
-                Assert.Less(s.pos.Length, SuburbLayout.Half - 40f);
+            Assert.AreEqual(1, SuburbLayout.Spawns.Count);
+            var h = SuburbLayout.Houses[SuburbLayout.SafeHouse];
+            Assert.Less(Pt.Distance(SuburbLayout.Spawns[0].pos, h.pos), 5f);
+            Assert.AreEqual(0f, h.sink);
+            Assert.IsFalse(h.floating);
         }
 
         [Test]

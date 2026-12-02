@@ -28,6 +28,8 @@ namespace Monk.EditorTools
             public Material[] Visors;   // index = visor kind; element 0 unused
             public Material PanelOn, PanelFlicker, PanelDead, LampRed, LedGreen, LedRed, LedAmber;
             public Material Spark, ExitGlow, Rack, Red, Paper;
+            // the poolrooms and the error blocks
+            public Material PoolMarble, PoolFloor, PoolWater, SkyPanel, ErrorPink, ErrorCyan;
             public Color PanelEmit;
         }
 
@@ -687,6 +689,39 @@ namespace Monk.EditorTools
             s.Rack = Mat("Rack", new Color(0.1f, 0.11f, 0.12f), null, 0.4f, 0.5f);
             s.Red = Mat("Red", new Color(0.65f, 0.05f, 0.04f), null, 0.5f, 0.2f);
             s.Paper = Mat("Paper", new Color(0.88f, 0.86f, 0.78f), null, 0.1f, 0f);
+
+            var marble = Tex("PoolMarble", 512, (u, v) =>
+            {
+                float f = Fbm(u, v, 3, 5, 61);
+                float vein = Mathf.Abs(Mathf.Sin((u * 3f + f * 2.6f) * Mathf.PI * 2f));
+                float k = 0.93f - 0.06f * f;
+                if (vein < 0.07f) k -= 0.2f; else if (vein < 0.16f) k -= 0.06f;
+                var c = new Color(k, k * 1.0f, k * 1.01f);
+                c.a = 1f;
+                return c;
+            });
+            var poolFloor = Tex("PoolFloor", 512, (u, v) =>
+            {
+                float x = u * 512f, y = v * 512f;
+                bool grout = (x % 64f) < 2f || (y % 64f) < 2f;
+                float shade = 1f + (H((int)(x / 64f), (int)(y / 64f), 71) - 0.5f) * 0.06f;
+                var c = grout ? new Color(0.78f, 0.88f, 0.88f) : new Color(0.62f, 0.86f, 0.88f) * shade;
+                c.a = 1f;
+                return c;
+            });
+            var errPink = Tex("ErrorPink", 256, (u, v) =>
+                (((int)(u * 8f) + (int)(v * 8f)) & 1) == 0 ? new Color(1f, 0f, 1f, 1f) : new Color(0.03f, 0.03f, 0.03f, 1f));
+            var errCyan = Tex("ErrorCyan", 256, (u, v) =>
+                (((int)(u * 8f) + (int)(v * 8f)) & 1) == 0 ? new Color(0f, 0.9f, 0.9f, 1f) : new Color(0.03f, 0.03f, 0.03f, 1f));
+            s.PoolMarble = Mat("PoolMarble", Color.white, marble, 0.55f, 0f);
+            s.PoolFloor = Mat("PoolFloor", Color.white, poolFloor, 0.7f, 0f);
+            s.PoolWater = Mat("PoolWater", new Color(0.3f, 0.82f, 0.88f, 0.42f), null, 0.97f, 0f);
+            MakeTransparent(s.PoolWater);
+            s.SkyPanel = Mat("SkyPanel", Color.black, null, 0.3f, 0f);
+            SetEmission(s.SkyPanel, new Color(0.85f, 0.97f, 1f) * 2.6f);
+            s.ErrorPink = Mat("ErrorPink", Color.white, errPink, 0.2f, 0f);
+            SetEmission(s.ErrorPink, new Color(0.5f, 0f, 0.5f));
+            s.ErrorCyan = Mat("ErrorCyan", Color.white, errCyan, 0.2f, 0f);
 
             s.Water = Mat("Water", new Color(0.22f, 0.3f, 0.27f, 0.55f), null, 0.97f, 0.1f);
             MakeTransparent(s.Water);

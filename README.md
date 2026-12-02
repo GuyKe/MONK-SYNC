@@ -47,18 +47,25 @@ The look is a pastel, empty, uncanny suburb: rolling bright-green hills under a 
 - **Beds:** slap a bed to sleep: the screen fades, eight hours pass, you wake rested.
 - **Needs:** hunger, thirst and energy drain slowly. Starving or going thirsty hurts; you slowly heal while fed and watered. There is no HUD on your wrist; the needs are felt, not read.
 - **Day and night:** one directional light is the sun by day and the moon by night. Sky, fog, ambient light, stars, moon and the glow of every window follow the time (a full day is 16 minutes). After dusk the nearest lamps in houses and along the path switch on. Every water tower has a red beacon.
-- **Sound:** wind all day, birds in daylight, crickets at night, grass rustle, wood thuds, quiet hand touches.
+- **Sound:** wind all day, birds in daylight, crickets at night. Moving and touching things makes no sound.
 
-### Character, menu and loading screen
+### Character and loading screen
 - **The character:** a legless, bean-shaped hazmat survivor, built from simple shapes in `HazmatModel.cs`: faded, scuffed mustard-yellow suit with fabric creases, black seam tape and straps, a bulky hood with a boxy respirator and a reflective cyan visor, a grey filter canister on the chest, extra-long arms with an elbow, and chunky three-fingered rubber gloves. Textures are generated in code. The same model is your body, the figure in the menu, and the picture on the loading screen.
-- **Main menu:** press **X** (left controller). The game pauses and a panel floats in front of you with your character in an A-pose and rows for suit colour, visor, hat and badge (poke the arrows with your fingertips), plus **Resume** (or press X again). Choices are saved.
 - **Loading screen:** at start you see only a picture of the character and a loading bar until the world has settled and you are placed.
 
 ### Deliberate glitches
-The world is broken on purpose, in ways that never get in your way: some houses and towers have sunk into the ground and tilted (you can sometimes walk in through an upstairs window), a house and a water tower hang upside down in the sky, missing-texture cubes shiver in the fields, sheets of grass and dirt z-fight, chunks of hillside drift overhead, stretched spikes shoot out of the hills, and giant glitched survivors are stuck waist-deep in the ground. Props have no colliders (`GlitchObject.cs`).
+The world is broken on purpose, in ways that never get in your way: some houses and towers have sunk into the ground and tilted (you can sometimes walk in through an upstairs window), a house and a water tower hang upside down in the sky, missing-texture cubes shiver in the fields, sheets of grass and dirt z-fight, chunks of hillside drift overhead, and giant glitched survivors are stuck waist-deep in the ground. Props have no colliders (`GlitchObject.cs`).
+
+### The safe house, the tall ones and the way out
+- **Safe house:** you start in the living room of one house near the road in, marked by a green lamp over its door. The monsters cannot enter its yard and give up the chase if you are inside.
+- **The tall ones:** two monsters roam the hills. They are the survivor's model gone wrong: about 4.5 m tall, a stretched body, a squashed hood with extra eyes, three arms far too long (they walk on them) and one stubby one. They notice you within ~48 m and chase; if one catches you, you wake up back in the safe house. You hear a low rumble as they get close.
+- **Two ways out:** touch the pink-and-black **error block** floating by the second water tower, or climb onto the safe house's roof and press the big red **button** on the ridge. Either makes the picture freeze for a few seconds like a crash, then you wake up in Level 37. (The cyan-and-black cubes in the fields are only decoration.)
+
+### Level 37: the Poolrooms
+A huge (960 m x 960 m, 40 x 40 halls) calm, empty marble complex of deep pools, shallow wading pools with columns and dry tiled halls, lit by skylights and thick with fog. Every wall has a doorway or a wide arch, and every pool has a dry walkway, so everywhere is reachable. There are no hostile creatures. Look for almond water, fruit, bread and tins on the benches and pool edges, and sun loungers you can sleep on. Three small survivors wander about: **Bob**, **No I'm Bob** (purple) and **I'm actually Bob** (blue). It is built far from the village (`MapBuilder.Pool.cs`, `PoolLayout.cs`) and split into chunks so only nearby halls are drawn.
 
 ### Water towers and spawning
-There is a big tower on the central hill and five more on the tallest other hills, each with its own path up. You start outside on the road into the village (one of six spots, picked at random) with no building around you. The old spawn hub (wardrobe/mirror, terminal, gamemode console, CCTV) was removed; its scripts are still in `Scripts/Hub` and `Scripts/Cosmetics` for re-use.
+There is a big tower on the central hill and five more on the tallest other hills, each with its own path up.  The old spawn hub (wardrobe/mirror, terminal, gamemode console, CCTV) was removed; its scripts are still in `Scripts/Hub` and `Scripts/Cosmetics` for re-use.
 
 ### Performance
 This is a lot of world for a standalone headset: terrain and houses are batching-static where they can be, there are no realtime shadows, and only a handful of real lights are on at night (`NightLightManager.maxLit`). If Quest struggles, reduce `SuburbLayout.HouseCount` (houses far from you are switched off by `ChunkVisibility` anyway), raise the fog density, or lower `farClipPlane`.

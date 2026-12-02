@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Monk.Locomotion;
 using Monk.World;
+using Monk.Gameplay;
 using UnityEngine;
 
 namespace Monk.EditorTools
@@ -155,7 +156,32 @@ namespace Monk.EditorTools
             BuildShell(siding, wing);
             BuildRoof(siding);
             BuildInterior(plot);
+            if (index == SuburbLayout.SafeHouse) BuildSafeHouseExtras();
             return root;
+        }
+
+        /// <summary>The safe house: a green lamp over the door, and a flat deck on the roof ridge with a big red button.</summary>
+        private static void BuildSafeHouseExtras()
+        {
+            var lamp = HPrim(PrimitiveType.Sphere, "Wood", new Vector3(-6.3f, 3.0f, 5.1f), Vector3.one * 0.35f, M.LedGreen, false);
+            lamp.name = "Safe Lamp";
+            var lg = new GameObject("Safe Light");
+            lg.transform.SetParent(HG("Wood"), false);
+            lg.transform.position = HL(new Vector3(-6.3f, 3.0f, 5.6f));
+            var l = lg.AddComponent<Light>();
+            l.type = LightType.Point;
+            l.range = 14f;
+            l.intensity = 1.6f;
+            l.color = new Color(0.3f, 1f, 0.45f);
+            l.shadows = LightShadows.None;
+
+            HBox("Wood", new Vector3(0f, 8.85f, 0f), new Vector3(0.7f, 0.5f, 1.8f), M.Trim, 1f);
+            HBox("Wood", new Vector3(0f, 9.2f, 0f), new Vector3(1.7f, 0.12f, 1.8f), M.TowerWhite, 1f);
+            var baseDisc = HPrim(PrimitiveType.Cylinder, "Metal", new Vector3(0f, 9.3f, 0f), new Vector3(0.5f, 0.05f, 0.5f), M.Rack);
+            baseDisc.name = "Button Base";
+            var cap = HPrim(PrimitiveType.Cylinder, "Metal", new Vector3(0f, 9.4f, 0f), new Vector3(0.34f, 0.07f, 0.34f), M.LampRed);
+            cap.name = "Big Red Button";
+            cap.AddComponent<CrashTrigger>();
         }
 
         private static void BuildShell(Material siding, Material wing)

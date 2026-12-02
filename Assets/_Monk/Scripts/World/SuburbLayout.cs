@@ -36,7 +36,7 @@ namespace Monk.World
 
     public struct WaterTowerPlot { public Pt pos; public float baseY; public float scale; public float sink, tiltX, tiltZ; public bool floating; }
 
-    public struct SpawnSpot { public Pt pos; public float yaw; }
+    public struct SpawnSpot { public Pt pos; public float yaw; public float lift; }
 
     public sealed class PathLine
     {
@@ -57,6 +57,8 @@ namespace Monk.World
         public const int HouseCount = 40;
 
         public static int Seed { get; private set; }
+        /// <summary>The house you start in. Nothing hostile can enter it, and its roof hides a way out.</summary>
+        public static int SafeHouse { get; private set; }
 
         public static readonly List<HousePlot> Houses = new List<HousePlot>();
         public static readonly List<WaterTowerPlot> Towers = new List<WaterTowerPlot>();
@@ -204,6 +206,7 @@ namespace Monk.World
                 Pads.Add(new Pad { x = p.x, z = p.z, inner = 12f, outer = 24f, y = by });
             }
 
+            ChooseSafeHouse();
             AssignGlitches(rng);
             BuildSpurs(rng);
             BuildFences();
@@ -213,6 +216,23 @@ namespace Monk.World
         /// On purpose, the world is slightly broken: a few houses and towers have sunk into the ground and tilted, and one
         /// of each hangs upside down in the sky. It is all visual; the hills and paths are still fine to walk on.
         /// </summary>
+        private static void ChooseSafeHouse()
+        {
+            var anchor = Paths[0].points[Math.Min(8, Paths[0].points.Count - 1)];
+            float best = float.MaxValue;
+            for (int i = 0; i < Houses.Count; i++)
+            {
+                float d = Pt.Distance(Houses[i].pos, anchor);
+                if (d < best) { best = d; SafeHouse = i; }
+            }
+            var h = Houses[SafeHouse];
+            h.fenced = false;
+            Houses[SafeHouse] = h;
+            Spawns.Clear();
+            // In the living room, facing the front of the house.
+            Spawns.Add(new SpawnSpot { pos = h.ToWorld(0.3f, 0.8f), yaw = h.yaw, lift = 0.25f });
+        }
+
         private static void AssignGlitches(Random rng)
         {
             var picked = new List<int>();
@@ -220,7 +240,7 @@ namespace Monk.World
             while (picked.Count < 6 && guardN++ < 200)
             {
                 int i = rng.Next(Houses.Count);
-                if (!picked.Contains(i)) picked.Add(i);
+                if (i != SafeHouse && !picked.Contains(i)) picked.Add(i);
             }
             for (int k = 0; k < picked.Count; k++)
             {
@@ -306,17 +326,6 @@ namespace Monk.World
             Paths.Add(main);
             int lead = main.points.Count - spiral.points.Count + 1;
             RoadPoints.AddRange(main.points);
-
-            // Spawn spots on the grass beside the road, spread along the way in.
-            for (int k = 0; k < 6; k++)
-            {
-                int i = Math.Min(lead - 2, 2 + k * Math.Max(1, (lead - 4) / 6));
-                var a = main.points[i]; var b = main.points[i + 1];
-                var dir = b - a; float len = Math.Max(0.001f, dir.Length);
-                float side = k % 2 == 0 ? 1f : -1f;
-                var pos = new Pt(a.x - dir.z / len * 3.2f * side, a.z + dir.x / len * 3.2f * side);
-                Spawns.Add(new SpawnSpot { pos = pos, yaw = (float)(Math.Atan2(dir.x, dir.z) * 180.0 / Math.PI) });
-            }
 
             // Street lamps along the road in.
             for (int i = 3; i < lead - 1; i += 4)

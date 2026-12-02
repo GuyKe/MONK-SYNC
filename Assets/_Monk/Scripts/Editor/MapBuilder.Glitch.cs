@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Monk.Cosmetics;
+using Monk.Gameplay;
 using Monk.World;
 using UnityEngine;
 
@@ -27,24 +28,13 @@ namespace Monk.EditorTools
             return new Pt(0f, 0f);
         }
 
-        private static Texture2D MissingTexture()
-        {
-            var t = new Texture2D(16, 16, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Repeat, name = "MissingTexture" };
-            for (int y = 0; y < 16; y++)
-                for (int x = 0; x < 16; x++)
-                    t.SetPixel(x, y, ((x / 4 + y / 4) & 1) == 0 ? new Color(1f, 0f, 1f) : new Color(0.05f, 0.05f, 0.05f));
-            t.Apply();
-            return t;
-        }
-
         private static void BuildGlitches()
         {
             var rng = new System.Random(SuburbLayout.Seed ^ 0x5eed);
             var g = new GameObject("Glitches").transform;
             g.SetParent(_root, false);
 
-            var missing = new Material(M.TowerWhite) { color = Color.white, mainTexture = MissingTexture() };
-            if (missing.HasProperty("_BaseMap")) missing.SetTexture("_BaseMap", missing.mainTexture);
+            var missing = M.ErrorCyan;   // the real pink error block is somewhere else, and you can touch it
 
             // Missing-texture cubes that shiver in place.
             for (int i = 0; i < 12; i++)
@@ -52,7 +42,7 @@ namespace Monk.EditorTools
                 var p = RandomOpenPoint(rng, 14f, SuburbLayout.Half - 60f);
                 float s = 1f + (float)rng.NextDouble() * 2.5f;
                 var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                go.name = "Missing Texture";
+                go.name = "Wrong Texture";
                 Object.DestroyImmediate(go.GetComponent<Collider>());
                 go.transform.SetParent(g, false);
                 go.transform.position = new Vector3(p.x, GroundY(p.x, p.z) + s * 0.4f, p.z);
@@ -112,23 +102,6 @@ namespace Monk.EditorTools
                 gl.bobHeight = 1f + (float)rng.NextDouble() * 2f;
             }
 
-            // Stretched-vertex spikes shooting out of the hills.
-            for (int i = 0; i < 7; i++)
-            {
-                var p = RandomOpenPoint(rng, 12f, SuburbLayout.Half - 50f);
-                float h = 35f + (float)rng.NextDouble() * 45f;
-                var go = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                go.name = "Stretched Vertex";
-                Object.DestroyImmediate(go.GetComponent<Collider>());
-                go.transform.SetParent(g, false);
-                go.transform.position = new Vector3(p.x, GroundY(p.x, p.z) + h * 0.5f - 2f, p.z);
-                go.transform.rotation = Quaternion.Euler((float)rng.NextDouble() * 14f - 7f, 0f, (float)rng.NextDouble() * 14f - 7f);
-                go.transform.localScale = new Vector3(0.5f + (float)rng.NextDouble(), h * 0.5f, 0.5f + (float)rng.NextDouble());
-                go.GetComponent<MeshRenderer>().sharedMaterial = rng.NextDouble() < 0.5 ? M.Grass : M.TowerWhite;
-                NoShadows(go);
-                go.AddComponent<GlitchObject>().kind = GlitchObject.Kind.Stretch;
-            }
-
             // The player model, loaded wrong: giants stuck waist-deep in the ground, twitching.
             var mats = HazmatModel.CreateMats(M.Suit);
             for (int i = 0; i < 4; i++)
@@ -145,6 +118,25 @@ namespace Monk.EditorTools
                 gl.jitterAmount = 0.5f;
                 gl.snapInterval = 0.9f;
             }
+        }
+
+        /// <summary>A pink-and-black error block on a far hilltop. Touch it and the game seems to crash.</summary>
+        private static void BuildErrorBlock()
+        {
+            var tw = SuburbLayout.Towers[Mathf.Min(1, SuburbLayout.Towers.Count - 1)];
+            float x = tw.pos.x + 9f, z = tw.pos.z + 4f;
+            var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = "Error Block";
+            go.transform.SetParent(_root, false);
+            go.transform.position = new Vector3(x, GroundY(x, z) + 1.4f, z);
+            go.transform.rotation = Quaternion.Euler(12f, 35f, 8f);
+            go.transform.localScale = Vector3.one * 1.8f;
+            go.GetComponent<MeshRenderer>().sharedMaterial = M.ErrorPink;
+            NoShadows(go);
+            go.AddComponent<CrashTrigger>();
+            var gl = go.AddComponent<GlitchObject>();
+            gl.kind = GlitchObject.Kind.Bob;
+            gl.bobHeight = 0.2f;
         }
     }
 }
