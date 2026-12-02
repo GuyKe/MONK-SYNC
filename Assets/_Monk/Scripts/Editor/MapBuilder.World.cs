@@ -402,6 +402,10 @@ namespace Monk.EditorTools
             loading.cosmetics = cosmetics;
             loading.spawn = spawn;
 
+            var gun = loco.gameObject.AddComponent<Gun>();
+            gun.avatar = loco.GetComponent<UpperBodyAvatar>();
+            gun.metal = M.Metal;
+
             var gameSettings = loco.gameObject.AddComponent<GameSettings>();
             gameSettings.locomotion = loco;
             _gameSettings = gameSettings;
@@ -503,6 +507,9 @@ namespace Monk.EditorTools
             flow.villageBounds = _villageBounds;
             flow.level0Bounds = _l0Bounds;
             flow.menuBounds = _menuBounds;
+            flow.lobbyBounds = _lobbyBounds;
+            flow.menuSpawn = _menuSpawn;
+            flow.lobbySpawn = _lobbySpawn;
             flow.level0Spawns = _l0SpawnObjects.ToArray();
             flow.level0Objects = new[] { _bacteriaGroup.gameObject };
             flow.freezeMaterial = new Material(M.FadeBlack) { color = Color.white };

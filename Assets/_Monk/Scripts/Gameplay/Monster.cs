@@ -11,7 +11,7 @@ namespace Monk.Gameplay
     /// hood, too many limbs of the wrong lengths, walking on its long arms. It cannot enter the safe house, and it gives
     /// up the chase if you are inside. It leaves when you leave the map.
     /// </summary>
-    public class Monster : MonoBehaviour
+    public class Monster : MonoBehaviour, IShootable
     {
         public Material template;
         public PlayerHealth player;
@@ -30,6 +30,33 @@ namespace Monk.Gameplay
             public bool stub;
         }
 
+        public int hitPoints = 10;
+        private int _hp;
+        private bool _dead;
+        private float _stun, _respawnAt;
+
+        public bool Alive => !_dead && isActiveAndEnabled;
+        public float HitRadius => 1.0f;
+        public int HitPoints => 4;
+        public Vector3 HitPoint(int i) => transform.position + Vector3.up * (1.2f + i * 1.0f);
+
+        public void Hit(int damage)
+        {
+            if (_dead) return;
+            _hp -= damage;
+            _stun = 0.35f;
+            if (_hp <= 0)
+            {
+                _dead = true;
+                _respawnAt = Time.time + 40f;
+                foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = false;
+                PlayerWallet.Add(40);
+            }
+        }
+
+        private void OnEnable() { Shootables.All.Add(this); }
+        private void OnDisable() { Shootables.All.Remove(this); }
+
         private readonly Limb[] _limbs = new Limb[4];
         private Transform _body;
         private Vector3 _goal;
@@ -40,6 +67,7 @@ namespace Monk.Gameplay
         private void Start()
         {
             Build();
+            _hp = hitPoints;
             _goal = transform.position;
             PickGoal();
             var a = gameObject.AddComponent<AudioSource>();
@@ -124,6 +152,16 @@ namespace Monk.Gameplay
         {
             if (player == null || Time.deltaTime <= 0f) return;
             float dt = Time.deltaTime;
+            if (_dead)
+            {
+                if (Time.time < _respawnAt) return;
+                _dead = false;
+                _hp = hitPoints;
+                foreach (var r in GetComponentsInChildren<Renderer>()) r.enabled = true;
+                PickGoal();
+                transform.position = new Vector3(_goal.x, transform.position.y, _goal.z);
+                PickGoal();
+            }
             Vector3 me = transform.position;
             Vector3 pp = player.BodyPosition;
             bool safe = Flat(pp, safeCenter) < safeRadius - 2f;
@@ -153,6 +191,7 @@ namespace Monk.Gameplay
             }
 
             float speed = _chasing ? chaseSpeed : roamSpeed;
+            if (_stun > 0f) { _stun -= dt; speed = 0f; }
             Vector3 next = me + dir * speed * dt;
             next.y = Ground(next, me.y);
             transform.position = Vector3.Lerp(me, next, 1f);

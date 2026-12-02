@@ -281,7 +281,9 @@ namespace Monk.Cosmetics
         }
 
         /// <summary>The front-facing symmetrical A-pose figure used by the menu and the loading screen. Origin is the torso centre.</summary>
-        public static Figure BuildFigure(Transform parent, Mats m, int layer)
+        public enum Pose { A, Run, Gun }
+
+        public static Figure BuildFigure(Transform parent, Mats m, int layer, Pose pose = Pose.A)
         {
             var root = new GameObject("Hazmat Figure") { layer = layer }.transform;
             root.SetParent(parent, false);
@@ -307,13 +309,24 @@ namespace Monk.Cosmetics
             {
                 Vector3 shoulder = new Vector3(0.19f * side, 0.23f, 0f);
                 Vector3 dir = new Vector3(0.55f * side, -0.83f, 0.04f).normalized;
-                Vector3 hand = shoulder + dir * 1.04f;
+                float reach = 1.04f;
+                if (pose == Pose.Run) { dir = side > 0f ? new Vector3(0.1f, -0.35f, 0.9f).normalized : new Vector3(-0.1f, -0.6f, -0.8f).normalized; reach = 0.95f; }
+                else if (pose == Pose.Gun) { dir = side > 0f ? new Vector3(0.02f, -0.05f, 1f).normalized : new Vector3(0.25f, -0.2f, 0.95f).normalized; reach = side > 0f ? 0.98f : 0.8f; }
+                Vector3 hand = shoulder + dir * reach;
                 var arm = Arm(root, m, layer);
                 arm.local = true;
                 arm.Pose(shoulder, hand, new Vector3(0.3f * side, -0.2f, -0.6f));
                 var glove = Glove(root, m, side < 0f, layer);
                 glove.localPosition = hand;
                 glove.localRotation = Quaternion.LookRotation(dir, Vector3.forward);
+                if (pose == Pose.Gun && side > 0f)
+                {
+                    var gun = new GameObject("Gun") { layer = layer }.transform;
+                    gun.SetParent(glove, false);
+                    Prim(PrimitiveType.Cube, gun, new Vector3(0f, 0.01f, 0.2f), new Vector3(0.05f, 0.08f, 0.24f), m.tape, layer);
+                    Prim(PrimitiveType.Cylinder, gun, new Vector3(0f, 0.02f, 0.38f), new Vector3(0.025f, 0.1f, 0.025f), m.tape, layer, new Vector3(90f, 0f, 0f));
+                    Prim(PrimitiveType.Cube, gun, new Vector3(0f, -0.07f, 0.12f), new Vector3(0.045f, 0.12f, 0.06f), m.tape, layer, new Vector3(-15f, 0f, 0f));
+                }
             }
             return f;
         }

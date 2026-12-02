@@ -64,8 +64,13 @@ The world is broken on purpose, in ways that never get in your way: some houses 
 ### Level 37: the Poolrooms
 A huge (960 m x 960 m, 40 x 40 halls) calm, empty marble complex of deep pools, shallow wading pools with columns and dry tiled halls, lit by skylights and thick with fog. Every wall has a doorway or a wide arch, and every pool has a dry walkway, so everywhere is reachable. There are no hostile creatures. Look for almond water, fruit, bread and tins on the benches and pool edges, and sun loungers you can sleep on. Three small survivors wander about: **Bob**, **No I'm Bob** (purple) and **I'm actually Bob** (blue). It is built far from the village (`MapBuilder.Pool.cs`, `PoolLayout.cs`) and split into chunks so only nearby halls are drawn.
 
-### Main menu
-The game opens in a small sealed room in the Level 0 look (yellow wallpaper, carpet, humming lights) with nothing hostile in it. Two big buttons on the wall: **PLAY** and **SETTINGS**. Slap a button with a hand. SETTINGS opens a panel on the left wall with **Volume** (25-100%) and **Speed** (slow / normal / fast arm launch); both are saved. PLAY fades out and drops you in a random room of Level 0, and only then do the Bacteria appear.
+### Main menu (a place you can walk around)
+You spawn at the end of a short hall in the Level 0 look (nothing hostile). Pads by the spawn set **Volume** and **Speed** (saved). The hall ends at a crossing with signs: turn **left** for the cosmetics room, **right** for the gamemode room. Buttons are pressed by slapping them.
+- **Cosmetics room:** a shop screen on the west wall (pads: CATEGORY, <, >, BUY / EQUIP) and a real-time mirror on the north wall. Stepping through items tries them on, so you see them in the mirror; buy with coins (start with 300; +25 for arriving in a level, +20 per Bacteria and +40 per tall one shot with the gun). The first item of each category is free. Leave without buying and you go back to what you own.
+- **Gamemode room:** two pedestals with stone statues and a PLAY post each.
+  1. **Regular** (the survivor running from the Level 0 monster): PLAY drops you into Level 0 as before.
+  2. **Backrooms with...** (the survivor with a gun): PLAY takes you to the **lobby**, a room with Level 0 walls. Vote for a mode (**With a gun** or **Regular**) and a level (**Level 0**, **the village**, **Level 37**), then press START (BACK returns to the menu). You are the only voter for now, so your vote wins; real multiplayer voting would need networking.
+- **With a gun:** a gun appears in your right glove; pull the right trigger to fire. Shots hit the first monster in line unless a wall is in the way. Bacteria take 5 hits and the tall ones 10; they come back after a while.
 
 ### Level 0: where you play
 You wake up in a random room of **Level 0**: a 480 m x 480 m, ~600-room maze of yellowed diamond wallpaper, damp tan carpet, low ceilings and fluorescent tubes (some dead, some missing), with wall sockets and big open halls, pillars and free-standing partitions (`Level0Layout.cs`, `MapBuilder.Level0.cs`).

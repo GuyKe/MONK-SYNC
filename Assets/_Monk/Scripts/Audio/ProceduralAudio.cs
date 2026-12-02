@@ -93,6 +93,19 @@ namespace Monk.Audio
             });
         }
 
+        /// <summary>A flat, sharp gunshot: a burst of noise with a quick low thump under it.</summary>
+        public static AudioClip Gunshot()
+        {
+            var rng = new System.Random(71);
+            float lp = 0f;
+            return Build("gunshot", 0.4f, (i, t) =>
+            {
+                float noise = (float)rng.NextDouble() * 2f - 1f;
+                lp += (noise - lp) * 0.5f;
+                return lp * Mathf.Exp(-t * 14f) + 0.8f * Sin(90f - 120f * t, t) * Mathf.Exp(-t * 22f);
+            });
+        }
+
         /// <summary>Dull thud (concrete, wallpaper over drywall, crates).</summary>
         public static AudioClip Thud()
         {

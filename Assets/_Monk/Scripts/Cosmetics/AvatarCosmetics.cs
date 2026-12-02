@@ -35,6 +35,11 @@ namespace Monk.Cosmetics
             Badge = PlayerPrefs.GetInt("monk.cos.badge", 0);
             Suit = PlayerPrefs.GetInt("monk.cos.suit", 0);
             Clamp();
+            // Only wear what you own (anything left over from trying things on in the shop is dropped).
+            if (!PlayerWallet.Owns(CosmeticSlot.Hat, Hat)) Hat = 0;
+            if (!PlayerWallet.Owns(CosmeticSlot.Visor, Visor)) Visor = 0;
+            if (!PlayerWallet.Owns(CosmeticSlot.Badge, Badge)) Badge = 0;
+            if (!PlayerWallet.Owns(CosmeticSlot.Suit, Suit)) Suit = 0;
 
             Mats = HazmatModel.CreateMats(suitMaterial);
 

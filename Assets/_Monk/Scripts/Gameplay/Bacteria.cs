@@ -1,4 +1,5 @@
 using Monk.Audio;
+using Monk.Cosmetics;
 using Monk.World;
 using UnityEngine;
 
@@ -8,7 +9,7 @@ namespace Monk.Gameplay
     /// The Bacteria of Level 0: tall, large, black stick-figure humanoids, all identical. They wander the rooms and
     /// hunt you when you come near. They are the only threat in the level.
     /// </summary>
-    public class Bacteria : MonoBehaviour
+    public class Bacteria : MonoBehaviour, IShootable
     {
         public Material template;
         public PlayerHealth player;
@@ -21,12 +22,51 @@ namespace Monk.Gameplay
         private bool _hasStep;
 
         public float minSpawnDistance = 100f;
+        [Tooltip("A frozen copy for a statue: it builds the model, strikes a running pose and does nothing else.")]
+        public bool statue;
+        public int hitPoints = 5;
+
+        private int _hp;
+        private bool _dead;
+        private float _stun, _respawnAt;
+
+        public bool Alive => !_dead && !statue && isActiveAndEnabled;
+        public float HitRadius => 0.5f;
+        public int HitPoints => 3;
+        public Vector3 HitPoint(int i) => transform.position + Vector3.up * (0.9f + i * 0.85f);
+
+        public void Hit(int damage)
+        {
+            if (_dead) return;
+            _hp -= damage;
+            _stun = 0.5f;
+            if (_hp <= 0)
+            {
+                _dead = true;
+                _body.gameObject.SetActive(false);
+                _respawnAt = Time.time + 25f;
+                PlayerWallet.Add(20);
+            }
+        }
+
+        private void OnEnable() { if (!statue) Shootables.All.Add(this); }
+        private void OnDisable() { Shootables.All.Remove(this); }
 
         private System.Collections.IEnumerator Start()
         {
             Build();
+            _hp = hitPoints;
             _goal = transform.position;
             _step = transform.position;
+            if (statue)
+            {
+                _legL.localRotation = Quaternion.Euler(38f, 0f, 0f);
+                _legR.localRotation = Quaternion.Euler(-38f, 0f, 0f);
+                _armL.localRotation = Quaternion.Euler(-50f, 0f, 6f);
+                _armR.localRotation = Quaternion.Euler(50f, 0f, -6f);
+                _body.localRotation = Quaternion.Euler(20f, 0f, 0f);
+                yield break;
+            }
             // Wait until you have been placed at your start, then appear well away from you.
             var spawn = player != null ? player.GetComponent<RandomSpawn>() : null;
             while (spawn != null && !spawn.Done) yield return null;
@@ -99,6 +139,14 @@ namespace Monk.Gameplay
             var nav = Level0Nav.Instance;
             if (nav == null || player == null || Time.deltaTime <= 0f) return;
             float dt = Time.deltaTime;
+            if (_dead)
+            {
+                if (Time.time < _respawnAt) return;
+                _dead = false;
+                _hp = hitPoints;
+                _body.gameObject.SetActive(true);
+                if (nav.RandomFar(player.BodyPosition, minSpawnDistance, out var rp)) { transform.position = rp; _goal = rp; _step = rp; }
+            }
             Vector3 me = transform.position, pp = player.BodyPosition;
             float d = Flat(me, pp);
 
@@ -121,7 +169,8 @@ namespace Monk.Gameplay
             }
 
             float speed = _chasing ? chaseSpeed : roamSpeed;
-            if (_hasStep)
+            if (_stun > 0f) { _stun -= dt; speed = 0f; }
+            if (_hasStep && speed > 0f)
             {
                 Vector3 dir = _step - me; dir.y = 0f;
                 if (dir.sqrMagnitude > 0.01f)

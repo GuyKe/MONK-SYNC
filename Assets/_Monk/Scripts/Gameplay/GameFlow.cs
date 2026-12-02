@@ -1,5 +1,6 @@
 using System.Collections;
 using Monk.Audio;
+using Monk.Cosmetics;
 using Monk.Locomotion;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -13,9 +14,11 @@ namespace Monk.Gameplay
     public class GameFlow : MonoBehaviour
     {
         public static GameFlow Instance { get; private set; }
-        public enum Level { Menu, Zero, Village, Pool }
+        public enum Level { Menu, Lobby, Zero, Village, Pool }
         public static Level Current { get; private set; } = Level.Menu;
         public static bool InPool => Current == Level.Pool;
+        /// <summary>True in the 'Backrooms with a gun' mode: you carry a gun and can shoot the monsters.</summary>
+        public static bool Armed { get; private set; }
 
         public ArmLocomotion locomotion;
         public PlayerHealth health;
@@ -27,7 +30,8 @@ namespace Monk.Gameplay
         public GameObject[] hideInPool;       // the village: sun, stars, ambience, monsters (switched off in Level 0 and Level 37)
         public GameObject[] level0Objects;    // the Bacteria
         public Transform villageArrival;
-        public Bounds villageBounds, level0Bounds, menuBounds;
+        public Bounds villageBounds, level0Bounds, menuBounds, lobbyBounds;
+        public Transform menuSpawn, lobbySpawn;
         public Transform[] level0Spawns;
         public Color level0Fog = new Color(0.52f, 0.47f, 0.27f);
         public Color poolFog = new Color(0.58f, 0.84f, 0.87f);
@@ -41,12 +45,10 @@ namespace Monk.Gameplay
         private void Start() => EnterMenu();
         private void OnDestroy() { if (Instance == this) Instance = null; Current = Level.Menu; }
 
-        /// <summary>The main menu: a box in the Level 0 look with nothing hostile in it.</summary>
-        private void EnterMenu()
+        // ------------------------------------------------------------ moving between places
+
+        private void Level0Look()
         {
-            Current = Level.Menu;
-            foreach (var g in hideInPool) if (g != null) g.SetActive(false);
-            foreach (var g in level0Objects) if (g != null) g.SetActive(false);
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = level0Fog;
@@ -56,8 +58,12 @@ namespace Monk.Gameplay
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = level0Fog;
             cam.farClipPlane = 200f;
-            if (health != null) { health.limitToArea = true; health.playArea = menuBounds; }
+        }
 
+        private void Hum(bool on)
+        {
+            if (!on) { if (_level0Hum != null) Destroy(_level0Hum); return; }
+            if (_level0Hum != null) return;
             // The hum of the lights: louder and more tiresome than any real fluorescent tube.
             _level0Hum = new GameObject("Level 0 Hum");
             _level0Hum.transform.SetParent(transform, false);
@@ -69,56 +75,91 @@ namespace Monk.Gameplay
             hum.Play();
         }
 
-        /// <summary>Play was pressed: leave the menu box and wake up in a random room of Level 0.</summary>
-        public void StartGame()
+        /// <summary>The game opens in the main menu hall.</summary>
+        private void EnterMenu()
         {
-            if (_busy || Current != Level.Menu) return;
-            StartCoroutine(ToLevelZero());
+            Current = Level.Menu;
+            Armed = false;
+            foreach (var g in hideInPool) if (g != null) g.SetActive(false);
+            foreach (var g in level0Objects) if (g != null) g.SetActive(false);
+            Level0Look();
+            Hum(true);
+            if (health != null) { health.limitToArea = true; health.playArea = menuBounds; }
         }
 
-        private IEnumerator ToLevelZero()
+        /// <summary>Go to a place, with a fade. Used by the menu, the lobby and the exits.</summary>
+        public void Launch(Level target, bool armed)
         {
-            _busy = true;
-            var fader = ScreenFader.Instance;
-            if (fader != null) yield return fader.Fade(1f, 0.7f);
-            Current = Level.Zero;
-            cam.farClipPlane = 200f;
-            var spawn = level0Spawns[Random.Range(0, level0Spawns.Length)];
-            Vector3 head = spawn.position + Vector3.up * 1.3f;
-            if (health != null) { health.playArea = level0Bounds; health.SetCheckpoint(head); }
-            locomotion.Teleport(head);
-            yield return null;
-            foreach (var g in level0Objects) if (g != null) g.SetActive(true);   // the Bacteria appear only now, away from you
-            yield return new WaitForSeconds(0.5f);
-            if (fader != null) yield return fader.Fade(0f, 1.2f);
-            _busy = false;
+            if (_busy) return;
+            StartCoroutine(GoTo(target, armed));
         }
+
+        public void Launch(Level target) => Launch(target, Armed);
 
         /// <summary>You walked into a stretch of wall that is not there: you fall out of Level 0 into the village.</summary>
         public void LeaveLevelZero()
         {
-            if (_busy || Current != Level.Zero) return;
-            StartCoroutine(ToVillage());
+            if (Current == Level.Zero) Launch(Level.Village, Armed);
         }
 
-        private IEnumerator ToVillage()
+        private IEnumerator GoTo(Level target, bool armed)
         {
             _busy = true;
             var fader = ScreenFader.Instance;
             if (fader != null) yield return fader.Fade(1f, 0.7f);
-            Current = Level.Village;
-            if (_level0Hum != null) Destroy(_level0Hum);
-            foreach (var g in level0Objects) if (g != null) g.SetActive(false);
-            foreach (var g in hideInPool) if (g != null) g.SetActive(true);
-            cam.clearFlags = CameraClearFlags.Skybox;
-            cam.farClipPlane = 1200f;
-            if (health != null)
+            Armed = armed && target != Level.Menu && target != Level.Lobby;
+            Vector3 head;
+            switch (target)
             {
-                health.limitToArea = true;
-                health.playArea = villageBounds;
-                health.SetCheckpoint(villageArrival.position + Vector3.up * 1.3f);
+                case Level.Menu:
+                    EnterMenu();
+                    head = menuSpawn.position;
+                    if (health != null) health.playArea = menuBounds;
+                    break;
+                case Level.Lobby:
+                    Current = Level.Lobby;
+                    foreach (var g in hideInPool) if (g != null) g.SetActive(false);
+                    foreach (var g in level0Objects) if (g != null) g.SetActive(false);
+                    Level0Look();
+                    Hum(true);
+                    head = lobbySpawn.position;
+                    if (health != null) health.playArea = lobbyBounds;
+                    break;
+                case Level.Zero:
+                    Current = Level.Zero;
+                    foreach (var g in hideInPool) if (g != null) g.SetActive(false);
+                    Level0Look();
+                    Hum(true);
+                    head = level0Spawns[Random.Range(0, level0Spawns.Length)].position;
+                    if (health != null) health.playArea = level0Bounds;
+                    PlayerWallet.Add(25);
+                    break;
+                case Level.Village:
+                    Current = Level.Village;
+                    Hum(false);
+                    foreach (var g in level0Objects) if (g != null) g.SetActive(false);
+                    foreach (var g in hideInPool) if (g != null) g.SetActive(true);
+                    cam.clearFlags = CameraClearFlags.Skybox;
+                    cam.farClipPlane = 1200f;
+                    head = villageArrival.position;
+                    if (health != null) health.playArea = villageBounds;
+                    PlayerWallet.Add(25);
+                    break;
+                default:
+                    Hum(false);
+                    foreach (var g in level0Objects) if (g != null) g.SetActive(false);
+                    EnterPool();
+                    PlayerWallet.Add(25);
+                    if (fader != null) yield return fader.Fade(0f, 1.2f);
+                    _busy = false;
+                    yield break;
             }
-            locomotion.Teleport(villageArrival.position + Vector3.up * 1.3f);
+            head += Vector3.up * 1.3f;
+            if (health != null) { health.limitToArea = true; health.SetCheckpoint(head); }
+            locomotion.Teleport(head);
+            yield return null;
+            // The Bacteria appear only now, away from where you landed.
+            if (target == Level.Zero) foreach (var g in level0Objects) if (g != null) g.SetActive(true);
             yield return new WaitForSeconds(0.4f);
             if (fader != null) yield return fader.Fade(0f, 1.2f);
             _busy = false;
