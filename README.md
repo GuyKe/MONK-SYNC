@@ -54,8 +54,8 @@ You start inside a sealed room in the middle of Level 0 with **three sliding gla
 
 ### Level 0 (unlimited)
 A 480 m x 480 m, ~600-room maze of yellowed diamond wallpaper, damp carpet, low ceilings and humming fluorescent tubes (`Level0Layout.cs`). Pairs of far-apart doorways are secretly linked, so walking in a straight line puts you somewhere else. Outside the shop:
-- **Bacteria:** tall black stick-figure humanoids (5 hits).
-- **Crawlers:** low, pale, fast, on all fours (3 hits). Monsters find you by path-finding through the maze and come back some time after they are shot.
+- **Bacteria:** tall black stick-figure humanoids (5 hits): a visible ribcage and spine, jointed limbs, long thin fingers, a smooth faceless head that tilts and twitches.
+- **Crawlers:** low, pale, fast, on all fours (3 hits): ribbed body with a spine ridge, a skull with sunken eyes and a lower jaw full of teeth that snaps open when they chase, long spider-like limbs with dark claws. Monsters find you by path-finding through the maze and come back some time after they are shot.
 
 ### Level 37: the Poolrooms (survival)
 A 960 m x 960 m marble complex of deep pools, shallow wading pools and dry halls, with fog, skylights and a quiet hum (`PoolLayout.cs`). You carry your guns but have little spare ammo: pick up **ammo boxes** (walk over them) in the dry halls. Bacteria and Crawlers hunt you here too, and your health, hunger and thirst matter: find almond water, fruit, bread and tins. Three friendly little survivors, **Bob**, **No I'm Bob** and **I'm actually Bob**, wander about.
