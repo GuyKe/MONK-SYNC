@@ -232,16 +232,16 @@ namespace Monk.EditorTools
             Box(g, "Water Cooler", new Vector3(-80f, OutY + 0.55f, 8f), new Vector3(0.5f, 1.1f, 0.5f), A.Plastic, 1f, true, SurfaceKind.Metal, 0.05f);
             Shape(g, "Water Jug", Shapes.Cylinder(8), A.Glass, new Vector3(-80f, OutY + 1.5f, 8f), new Vector3(0.38f, 0.5f, 0.38f));
             // a bulletin board with notes, a map and a mural on the north wall
-            Box(g, "Bulletin Board", new Vector3(-86f, OutY + 2.6f, 19.35f), new Vector3(4f, 2.2f, 0.1f), A.Beam, 1f, false);
+            Box(g, "Bulletin Board", new Vector3(-81f, OutY + 2.6f, 19.95f), new Vector3(4f, 2.2f, 0.1f), A.Beam, 1f, false);
             Color[] paper = { new Color(0.95f, 0.9f, 0.7f), new Color(0.8f, 0.9f, 0.95f), new Color(0.95f, 0.8f, 0.8f) };
             for (int i = 0; i < 8; i++)
-                Box(g, "Note", new Vector3(-87.6f + (i % 4) * 1.05f, OutY + 3.1f - (i / 4) * 0.9f, 19.28f), new Vector3(0.7f, 0.55f, 0.02f), Tint(A.PaintWhite, paper[i % 3]), 1f, false);
-            Text(g, "NOTICE", new Vector3(-86f, OutY + 3.9f, 19.25f), 0.12f, new Color(0.2f, 0.1f, 0.05f), Quaternion.identity);
-            Sign(g, "DO NOT SPEAK\nTHEY HEAR EVERYTHING", new Vector3(-95f, OutY + 3.4f, 19.3f), Vector3.back, 0.2f, false, new Color(1f, 0.3f, 0.2f));
+                Box(g, "Note", new Vector3(-82.6f + (i % 4) * 1.05f, OutY + 3.1f - (i / 4) * 0.9f, 19.9f), new Vector3(0.7f, 0.55f, 0.02f), Tint(A.PaintWhite, paper[i % 3]), 1f, false);
+            Text(g, "NOTICE", new Vector3(-81f, OutY + 3.9f, 19.88f), 0.12f, new Color(0.2f, 0.1f, 0.05f), Quaternion.identity);
+            Sign(g, "DO NOT SPEAK\nTHEY HEAR EVERYTHING", new Vector3(-95f, OutY + 3.4f, 19.97f), Vector3.back, 0.2f, false, new Color(1f, 0.3f, 0.2f));
             // hanging banners and lamps
             for (int i = 0; i < 4; i++)
             {
-                Box(g, "Banner", new Vector3(-95f + i * 10f, OutY + 6.5f, -19.4f), new Vector3(1.6f, 4f, 0.05f), Tint(A.Fabric, i % 2 == 0 ? new Color(0.5f, 0.12f, 0.1f) : new Color(0.15f, 0.3f, 0.45f)), 1f, false);
+                Box(g, "Banner", new Vector3(-95f + i * 10f, OutY + 6.5f, -19.97f), new Vector3(1.6f, 4f, 0.05f), Tint(A.Fabric, i % 2 == 0 ? new Color(0.5f, 0.12f, 0.1f) : new Color(0.15f, 0.3f, 0.45f)), 1f, false);
                 var lamp = Box(g, "Hanging Lamp", new Vector3(-90f + i * 10f, OutY + 8.6f, 0f), new Vector3(1.4f, 0.14f, 0.3f), A.PanelOn, 1f, false);
                 if (i % 2 == 1) { var f = lamp.AddComponent<FlickerLight>(); f.panel = lamp.GetComponent<Renderer>(); f.on = A.PanelOn; f.off = A.PanelOff; f.chance = 0.5f; }
                 Box(g, "Lamp Cable", new Vector3(-90f + i * 10f, OutY + 9.4f, 0f), new Vector3(0.04f, 1.6f, 0.04f), A.Steel, 1f, false);
@@ -253,7 +253,7 @@ namespace Monk.EditorTools
             {
                 float t = (float)rng.NextDouble() * 36f - 18f, len = 3f + (float)rng.NextDouble() * 6f;
                 int wall = rng.Next(3);
-                Vector3 p = wall == 0 ? new Vector3(-99.4f, OutY + 9.5f - len / 2, t) : wall == 1 ? new Vector3(-80f + t, OutY + 9.5f - len / 2, 19.4f) : new Vector3(-80f + t, OutY + 9.5f - len / 2, -19.4f);
+                Vector3 p = wall == 0 ? new Vector3(-99.98f, OutY + 9.5f - len / 2, t) : wall == 1 ? new Vector3(-80f + t, OutY + 9.5f - len / 2, 19.98f) : new Vector3(-80f + t, OutY + 9.5f - len / 2, -19.98f);
                 rootParts.Add((cone, Matrix4x4.TRS(p, Quaternion.Euler(180f, 0f, (float)rng.NextDouble() * 12f), new Vector3(0.6f, len, 0.6f))));
                 mossParts.Add((box, Matrix4x4.TRS(p + new Vector3(0f, -len * 0.3f, 0f), Quaternion.identity, wall == 0 ? new Vector3(0.04f, 0.9f, 0.9f) : new Vector3(0.9f, 0.9f, 0.04f))));
             }

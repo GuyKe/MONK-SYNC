@@ -102,10 +102,10 @@ namespace Monk.EditorTools
             // the heavy bulkhead door to the deep shafts (needs the red keycard) and the shaft behind it
             var door = Box(root, "Bulkhead Door", new Vector3(0f, WalkY + 2.3f, z0 - 0.3f), new Vector3(5.2f, 4.6f, 1.2f), A.Hazard, 2f, true, SurfaceKind.Metal, 0.05f).AddComponent<SlidingDoor>();
             door.openOffset = new Vector3(0f, 4.8f, 0f); door.seconds = 3f;
-            var reader = Box(root, "Keycard Reader", new Vector3(3.6f, WalkY + 1.3f, z0 + 0.4f), new Vector3(0.12f, 0.45f, 0.3f), A.Plastic, 1f);
-            var lamp = Box(root, "Reader Light", new Vector3(3.6f, WalkY + 1.62f, z0 + 0.4f), new Vector3(0.1f, 0.06f, 0.3f), A.ExitRed, 1f, false);
+            var reader = Box(root, "Keycard Reader", new Vector3(3.6f, WalkY + 1.3f, z0 + 0.15f), new Vector3(0.12f, 0.45f, 0.3f), A.Plastic, 1f);
+            var lamp = Box(root, "Reader Light", new Vector3(3.6f, WalkY + 1.62f, z0 + 0.15f), new Vector3(0.1f, 0.06f, 0.3f), A.ExitRed, 1f, false);
             var kr = reader.AddComponent<KeycardReader>(); kr.door = door; kr.color = 2; kr.lamp = lamp.GetComponent<Renderer>();
-            Text(root, "RED CARD", new Vector3(3.5f, WalkY + 1.95f, z0 + 0.5f), 0.07f, new Color(1f, 0.3f, 0.25f), Quaternion.identity);
+            Text(root, "RED CARD", new Vector3(3.6f, WalkY + 1.95f, z0 + 0.33f), 0.07f, new Color(1f, 0.3f, 0.25f), Quaternion.LookRotation(Vector3.back));
             // vestibule behind the door and the shaft down
             var vest = new List<(Vector3, Vector3, Quaternion)>();
             SlabWithHole(vest, 0f, -77f, 10f, 10f, WalkY - 0.5f, 1f, new Rect(-2.3f, -79.3f, 4.6f, 4.6f));
@@ -128,10 +128,10 @@ namespace Monk.EditorTools
             DetailCooling(root, z0, z1);
 
             // signage
-            Sign(root, "SECTOR 4\nCOOLING CHAMBER", new Vector3(0f, WalkY + 3.2f, z1 - 0.2f), Vector3.back, 0.28f, true);
-            Sign(root, "DANGER\nDEEP WATER", new Vector3(-20f, WalkY - 1f, z1 - 0.2f), Vector3.back, 0.2f, false, new Color(1f, 0.6f, 0.2f));
-            Sign(root, "BULKHEAD 5  >\nDEEP SHAFTS", new Vector3(0f, WalkY + 5.4f, z0 + 0.6f), Vector3.forward, 0.18f, true);
-            Sign(root, "EXIT  ^\nATRIUM", new Vector3(0f, WalkY + 4f, z1 - 0.2f), Vector3.back, 0.16f, true);
+            Sign(root, "SECTOR 4\nCOOLING CHAMBER", new Vector3(0f, WalkY + 3.2f, z1 - 0.03f), Vector3.back, 0.28f, true);
+            Sign(root, "DANGER\nDEEP WATER", new Vector3(-20f, WalkY - 1f, z1 - 0.03f), Vector3.back, 0.2f, false, new Color(1f, 0.6f, 0.2f));
+            Sign(root, "BULKHEAD 5  >\nDEEP SHAFTS", new Vector3(0f, WalkY + 5.4f, z0 + 0.03f), Vector3.forward, 0.18f, true);
+            Sign(root, "EXIT  ^\nATRIUM", new Vector3(0f, WalkY + 4f, z1 - 0.03f), Vector3.back, 0.16f, true);
 
             var sp2 = new GameObject("Cooling Spawn").transform; sp2.SetParent(root, false); sp2.position = new Vector3(0f, WalkY + 0.05f, -14f);
             _coolingSpawn = sp2;

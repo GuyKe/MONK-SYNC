@@ -153,17 +153,18 @@ namespace Monk.EditorTools
         /// <summary>A painted or glowing wall sign: a backing plate with shape text. 'facing' is the direction the wall faces into the room (-Z of the text).</summary>
         private static void Sign(Transform parent, string text, Vector3 pos, Vector3 facing, float size = 0.25f, bool glow = true, Color? colour = null)
         {
+            // The plate is thick and sits half inside whatever it hangs on, so a sign can never float off its wall.
             Quaternion rot = Quaternion.LookRotation(-facing);
             int lines = text.Split('\n').Length, longest = 0;
             foreach (var l in text.Split('\n')) longest = Mathf.Max(longest, l.Length);
             float w = longest * size / 7f * 6f + size * 0.6f, h = lines * size / 7f * 10f + size * 0.2f;
-            var plate = Box(parent, "Sign", pos, new Vector3(w, h, 0.04f), glow ? A.ExitGreen : A.PaintWhite, 1f, false);
-            plate.GetComponent<MeshFilter>().sharedMesh = MeshKit.Box(Vector3.zero, new Vector3(w, h, 0.04f), 1f);
+            var plate = Box(parent, "Sign", pos - facing * 0.08f, new Vector3(w, h, 0.2f), glow ? A.ExitGreen : A.PaintWhite, 1f, false);
             plate.transform.rotation = rot;
-            var dark = Box(parent, "Sign Face", pos + facing * 0.021f, new Vector3(w - 0.06f, h - 0.06f, 0.01f), A.Screen, 1f, false);
-            dark.GetComponent<MeshFilter>().sharedMesh = MeshKit.Box(Vector3.zero, new Vector3(w - 0.06f, h - 0.06f, 0.01f), 1f);
+            plate.GetComponent<MeshFilter>().sharedMesh = MeshKit.Box(Vector3.zero, new Vector3(w, h, 0.2f), 1f);
+            var dark = Box(parent, "Sign Face", pos + facing * 0.022f, new Vector3(w - 0.06f, h - 0.06f, 0.02f), A.Screen, 1f, false);
             dark.transform.rotation = rot;
-            Text(parent, text, pos + facing * 0.03f, size, colour ?? new Color(0.35f, 1f, 0.55f), rot);
+            dark.GetComponent<MeshFilter>().sharedMesh = MeshKit.Box(Vector3.zero, new Vector3(w - 0.06f, h - 0.06f, 0.02f), 1f);
+            Text(parent, text, pos + facing * 0.04f, size, colour ?? new Color(0.35f, 1f, 0.55f), rot);
         }
 
         /// <summary>A touch pad. 'facing' is the direction the pad's label looks toward (toward the player).</summary>
@@ -173,7 +174,7 @@ namespace Monk.EditorTools
             var body = Box(parent, "Pad", pos, new Vector3(size.x, size.y, 0.08f), Tint(A.Plastic, colour ?? new Color(0.85f, 0.8f, 0.45f)), 1f);
             body.transform.rotation = rot;
             var pad = body.AddComponent<Pad>();
-            Text(body.transform, label, pos + facing * 0.045f, 0.02f, new Color(0.1f, 0.08f, 0.03f), rot);
+            Text(body.transform, label, pos + facing * 0.045f, Mathf.Min(size.y * 0.45f, size.x / (label.Length * 0.86f + 0.8f)), new Color(0.1f, 0.08f, 0.03f), rot);
             return pad;
         }
 

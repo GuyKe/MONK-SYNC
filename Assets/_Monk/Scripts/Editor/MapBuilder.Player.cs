@@ -75,7 +75,6 @@ namespace Monk.EditorTools
             mic.head = head.transform;
             mic.sensitivity = ComfortSettings.MicSensitivity;
             rig.AddComponent<TurnController>().locomotion = loco;
-            rig.AddComponent<BoundaryWarning>().head = head.transform;
 
             var fadeQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Object.DestroyImmediate(fadeQuad.GetComponent<Collider>());
@@ -94,7 +93,7 @@ namespace Monk.EditorTools
             gm.outpostSpawn = _outpostSpawn; gm.atriumSpawn = _atriumSpawn; gm.labsSpawn = _labsSpawn; gm.coolingSpawn = _coolingSpawn; gm.excavationSpawn = _excSpawn;
             gm.labsNav = _labs.nav; gm.excavationNav = _exc.nav;
             gm.sonarMaterial = A.Sonar;
-            gm.outpostKillY = OutY - 20f;
+            gm.outpostKillY = OutY - 8f;
             var pm = rig.AddComponent<PlayerMonster>();
             pm.locomotion = loco; pm.avatar = avatar;
             rig.AddComponent<LootSpawner>();

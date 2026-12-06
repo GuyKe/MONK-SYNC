@@ -234,7 +234,6 @@ namespace Monk.World
         {
             Window("SETTINGS");
             Row(0.07f, "TURNING   " + ComfortSettings.Turn.ToString().ToUpperInvariant(), "CHANGE", () => { ComfortSettings.Turn = (TurnMode)(((int)ComfortSettings.Turn + 1) % 4); Apply(); });
-            Row(0.025f, "PLAY AREA WARNING   " + (ComfortSettings.BoundaryWarning ? "ON" : "OFF"), "TOGGLE", () => { ComfortSettings.BoundaryWarning = !ComfortSettings.BoundaryWarning; Apply(); });
             Row(-0.02f, "MIC SENSITIVITY   X" + ComfortSettings.MicSensitivity.ToString("0.0"), "CHANGE", () =>
             {
                 float[] v = { 0.5f, 1f, 1.6f };

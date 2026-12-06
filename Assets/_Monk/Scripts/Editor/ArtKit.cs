@@ -14,7 +14,8 @@ namespace Monk.EditorTools
         {
             public Material Bark, Planks, Leaves, Concrete, ConcreteDark, Rust, Metal, Rock, Beam, Glass, Water, PanelOn, PanelOff, Screen, Plastic, Hazard, Rope, Gold, Diamond, Relic,
                 CrystalCyan, CrystalMagenta, CrystalAmber, Keycard, Sign, Cloud, Mirror, Fabric, Sonar, Fade, Green,
-                Moss, Root, Slime, Grate, PaintWhite, PaintYellow, ExitGreen, ExitRed, Dust, LightBeam, Steel, Spark;
+                Moss, Root, Slime, Grate, PaintWhite, PaintYellow, ExitGreen, ExitRed, Dust, LightBeam, Steel, Spark,
+                Meadow, GrassBlades, Snow, Brick, ExitBlue, ExitGold, ExitPink, Pine, Plaid, WarmBeam;
         }
 
         [MenuItem("Monk/Delete Generated Art")]
@@ -78,6 +79,20 @@ namespace Monk.EditorTools
             var grateTex = Tex("Grate", 128, (u, v) => (((u * 8f) % 1f) < 0.22f || ((v * 8f) % 1f) < 0.22f) ? new Color(0.5f, 0.52f, 0.55f) : new Color(0.04f, 0.04f, 0.05f));
             var slimeTex = Tex("Slime", 256, (u, v) => { float n = Fbm(u * 6f, v * 6f, 31); return new Color(0.1f + 0.15f * n, 0.3f + 0.3f * n, 0.12f + 0.1f * n); });
             var rootTex = Tex("Root", 128, (u, v) => { float k = 0.4f + 0.4f * Fbm(u * 4f, v * 12f, 32); return new Color(0.28f * k + 0.1f, 0.2f * k + 0.06f, 0.12f * k + 0.04f); });
+            var meadowTex = Tex("Meadow", 256, (u, v) => { float n = Fbm(u * 9f, v * 9f, 41); float m = Fbm(u * 3f, v * 3f, 42); return new Color(0.15f + 0.12f * n + 0.05f * m, 0.38f + 0.22f * n, 0.1f + 0.08f * n); });
+            var brickTex = Tex("Brick", 256, (u, v) => { float row = Mathf.Floor(v * 12f); float off = (row % 2) * 0.5f; bool mortar = ((u * 6f + off) % 1f) < 0.06f || (v * 12f) % 1f < 0.08f; float n = Fbm(u * 6f, v * 6f, 43); return mortar ? new Color(0.45f, 0.42f, 0.4f) : new Color(0.5f + 0.15f * n, 0.22f + 0.08f * n, 0.16f + 0.05f * n); });
+            var plaidTex = Tex("Plaid", 128, (u, v) => { bool a = (u * 8f) % 1f < 0.2f, b = (v * 8f) % 1f < 0.2f; return a && b ? new Color(0.4f, 0.05f, 0.05f) : a || b ? new Color(0.65f, 0.08f, 0.08f) : new Color(0.12f, 0.35f, 0.15f); });
+            s.Meadow = Mat("Meadow", Color.white, meadowTex, 0.05f);
+            s.Brick = Mat("Brick", Color.white, brickTex, 0.1f);
+            s.Plaid = Mat("Plaid", Color.white, plaidTex, 0.05f);
+            s.Snow = Mat("Snow", new Color(0.95f, 0.97f, 1f), null, 0.35f);
+            s.Pine = Mat("Pine", new Color(0.08f, 0.32f, 0.14f), null, 0.15f);
+            s.ExitBlue = Emit("ExitBlue", new Color(0.3f, 0.5f, 1f), 3f);
+            s.ExitGold = Emit("ExitGold", new Color(1f, 0.8f, 0.3f), 3f);
+            s.ExitPink = Emit("ExitPink", new Color(1f, 0.35f, 0.7f), 3f);
+            var swayShader = Shader.Find("Monk/GrassSway");
+            s.GrassBlades = MatShader("GrassBlades", swayShader ?? Shader.Find("Unlit/Color"), new Color(0.3f, 0.6f, 0.2f), null);
+            s.WarmBeam = Mat("WarmBeam", new Color(1f, 0.7f, 0.35f, 0.09f), null, 0f); Transparent(s.WarmBeam);
             s.Grate = Mat("Grate", Color.white, grateTex, 0.3f, 0.6f);
             s.Slime = Mat("Slime", Color.white, slimeTex, 0.9f);
             s.Root = Mat("Root", Color.white, rootTex, 0.1f);

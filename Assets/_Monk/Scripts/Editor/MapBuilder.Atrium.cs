@@ -56,10 +56,10 @@ namespace Monk.EditorTools
             var shell = new List<(Vector3, Vector3, Quaternion)>();
             SlabWithHole(shell, 0f, 0f, 46f, 46f, -0.5f, 1f, CoolingHole);
             shell.Add((new Vector3(0f, AtH + 0.5f, 0f), new Vector3(46f, 1f, 46f), Quaternion.identity));
-            WallWithHoles(shell, false, -AtHalf - 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)> { (-3.4f, 3.4f, 0f, 5.4f) });   // the corridor from Outpost Zero
-            WallWithHoles(shell, false, AtHalf + 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)> { (0f, 8f, 0f, 4.4f) });
-            WallWithHoles(shell, true, -AtHalf - 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)>());
-            WallWithHoles(shell, true, AtHalf + 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)>());
+            WallWithHoles(shell, false, -AtHalf, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)> { (-3.4f, 3.4f, 0f, 5.4f) });   // the corridor from Outpost Zero
+            WallWithHoles(shell, false, AtHalf, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)> { (0f, 8f, 0f, 4.4f) });
+            WallWithHoles(shell, true, -AtHalf, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)>());
+            WallWithHoles(shell, true, AtHalf, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)>());
             Merged(root, "Atrium Shell", shell, A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
 
             // pillars (to rebound between) and I-beams (to pinch-climb)
@@ -70,9 +70,9 @@ namespace Monk.EditorTools
                 pillars.Add((new Vector3(px, AtH / 2, pz), new Vector3(0.7f, AtH, 0.7f), Quaternion.identity));
             foreach (float z in new[] { -14f, 0f, 14f })
             {
-                beams.Add((new Vector3(-20.9f, AtH / 2, z), new Vector3(0.5f, AtH, 1.2f), Quaternion.identity));
-                beams.Add((new Vector3(-20.7f, AtH / 2, z + 0.55f), new Vector3(0.9f, AtH, 0.2f), Quaternion.identity));
-                beams.Add((new Vector3(20.9f, AtH / 2, z), new Vector3(0.5f, AtH, 1.2f), Quaternion.identity));
+                beams.Add((new Vector3(-21.2f, AtH / 2, z), new Vector3(0.5f, AtH, 1.2f), Quaternion.identity));
+                beams.Add((new Vector3(-21.0f, AtH / 2, z + 0.55f), new Vector3(0.9f, AtH, 0.2f), Quaternion.identity));
+                beams.Add((new Vector3(21.2f, AtH / 2, z), new Vector3(0.5f, AtH, 1.2f), Quaternion.identity));
             }
             Merged(root, "Pillars", pillars, A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
             Merged(root, "I-Beams", beams, A.Steel, 2f, true, SurfaceKind.Metal, 0.08f);
@@ -147,7 +147,7 @@ namespace Monk.EditorTools
             {
                 int wall = rng.Next(2);
                 float z = (float)rng.NextDouble() * 30f - 15f, y = 3f + (float)rng.NextDouble() * 12f;
-                Shape(root, "Root Handhold", Shapes.Sphere(6, 5), A.Root, new Vector3(wall == 0 ? -20.7f : 20.7f, y, z), new Vector3(0.5f, 1.4f, 0.5f), new Vector3(0f, 0f, 20f), true, SurfaceKind.Wood, 0.01f);
+                Shape(root, "Root Handhold", Shapes.Sphere(6, 5), A.Root, new Vector3(wall == 0 ? -21.1f : 21.1f, y, z), new Vector3(0.5f, 1.4f, 0.5f), new Vector3(0f, 0f, 20f), true, SurfaceKind.Wood, 0.01f);
             }
 
             // observation booths on the north wall, tier one: tempered glass fronts you can smash through (loud!)
@@ -194,10 +194,10 @@ namespace Monk.EditorTools
             ps.GetComponent<ParticleSystemRenderer>().sharedMaterial = A.Dust;
 
             // signage: sector number and directions
-            Sign(root, "SECTOR 2\nCENTRAL ATRIUM", new Vector3(0f, 4.2f, -21.4f), Vector3.forward, 0.3f);
-            Sign(root, "LABS  >", new Vector3(21.4f, 3.4f, 4f), Vector3.left, 0.2f);
-            Sign(root, "REACTOR  ~", new Vector3(0f, 3.4f, -21.4f), Vector3.forward, 0.18f, false, new Color(1f, 0.6f, 0.2f));
-            Sign(root, "< OUTPOST ZERO\nSAFE LOBBY", new Vector3(-21.4f, 6.4f, 0f), Vector3.right, 0.17f);
+            Sign(root, "SECTOR 2\nCENTRAL ATRIUM", new Vector3(0f, 4.2f, -21.46f), Vector3.forward, 0.3f);
+            Sign(root, "LABS  >", new Vector3(21.46f, 3.4f, 4f), Vector3.left, 0.2f);
+            Sign(root, "REACTOR  ~", new Vector3(0f, 3.4f, -21.46f), Vector3.forward, 0.18f, false, new Color(1f, 0.6f, 0.2f));
+            Sign(root, "< OUTPOST ZERO\nSAFE LOBBY", new Vector3(-21.46f, 6.4f, 0f), Vector3.right, 0.17f);
             Box(root, "Arrow Stripe", new Vector3(16f, 0.02f, 4f), new Vector3(8f, 0.02f, 0.25f), A.PaintYellow, 1f, false);
             Box(root, "Arrow Stripe", new Vector3(0f, 0.02f, -9f), new Vector3(0.25f, 0.02f, 6f), A.PaintYellow, 1f, false);
 

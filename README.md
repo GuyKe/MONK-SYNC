@@ -39,7 +39,14 @@ A beige desktop computer on a desk with a stool, in Outpost Zero. Touch the **po
 A scrolling short-video app. The 11 clips in `Assets/_Monk/Videos` are bundled and play in the monitor (portrait, with sound from the computer). Scroll to the next clip with the **scroll wheel on the mouse** (touch it) or the on-screen **NEXT** and **PREV** buttons; **LIKE** hearts a clip; **AUTO** moves on by itself when a clip ends (otherwise it loops). Clips come in a random order, never repeating until all have played, then the cycle reshuffles and starts again (`ShuffleBag`, `MonkTokPlayer`). To add more clips, drop mp4 files into `Assets/_Monk/Videos` and rebuild.
 
 ## Text and signs are geometry
-All text is a 5x7 dot-matrix font built from quads (`ShapeText`), so it is hidden by walls instead of showing through them. The boundary warning is a small red triangle icon, not text.
+All text is a 5x7 dot-matrix font built from quads (`ShapeText`), so it is hidden by walls instead of showing through them. There is no boundary-warning overlay any more.
+
+## The lobby, the balcony and the two side rooms
+- **Exit balcony:** a golden-hour sunset over a wide meadow far below. Grass blades sway in a wind shader, pines rock, flags and wind chimes flutter, and leaves and snow drift by on the breeze.
+- **Holiday lobby:** Christmas trees with presents, twinkling fairy lights (four colours, each flickering on its own), a crackling fireplace with stockings, snow falling through the skylights and piling into drifts, a snowman, wreaths, garlands, candy canes, icicles and paper snowflakes.
+- **Map Room** (door on the north wall): a framed picture of every map (Outpost Zero, Central Atrium, Containment Labs, Cooling Chamber, Excavation Shafts) with a green PLAY pad under each that takes you there.
+- **Monster Room** (second door): live, animated exhibits of the Stalker, the Deep Predator and the Infected. A NEXT MOVE pad steps each through its behaviours, and signs on the wall list its perks and weaknesses.
+- Signs and wall items are now sunk into the wall faces so nothing floats off the wall.
 
 ## The loop: Roam & Loot
 Grab loot and keycards by touching them (a little noise), carry them out and touch the **Recycler**. Get caught and you lose your loot and wake in the outpost. Coins buy cosmetics at the lockers; levels unlock more. Daily quests (on MONK.MAC) give coins.

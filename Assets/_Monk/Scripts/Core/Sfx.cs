@@ -54,6 +54,7 @@ namespace Monk.Core
         public static AudioClip Heartbeat() => Make("heartbeat", 0.9f, (i, t) => (S(48, t) * Mathf.Exp(-((t - 0.05f) * (t - 0.05f)) * 900f) + 0.7f * S(40, t) * Mathf.Exp(-((t - 0.32f) * (t - 0.32f)) * 900f)));
         public static AudioClip Hiss() { var r = Rng(32); float lp = 0f; return Make("hiss", 1.6f, (i, t) => { float n = Nz(r); float hp = n - lp; lp += (n - lp) * 0.3f; return hp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.6f)); }); }
         public static AudioClip Clank2() { var r = Rng(33); return Make("clank2", 1.2f, (i, t) => (S(180, t) + 0.5f * S(473, t) + 0.3f * S(911, t) + 0.1f * Nz(r)) * Mathf.Exp(-t * 5f)); }
+        public static AudioClip Crackle() { var r = Rng(41); float lp = 0f; return Make("crackle", 3f, (i, t) => { lp += (Nz(r) - lp) * 0.3f; float pop = r.NextDouble() < 0.0015 ? 1f : 0f; return lp * 0.25f + pop * Nz(r); }); }
         public static AudioClip Beep() => Make("beep", 0.12f, (i, t) => S(880, t) * Mathf.Exp(-t * 20f));
         public static AudioClip Whoosh() { var r = Rng(11); float lp = 0f; return Make("whoosh", 0.5f, (i, t) => { lp += (Nz(r) - lp) * 0.1f; return lp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)); }); }
 
