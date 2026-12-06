@@ -23,6 +23,10 @@ namespace Monk.Monsters
         [Tooltip("When true the player is the monster and this AI is switched off.")]
         public bool disabledAI;
 
+        public static readonly System.Collections.Generic.List<MonsterAI> All = new System.Collections.Generic.List<MonsterAI>();
+        private void OnEnable() => All.Add(this);
+        private void OnDisable() => All.Remove(this);
+
         public State Current { get; private set; }
         public MonsterRig Rig { get; private set; }
 

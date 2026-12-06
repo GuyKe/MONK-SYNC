@@ -18,6 +18,7 @@ namespace Monk.World
 
         public Transform screenRoot;          // origin = the middle of the screen; the screen faces -Z (the viewer is at -Z)
         public Pad powerPad;
+        public Pad enterPad, tabPad, escPad;      // the keyboard keys: ENTER opens what the pointer is on, TAB steps through the icons, ESC goes back
         public MouseProp mouse;
         public Renderer powerLed;
         public MonkTokPlayer monkTok;
@@ -42,6 +43,9 @@ namespace Monk.World
             _ui = new GameObject("MONK.MAC UI").transform;
             _ui.SetParent(screenRoot, false);
             powerPad.onPress = TogglePower;
+            if (enterPad != null) enterPad.onPress = Click;
+            if (tabPad != null) tabPad.onPress = CycleSelection;
+            if (escPad != null) escPad.onPress = Back;
             if (mouse != null) { mouse.computer = this; }
             Apply();
         }
@@ -261,7 +265,7 @@ namespace Monk.World
         private void BuildQuests()
         {
             Window("DAILY QUESTS");
-            string[] names = { "RECYCLE 3 LOOT", "SMASH 2 WINDOWS", "REACH THE DEEP SHAFTS", "TAKE THE DROP-SLIDE" };
+            string[] names = { "RECYCLE 3 LOOT", "SMASH 2 WINDOWS", "REACH THE DEEP SHAFTS", "LEAVE OUTPOST ZERO" };
             int[] targets = { 3, 2, 1, 1 }, rewards = { 80, 60, 120, 40 };
             for (int i = 0; i < 4; i++)
             {
@@ -315,6 +319,25 @@ namespace Monk.World
             if (_hover != null && _hover.body != null) _hover.body.sharedMaterial = Mats.Unlit(_hover.colour);
             _hover = hit;
             if (_hover != null && _hover.body != null) _hover.body.sharedMaterial = Mats.Unlit(_hover.hot);
+        }
+
+        /// <summary>TAB: move the pointer to the next button or icon, so ENTER can open it.</summary>
+        public void CycleSelection()
+        {
+            if (Current != State.Desktop || _spots.Count == 0) return;
+            int i = _hover == null ? -1 : _spots.IndexOf(_hover);
+            var next = _spots[(i + 1) % _spots.Count];
+            _pos = new Vector2(next.rect.center.x, next.rect.center.y);
+            UpdateCursor();
+            AudioSource.PlayClipAtPoint(Sfx.Beep(), transform.position, 0.3f);
+        }
+
+        /// <summary>ESC: back to the desktop.</summary>
+        public void Back()
+        {
+            if (Current != State.Desktop || _page == "desktop") return;
+            _page = "desktop";
+            Apply();
         }
 
         public void Click()

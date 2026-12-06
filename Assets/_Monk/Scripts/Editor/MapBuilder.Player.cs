@@ -98,6 +98,8 @@ namespace Monk.EditorTools
             var pm = rig.AddComponent<PlayerMonster>();
             pm.locomotion = loco; pm.avatar = avatar;
             rig.AddComponent<LootSpawner>();
+            rig.AddComponent<ThreatFeedback>().head = head.transform;
+            rig.AddComponent<AmbientEvents>().head = head.transform;
 
             var zd = rig.AddComponent<ZoneDriver>();
             zd.head = head.transform; zd.sun = _sun;

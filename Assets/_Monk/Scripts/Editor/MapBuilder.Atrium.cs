@@ -13,7 +13,6 @@ namespace Monk.EditorTools
         private const float SlideY = 14.5f;
         private static Transform _atriumSpawn;
         private static NavGrid _atriumNav;
-        private static Vector3 _liftCab;
         private static readonly Rect CoolingHole = new Rect(-4f, -19f, 8f, 8f);   // x, z, w, h of the floor hole down to the reactor
 
         /// <summary>Boxes for a slab with a rectangular hole (four boxes around the hole). Coordinates are world x/z.</summary>
@@ -57,7 +56,7 @@ namespace Monk.EditorTools
             var shell = new List<(Vector3, Vector3, Quaternion)>();
             SlabWithHole(shell, 0f, 0f, 46f, 46f, -0.5f, 1f, CoolingHole);
             shell.Add((new Vector3(0f, AtH + 0.5f, 0f), new Vector3(46f, 1f, 46f), Quaternion.identity));
-            WallWithHoles(shell, false, -AtHalf - 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)> { (-3f, 3f, SlideY, SlideY + 4.5f), (10f, 14f, 0f, 4.5f) });
+            WallWithHoles(shell, false, -AtHalf - 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)> { (-3.4f, 3.4f, 0f, 5.4f) });   // the corridor from Outpost Zero
             WallWithHoles(shell, false, AtHalf + 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)> { (0f, 8f, 0f, 4.4f) });
             WallWithHoles(shell, true, -AtHalf - 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)>());
             WallWithHoles(shell, true, AtHalf + 0.5f, -AtHalf, AtHalf, 0f, AtH, T, new List<(float, float, float, float)>());
@@ -112,8 +111,6 @@ namespace Monk.EditorTools
                 walk.Add((new Vector3(-11f, y - 0.15f, 0f), new Vector3(14f, 0.3f, 2.4f), Quaternion.identity));
                 walk.Add((new Vector3(11f, y - 0.15f, 0f), new Vector3(14f, 0.3f, 2.4f), Quaternion.identity));
             }
-            // the landing the drop-slide arrives on
-            walk.Add((new Vector3(-19f, SlideY - 0.15f, 0f), new Vector3(6f, 0.3f, 8f), Quaternion.identity));
             Merged(root, "Catwalks", walk, A.Grate, 2f, true, SurfaceKind.MetalGrate, 0.1f);
             Merged(root, "Railings", rail, A.Rust, 2f, true, SurfaceKind.Metal, 0.08f);
 
@@ -200,23 +197,37 @@ namespace Monk.EditorTools
             Sign(root, "SECTOR 2\nCENTRAL ATRIUM", new Vector3(0f, 4.2f, -21.4f), Vector3.forward, 0.3f);
             Sign(root, "LABS  >", new Vector3(21.4f, 3.4f, 4f), Vector3.left, 0.2f);
             Sign(root, "REACTOR  ~", new Vector3(0f, 3.4f, -21.4f), Vector3.forward, 0.18f, false, new Color(1f, 0.6f, 0.2f));
-            Sign(root, "SERVICE SHAFT  ^\nTO SURFACE", new Vector3(-21.4f, 3.4f, 12f), Vector3.right, 0.17f);
-            Sign(root, "EXIT  ^", new Vector3(-21.4f, SlideY + 3.4f, 0f), Vector3.right, 0.2f);
+            Sign(root, "< OUTPOST ZERO\nSAFE LOBBY", new Vector3(-21.4f, 6.4f, 0f), Vector3.right, 0.17f);
             Box(root, "Arrow Stripe", new Vector3(16f, 0.02f, 4f), new Vector3(8f, 0.02f, 0.25f), A.PaintYellow, 1f, false);
             Box(root, "Arrow Stripe", new Vector3(0f, 0.02f, -9f), new Vector3(0.25f, 0.02f, 6f), A.PaintYellow, 1f, false);
 
-            // the lift up to Outpost Zero (north-east corner)
-            _liftCab = new Vector3(17.5f, 0f, -17.5f);
-            var lift = Group(root, "Side Lift");
-            Box(lift, "Lift Back", _liftCab + new Vector3(2.2f, 2f, 0f), new Vector3(0.3f, 4f, 4f), A.Steel, 2f);
-            Box(lift, "Lift Side", _liftCab + new Vector3(0f, 2f, 2f), new Vector3(4f, 4f, 0.3f), A.Steel, 2f);
-            Box(lift, "Lift Side", _liftCab + new Vector3(0f, 2f, -2f), new Vector3(4f, 4f, 0.3f), A.Steel, 2f);
-            Box(lift, "Lift Roof", _liftCab + new Vector3(0f, 4f, 0f), new Vector3(4.3f, 0.3f, 4.3f), A.Steel, 2f);
-            var ldoor = Box(lift, "Lift Door", _liftCab + new Vector3(-2.1f, 1.8f, 0f), new Vector3(0.25f, 3.6f, 3.8f), A.Hazard, 2f, true, SurfaceKind.Metal, 0.05f).AddComponent<SlidingDoor>();
-            var call = MakeButton(lift, "Call Button", _liftCab + new Vector3(-2.4f, 1.3f, 2.4f), new Vector3(0.2f, 0.3f, 0.3f), A.CrystalAmber);
-            var inside = MakeButton(lift, "Lift Button", _liftCab + new Vector3(1.8f, 1.3f, 1.8f), new Vector3(0.3f, 0.3f, 0.12f), A.Keycard);
-            var le = lift.gameObject.AddComponent<LiftExit>(); le.door = ldoor; le.outside = call; le.inside = inside;
-            Sign(lift, "LIFT TO\nOUTPOST ZERO ^", _liftCab + new Vector3(-2.3f, 3.6f, 0f), Vector3.left, 0.14f);
+            // the generator core: a glowing reactor column with spinning rings, a landmark in the middle of the hall
+            var core = Group(root, "Generator Core");
+            Shape(core, "Core Base", Shapes.Cylinder(12), A.Steel, new Vector3(-12f, 0.6f, 0f), new Vector3(5.6f, 1.2f, 5.6f), null, true, SurfaceKind.Metal, 0.05f);
+            Shape(core, "Core Column", Shapes.Cylinder(12), A.CrystalCyan, new Vector3(-12f, 5.5f, 0f), new Vector3(2.6f, 9f, 2.6f), null, true, SurfaceKind.Metal, 0.05f);
+            Shape(core, "Core Cap", Shapes.Cylinder(12), A.Steel, new Vector3(-12f, 10.4f, 0f), new Vector3(4.2f, 0.8f, 4.2f), null, true, SurfaceKind.Metal, 0.05f);
+            for (int i = 0; i < 4; i++)
+            {
+                var ring = Shape(core, "Core Ring", Shapes.Cylinder(16), A.Rust, new Vector3(-12f, 2.5f + i * 2.2f, 0f), new Vector3(4.4f, 0.18f, 4.4f));
+                var sp = ring.AddComponent<Spinner>(); sp.axis = Vector3.up; sp.degreesPerSecond = (i % 2 == 0 ? 1f : -1f) * (25f + i * 12f);
+                Box(ring.transform, "Ring Nub", new Vector3(-12f + 2.3f, 2.5f + i * 2.2f, 0f), new Vector3(0.5f, 0.3f, 0.5f), A.PaintYellow, 1f, false);
+            }
+            var coreLight = new GameObject("Core Light"); coreLight.transform.SetParent(core, false); coreLight.transform.position = new Vector3(-12f, 5f, 0f);
+            var cl = coreLight.AddComponent<Light>(); cl.type = LightType.Point; cl.range = 20f; cl.intensity = 1.6f; cl.color = new Color(0.3f, 0.9f, 1f); cl.shadows = LightShadows.None;
+            Sign(core, "REACTOR CORE 02", new Vector3(-12f, 11.5f, 2.5f), Vector3.back, 0.22f, true);
+
+            // a huge ventilation fan in the north wall, turning behind a grate
+            var fan = Group(root, "Ventilation Fan");
+            Box(fan, "Fan Housing", new Vector3(0f, 13f, 21.2f), new Vector3(12f, 12f, 0.5f), A.ConcreteDark, 2f, false);
+            var hub = Shape(fan, "Fan Hub", Shapes.Cylinder(8), A.Steel, new Vector3(0f, 13f, 20.8f), new Vector3(1.2f, 0.5f, 1.2f), new Vector3(90f, 0f, 0f));
+            var fs = hub.AddComponent<Spinner>(); fs.axis = Vector3.up; fs.degreesPerSecond = 140f;
+            for (int i = 0; i < 6; i++)
+                Box(hub.transform, "Fan Blade", new Vector3(0f, 13f, 20.8f) + Quaternion.Euler(0f, 0f, i * 60f) * new Vector3(0f, 2.4f, 0f), new Vector3(0.9f, 4.2f, 0.08f), A.Rust, 1f, false).transform.rotation = Quaternion.Euler(0f, 0f, i * 60f) * Quaternion.Euler(0f, 18f, 0f);
+            for (int i = -2; i <= 2; i++) Box(fan, "Fan Grate Bar", new Vector3(i * 2.4f, 13f, 20.6f), new Vector3(0.12f, 11f, 0.12f), A.Steel, 1f, false);
+            for (int i = -2; i <= 2; i++) Box(fan, "Fan Grate Bar", new Vector3(0f, 13f + i * 2.4f, 20.6f), new Vector3(11f, 0.12f, 0.12f), A.Steel, 1f, false);
+            fan.gameObject.AddComponent<SteamVent>();
+
+            DetailAtrium(root);
 
             // ground-floor loot nodes, monsters, and the navigation grid
             var props = Group(root, "Loot and Cover");
@@ -233,7 +244,7 @@ namespace Monk.EditorTools
             var blocked = new List<Rect>();
             foreach (var (px, pz) in new[] { (-10f, -10f), (10f, -10f), (-10f, 10f), (10f, 10f), (0f, 12f), (0f, -2f) }) blocked.Add(new Rect(px - 1.8f, pz - 1.8f, 3.6f, 3.6f));
             blocked.Add(new Rect(CoolingHole.xMin - 1.5f, CoolingHole.yMin - 1.5f, CoolingHole.width + 3f, CoolingHole.height + 3f));
-            blocked.Add(new Rect(_liftCab.x - 2.5f, _liftCab.z - 2.5f, 5f, 5f));
+            blocked.Add(new Rect(-15f, -3f, 6f, 6f));
             _atriumNav = MakeHallNav(root, "Atrium Nav", new Vector3(-22f, 0f, -22f), 22, 22, 2f, blocked);
             var wps = new[] { new Vector3(-15f, 0f, -15f), new Vector3(15f, 0f, -15f), new Vector3(15f, 0f, 8f), new Vector3(-15f, 0f, 15f), new Vector3(0f, 0f, 5f) };
             NewMonster(root, _atriumNav, new Vector3(-15f, 0f, -15f), wps);

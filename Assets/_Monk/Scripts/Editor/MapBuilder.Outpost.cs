@@ -13,7 +13,7 @@ namespace Monk.EditorTools
         private static Transform _outpostSpawn;
         private static Light _sun;
         private static WardrobeStation _wardrobe;
-        private const float OutY = 40f;
+        private const float OutY = 0f;
         private static readonly Vector3 OutC = new Vector3(-80f, OutY, 0f);
 
         /// <summary>
@@ -26,11 +26,10 @@ namespace Monk.EditorTools
             var root = Group(_root, "Zone 1 - Outpost Zero");
             var rng = new System.Random(Seed + 1);
             float x0 = -100f, x1 = -60f, z0 = -20f, z1 = 20f, top = OutY + 10f;
-            Rect shaftHole = new Rect(-82.3f, 9.7f, 4.6f, 4.6f);           // the vertical return shaft (climb 40 m)
 
             // floor, ceiling with skylights, walls with the main entrance (south) and the blast door (east)
             var shell = new List<(Vector3, Vector3, Quaternion)>();
-            SlabWithHole(shell, -80f, 0f, 40f, 40f, OutY - 0.5f, 1f, shaftHole);
+            shell.Add((new Vector3(-80f, OutY - 0.5f, 0f), new Vector3(40f, 1f, 40f), Quaternion.identity));
             Rect[] sky = { new Rect(-92f, -12f, 5f, 5f), new Rect(-92f, 8f, 5f, 5f), new Rect(-72f, 8f, 5f, 5f), new Rect(-78f, -14f, 5f, 5f) };
             var ceil = new List<(Vector3, Vector3, Quaternion)>();
             SlabWithHoles(ceil, -80f, 0f, 40f, 40f, top + 0.5f, 1f, new List<Rect>(sky));      // four broken skylights
@@ -38,7 +37,7 @@ namespace Monk.EditorTools
             WallWithHoles(shell, true, z1 + 0.5f, x0, x1, OutY, top, 1f, new List<(float, float, float, float)>());
             WallWithHoles(shell, true, z0 - 0.5f, x0, x1, OutY, top, 1f, new List<(float, float, float, float)> { (-84f, -76f, OutY, OutY + 6f) });   // main entrance onto the cliff ledge
             WallWithHoles(shell, false, x0 - 0.5f, z0, z1, OutY, top, 1f, new List<(float, float, float, float)>());
-            WallWithHoles(shell, false, x1 + 0.5f, z0, z1, OutY, top, 1f, new List<(float, float, float, float)> { (-3.2f, 3.2f, OutY, OutY + 5.2f) });  // blast door
+            WallWithHoles(shell, false, x1 + 0.5f, z0, z1, OutY, top, 1f, new List<(float, float, float, float)> { (-3.4f, 3.4f, OutY, OutY + 5.4f) });  // blast door
             Merged(root, "Bunker Shell", shell, A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
             for (int i = 0; i < 4; i++)    // heavy blast grates over the broken skylights, and the sunlight coming through
             {
@@ -55,8 +54,10 @@ namespace Monk.EditorTools
             Box(root, "Cliff Ledge", new Vector3(-80f, OutY - 0.5f, -30f), new Vector3(30f, 1f, 20f), A.Rock, 3f, true, SurfaceKind.Concrete, 0.05f);
             Box(root, "Ledge Rail", new Vector3(-80f, OutY + 0.6f, -39.7f), new Vector3(30f, 0.1f, 0.1f), A.Rust, 1f, true, SurfaceKind.Metal, 0.05f);
             for (int i = 0; i <= 6; i++) Box(root, "Ledge Post", new Vector3(-95f + i * 5f, OutY + 0.5f, -39.7f), new Vector3(0.12f, 1f, 0.12f), A.Rust, 1f, true, SurfaceKind.Metal, 0.05f);
-            Shape(root, "Far Cliff", Shapes.Cone(7), A.Rock, new Vector3(-80f, OutY - 28f, -110f), new Vector3(90f, 80f, 90f));
-            Shape(root, "Fog Sea", Shapes.Cylinder(24), A.Cloud, new Vector3(-80f, OutY - 40f, -40f), new Vector3(300f, 0.2f, 300f));
+            // rock walls close in the ledge like a canyon, so there is no way to fall off
+            Box(root, "Canyon Wall", new Vector3(-80f, OutY + 10f, -52f), new Vector3(60f, 24f, 4f), A.Rock, 4f, true, SurfaceKind.Concrete, 0.05f);
+            Box(root, "Canyon Wall", new Vector3(-110f, OutY + 10f, -36f), new Vector3(4f, 24f, 36f), A.Rock, 4f, true, SurfaceKind.Concrete, 0.05f);
+            Box(root, "Canyon Wall", new Vector3(-52f, OutY + 10f, -36f), new Vector3(4f, 24f, 36f), A.Rock, 4f, true, SurfaceKind.Concrete, 0.05f);
 
             // sun and sky
             var sunGo = new GameObject("Sun");
@@ -77,11 +78,11 @@ namespace Monk.EditorTools
             Sign(warm, "WARM-UP\nBEAMS", new Vector3(-95f, OutY + 2.6f, -19.4f), Vector3.forward, 0.2f, false, new Color(1f, 0.8f, 0.2f));
 
             BuildOutpostStations(root);
-            BuildDropSlide(root);
-            BuildReturnPaths(root);
+            DetailOutpost(root);
+            BuildEntryCorridor(root);
 
             Sign(root, "OUTPOST ZERO", new Vector3(-80f, OutY + 8f, 19.4f), Vector3.back, 0.4f, true);
-            Sign(root, "SLIDE TO FACILITY >", new Vector3(-61f, OutY + 6.4f, 0f), Vector3.left, 0.18f, true);
+            Sign(root, "TO THE FACILITY >", new Vector3(-61f, OutY + 6.4f, 0f), Vector3.left, 0.18f, true);
             Sign(root, "EXIT  <", new Vector3(-80f, OutY + 6.8f, -19.4f), Vector3.forward, 0.22f, true);
 
             var sp = new GameObject("Outpost Spawn").transform; sp.SetParent(root, false); sp.position = OutC + new Vector3(0f, 0.05f, 2f);
@@ -189,12 +190,24 @@ namespace Monk.EditorTools
             var pad = powerGo.AddComponent<Pad>();
             var led = Box(g, "Power LED", mp + new Vector3(-0.268f, 0.1f, -0.1f), new Vector3(0.02f, 0.02f, 0.02f), A.PanelOff, 1f, false);
             Text(g, "POWER", mp + new Vector3(-0.275f, 0.045f, -0.17f), 0.012f, new Color(0.3f, 0.3f, 0.3f), toScreen);
-            // keyboard
-            Box(g, "Keyboard", p + new Vector3(-0.35f, 0.83f, 0f), new Vector3(0.18f, 0.025f, 0.46f), beige, 1f, false);
-            for (int r = 0; r < 3; r++) Box(g, "Keys", p + new Vector3(-0.38f + r * 0.045f, 0.848f, 0f), new Vector3(0.03f, 0.012f, 0.4f), Tint(A.Plastic, new Color(0.6f, 0.58f, 0.52f)), 1f, false);
-            // mouse mat and mouse, to the right of the keyboard (from the user's seat: toward -z... the user faces +x so right is -z... but a seated user's right is +z here)
-            Vector3 padC = p + new Vector3(-0.35f, 0.815f, 0.75f);
-            Box(g, "Mouse Mat", padC, new Vector3(0.24f, 0.01f, 0.2f), Tint(A.Screen, new Color(0.15f, 0.2f, 0.28f)), 1f, false);
+            // keyboard, with real ENTER, TAB and ESC keys you can press
+            Box(g, "Keyboard", p + new Vector3(-0.38f, 0.83f, -0.05f), new Vector3(0.26f, 0.025f, 0.7f), beige, 1f, false);
+            for (int r = 0; r < 3; r++) Box(g, "Keys", p + new Vector3(-0.44f + r * 0.045f, 0.848f, -0.2f), new Vector3(0.03f, 0.012f, 0.42f), Tint(A.Plastic, new Color(0.6f, 0.58f, 0.52f)), 1f, false);
+            Material keyMat = Tint(A.Plastic, new Color(0.5f, 0.5f, 0.46f));
+            Pad Key(string label, float z, float w, Color? col = null)
+            {
+                var k = Box(g, "Key " + label, p + new Vector3(-0.31f, 0.852f, z), new Vector3(0.07f, 0.03f, w), col.HasValue ? Tint(A.Plastic, col.Value) : keyMat, 1f);
+                var pd = k.AddComponent<Pad>();
+                Text(g, label, p + new Vector3(-0.31f, 0.869f, z), 0.016f, new Color(0.95f, 0.95f, 0.9f), Quaternion.LookRotation(Vector3.down, Vector3.right));
+                return pd;
+            }
+            var escKey = Key("ESC", 0.31f, 0.08f, new Color(0.62f, 0.3f, 0.3f));
+            var tabKey = Key("TAB", 0.19f, 0.08f);
+            var enterKey = Key("ENTER", -0.19f, 0.2f, new Color(0.3f, 0.55f, 0.35f));
+            // the mouse mat is big, to the right of the keyboard
+            Vector3 padC = p + new Vector3(-0.3f, 0.815f, -0.9f);
+            Box(g, "Mouse Mat", padC, new Vector3(0.44f, 0.01f, 0.34f), Tint(A.Screen, new Color(0.15f, 0.2f, 0.28f)), 1f, false);
+            Box(g, "Mouse Mat Edge", padC + new Vector3(0f, -0.002f, 0f), new Vector3(0.46f, 0.008f, 0.36f), Tint(A.Screen, new Color(0.05f, 0.07f, 0.1f)), 1f, false);
             var mouseGo = Box(g, "Mouse", padC + Vector3.up * 0.02f, new Vector3(0.07f, 0.035f, 0.11f), beige, 1f);
             var mouse = mouseGo.AddComponent<MouseProp>();
             var forward = new GameObject("Desk Forward").transform; forward.SetParent(g, false); forward.position = padC; forward.rotation = Quaternion.LookRotation(Vector3.right);
@@ -219,65 +232,50 @@ namespace Monk.EditorTools
             comp.monkTok = tok;
             wheel.computer = comp;
             comp.screenRoot = screenRoot; comp.powerPad = pad; comp.mouse = mouse; comp.powerLed = led.GetComponent<Renderer>();
+            comp.enterPad = enterKey; comp.tabPad = tabKey; comp.escPad = escKey;
             mouse.computer = comp; mb.computer = comp;
             // so you can see it from the lobby
             Sign(g, "MONK.MAC", p + new Vector3(0.6f, 2.2f, 0f), Vector3.left, 0.14f, true);
         }
 
-        /// <summary>The heavy motorized blast door and the steep, slippery drop-slide down into the atrium (one way).</summary>
-        private static void BuildDropSlide(Transform root)
+        /// <summary>The heavy motorized blast door, and the long corridor straight into the atrium: open the door and walk in.</summary>
+        private static void BuildEntryCorridor(Transform root)
         {
-            var g = Group(root, "Drop Slide");
-            Vector3 start = new Vector3(-60f, OutY, 0f), end = new Vector3(-22f, SlideY + 0.25f, 0f);
-            Vector3 dir = (end - start); float len = dir.magnitude; dir.Normalize();
-            Quaternion rot = Quaternion.LookRotation(dir, Vector3.up);
-            Vector3 mid = (start + end) / 2;
-            // the blast door
-            var door = Box(g, "Blast Door", new Vector3(-60.4f, OutY + 2.6f, 0f), new Vector3(0.9f, 5.2f, 6.4f), A.Hazard, 2f, true, SurfaceKind.Metal, 0.05f).AddComponent<SlidingDoor>();
-            door.openOffset = new Vector3(0f, 5.4f, 0f); door.seconds = 2.5f;
+            var g = Group(root, "Entry Corridor");
+            var door = Box(g, "Blast Door", new Vector3(-60.4f, OutY + 2.7f, 0f), new Vector3(0.9f, 5.4f, 6.8f), A.Hazard, 2f, true, SurfaceKind.Metal, 0.05f).AddComponent<SlidingDoor>();
+            door.openOffset = new Vector3(0f, 5.6f, 0f); door.seconds = 2.5f;
             var bd = g.gameObject.AddComponent<BlastDoorControl>();
             bd.door = door;
-            bd.button = MakeButton(g, "Blast Door Button", new Vector3(-61f, OutY + 1.3f, 4.2f), new Vector3(0.25f, 0.35f, 0.35f), A.CrystalAmber);
-            Text(g, "BLAST DOOR\nTOUCH TO OPEN", new Vector3(-61.2f, OutY + 2.3f, 4.2f), 0.09f, new Color(1f, 0.75f, 0.2f), Quaternion.LookRotation(Vector3.right * -1f));
-            // the slide: a steep, slippery tube (floor, two walls, roof)
-            var slime = RBox(g, "Slide Floor", mid, new Vector3(4f, 0.4f, len + 2f), rot, A.Slime, 2f, true, SurfaceKind.SlipperySlime, 0.92f);
-            RBox(g, "Slide Wall", mid + rot * new Vector3(-2.1f, 1.4f, 0f), new Vector3(0.3f, 3f, len + 2f), rot, A.Steel, 2f, true, SurfaceKind.Metal, 0.05f);
-            RBox(g, "Slide Wall", mid + rot * new Vector3(2.1f, 1.4f, 0f), new Vector3(0.3f, 3f, len + 2f), rot, A.Steel, 2f, true, SurfaceKind.Metal, 0.05f);
-            RBox(g, "Slide Roof", mid + rot * new Vector3(0f, 3.1f, 0f), new Vector3(4.6f, 0.3f, len + 2f), rot, A.Steel, 2f, true, SurfaceKind.Metal, 0.05f);
-            for (float t = 4f; t < len; t += 6f)    // painted chevrons so you can see how it drops
-                RBox(g, "Slide Chevron", start + dir * t + Vector3.up * 0.25f, new Vector3(3f, 0.02f, 0.3f), rot, A.PaintYellow, 1f, false);
-            // so the zone follows you down the slide
-            AddZone(g, "Slide Atmosphere", Zone.Atrium, new Bounds(new Vector3(-41f, OutY - 7f, 0f), new Vector3(40f, 40f, 8f)),
-                new Color(0.08f, 0.1f, 0.08f), 0.015f, new Color(0.2f, 0.2f, 0.2f), 0f, false, Sfx.Whoosh(), 0.1f);
-        }
+            bd.button = MakeButton(g, "Blast Door Button", new Vector3(-61f, OutY + 1.3f, 4.4f), new Vector3(0.25f, 0.35f, 0.35f), A.CrystalAmber);
+            Text(g, "BLAST DOOR\nTOUCH TO OPEN", new Vector3(-61.2f, OutY + 2.3f, 4.4f), 0.09f, new Color(1f, 0.75f, 0.2f), Quaternion.LookRotation(Vector3.right * -1f));
 
-        /// <summary>Back up from the atrium: a vertical shaft (climb) reached through a service tunnel; the side lift is in the atrium.</summary>
-        private static void BuildReturnPaths(Transform root)
-        {
-            var g = Group(root, "Return Shaft");
-            // service tunnel along the south side of z = 12 from the atrium's west wall to the shaft
-            var tunnel = new List<(Vector3, Vector3, Quaternion)>();
-            tunnel.Add((new Vector3(-51f, -0.5f, 12f), new Vector3(58f, 1f, 6f), Quaternion.identity));
-            tunnel.Add((new Vector3(-51f, 5.0f, 12f), new Vector3(58f, 1f, 6f), Quaternion.identity));
-            tunnel.Add((new Vector3(-51f, 2.25f, 9.5f), new Vector3(58f, 4.5f, 1f), Quaternion.identity));
-            tunnel.Add((new Vector3(-51f, 2.25f, 14.5f), new Vector3(58f, 4.5f, 1f), Quaternion.identity));
-            tunnel.Add((new Vector3(-80.5f, 2.25f, 12f), new Vector3(1f, 4.5f, 6f), Quaternion.identity));
-            Merged(g, "Service Tunnel", tunnel, A.ConcreteDark, 3f, true, SurfaceKind.Concrete, 0.05f);
-            for (float x = -30f; x > -80f; x -= 10f)
-                Box(g, "Tunnel Light", new Vector3(x, 4.6f, 12f), new Vector3(2f, 0.08f, 0.3f), A.PanelOn, 1f, false);
-            // the shaft up to the outpost floor
-            Vector3 c = new Vector3(-80f, 0f, 12f);
-            float len = OutY, mid = OutY / 2;
-            foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                Box(g, "Shaft Wall", c + new Vector3(dx * 2.45f, mid, dz * 2.45f), dx != 0 ? new Vector3(0.3f, len, 5.2f) : new Vector3(5.2f, len, 0.3f), A.ConcreteDark, 3f, true, SurfaceKind.Concrete, 0.1f);
-            for (float y = 1.5f; y < OutY - 0.5f; y += 1.6f)
-                foreach (var (dx, dz) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
-                    Box(g, "Rung", c + new Vector3(dx * 2.05f, y, dz * 2.05f), dx != 0 ? new Vector3(0.2f, 0.1f, 1.8f) : new Vector3(1.8f, 0.1f, 0.2f), A.Steel, 1f, true, SurfaceKind.Metal, 0.05f);
-            Sign(g, "SERVICE SHAFT\nTO OUTPOST ZERO ^", new Vector3(-30f, 3.2f, 9.9f), Vector3.forward, 0.14f, true);
-            AddZone(g, "Shaft Atmosphere", Zone.Atrium, new Bounds(new Vector3(-80f, OutY / 2 - 1f, 12f), new Vector3(8f, OutY - 4f, 8f)),
-                new Color(0.06f, 0.07f, 0.06f), 0.02f, new Color(0.18f, 0.18f, 0.18f), 0f, false, Sfx.Drip(), 0.15f);
-            AddZone(g, "Tunnel Atmosphere", Zone.Atrium, new Bounds(new Vector3(-51f, 2.5f, 12f), new Vector3(60f, 7f, 8f)),
-                new Color(0.06f, 0.07f, 0.06f), 0.02f, new Color(0.18f, 0.18f, 0.18f), 0f, false, Sfx.Drip(), 0.15f);
+            // the corridor: floor, ceiling and walls from the blast door to the atrium, with tube lights, pipes and signs
+            var shell = new List<(Vector3, Vector3, Quaternion)>();
+            float x0 = -60f, x1 = -22f, mid = (x0 + x1) / 2, len = x1 - x0;
+            shell.Add((new Vector3(mid, OutY - 0.5f, 0f), new Vector3(len, 1f, 8.4f), Quaternion.identity));
+            shell.Add((new Vector3(mid, OutY + 6f, 0f), new Vector3(len, 1f, 8.4f), Quaternion.identity));
+            shell.Add((new Vector3(mid, OutY + 2.75f, -4.2f), new Vector3(len, 5.5f, 1f), Quaternion.identity));
+            shell.Add((new Vector3(mid, OutY + 2.75f, 4.2f), new Vector3(len, 5.5f, 1f), Quaternion.identity));
+            Merged(g, "Corridor Shell", shell, A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
+            var rng = new System.Random(Seed + 9);
+            for (float x = x0 + 4f; x < x1 - 2f; x += 6f)
+            {
+                var tube = Box(g, "Corridor Tube", new Vector3(x, OutY + 5.4f, 0f), new Vector3(0.3f, 0.08f, 2.6f), A.PanelOn, 1f, false);
+                if (rng.NextDouble() < 0.4) { var f = tube.AddComponent<FlickerLight>(); f.panel = tube.GetComponent<Renderer>(); f.on = A.PanelOn; f.off = A.PanelOff; f.chance = 0.5f; }
+            }
+            var pipes = new List<(Vector3, Vector3, Quaternion)>();
+            pipes.Add((new Vector3(mid, OutY + 4.9f, -3.6f), new Vector3(len, 0.35f, 0.35f), Quaternion.identity));
+            pipes.Add((new Vector3(mid, OutY + 4.4f, -3.6f), new Vector3(len, 0.2f, 0.2f), Quaternion.identity));
+            pipes.Add((new Vector3(mid, OutY + 5.0f, 3.6f), new Vector3(len, 0.5f, 0.5f), Quaternion.identity));
+            Merged(g, "Corridor Pipes", pipes, A.Rust, 2f, true, SurfaceKind.Metal, 0.06f);
+            for (float x = -56f; x < -26f; x += 6f) Box(g, "Floor Stripe", new Vector3(x, OutY + 0.015f, 0f), new Vector3(2.5f, 0.02f, 0.3f), A.PaintYellow, 1f, false);
+            Sign(g, "SECTOR 1  >  SECTOR 2\nATRIUM", new Vector3(-45f, OutY + 4.2f, -3.65f), Vector3.forward, 0.16f, true);
+            Sign(g, "< OUTPOST ZERO\nSAFE LOBBY", new Vector3(-37f, OutY + 4.2f, 3.65f), Vector3.back, 0.16f, true);
+            Sign(g, "MONSTERS BEYOND THIS DOOR", new Vector3(-58.5f, OutY + 5f, 0f), Vector3.right, 0.13f, false, new Color(1f, 0.35f, 0.25f));
+            var warn = Box(g, "Warning Beacon", new Vector3(-58.5f, OutY + 5.8f, 0f), new Vector3(0.3f, 0.3f, 0.3f), A.ExitRed, 1f, false);
+            warn.AddComponent<Spinner>().degreesPerSecond = 220f;
+            AddZone(g, "Corridor Atmosphere", Zone.Atrium, new Bounds(new Vector3(-41f, OutY + 3f, 0f), new Vector3(38f, 8f, 9f)),
+                new Color(0.1f, 0.12f, 0.1f), 0.014f, new Color(0.2f, 0.21f, 0.2f), 0f, false, Sfx.Hum(), 0.18f);
         }
     }
 }

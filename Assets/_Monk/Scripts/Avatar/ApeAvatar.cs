@@ -41,12 +41,37 @@ namespace Monk.Avatar
         }
 
         private void OnDestroy() { Profile.Changed -= OnProfile; if (_container != null) Destroy(_container); }
-        private void OnProfile() { if (Materials != null) Materials.SetFur(Profile.Fur); }
+        private void OnProfile()
+        {
+            if (Materials == null) return;
+            Materials.SetFur(Profile.Fur);
+            if (!Profile.FurIsSpecial)
+            {
+                Materials.fur.DisableKeyword("_EMISSION");
+                if (Materials.fur.HasProperty("_Metallic")) { Materials.fur.SetFloat("_Metallic", 0f); Materials.fur.SetFloat("_Smoothness", 0.12f); }
+            }
+        }
 
         public void SetVisible(bool on) { if (_container != null) _container.SetActive(on); if (Rig != null) Rig.headRoot.gameObject.SetActive(on); }
 
+        private void FurEffects()
+        {
+            if (Materials == null || !Profile.FurIsSpecial) return;
+            int i = Profile.FurIndex;
+            var fur = Materials.fur;
+            fur.EnableKeyword("_EMISSION");
+            switch (i)
+            {
+                case 8: { var c = Color.HSVToRGB(Mathf.Repeat(Time.time * 0.15f, 1f), 0.75f, 0.9f); Materials.SetFur(c); fur.SetColor("_EmissionColor", c * 0.5f); break; }
+                case 9: { float k = 0.8f + 0.5f * Mathf.Sin(Time.time * 2.5f); fur.SetColor("_EmissionColor", Profile.Fur * k * 1.6f); break; }
+                case 10: if (fur.HasProperty("_Metallic")) { fur.SetFloat("_Metallic", 0.9f); fur.SetFloat("_Smoothness", 0.7f); } fur.SetColor("_EmissionColor", Profile.Fur * 0.25f); break;
+                default: fur.SetColor("_EmissionColor", new Color(0.3f, 0.1f, 0.6f) * (0.15f + 0.1f * Mathf.Sin(Time.time * 3f))); break;
+            }
+        }
+
         private void LateUpdate()
         {
+            FurEffects();
             if (Rig == null || locomotion == null || locomotion.head == null) return;
             Transform head = locomotion.head;
             Vector3 fwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);

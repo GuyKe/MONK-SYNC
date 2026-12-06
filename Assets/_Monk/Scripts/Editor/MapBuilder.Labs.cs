@@ -66,6 +66,7 @@ namespace Monk.EditorTools
             _vents = BuildGridZone(root, "Vent Maze", ductMap, LabsOrigin + new Vector3(0f, LabH + 0.7f, 0f), 2f, 1.5f, A.Rust, A.Steel, A.Rust, noFloor, null, 2f);
             _vents.culler.radius = 40f;
 
+            DetailGridZone(_labs, Seed + 13, LabH, true);
             var props = Group(root, "Lab Props");
             var waypoints = new List<Vector3>();
             int roomNo = 0;

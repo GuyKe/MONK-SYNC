@@ -15,8 +15,8 @@ namespace Monk.World
     {
         public RetroComputer computer;
         public Transform deskForward;      // its forward points from the user toward the monitor
-        public Vector2 padHalf = new Vector2(0.09f, 0.07f);
-        public float gain = 5f;
+        public Vector2 padHalf = new Vector2(0.17f, 0.13f);
+        public float gain = 1.4f;
 
         private Vector3 _home;
         private float _next;

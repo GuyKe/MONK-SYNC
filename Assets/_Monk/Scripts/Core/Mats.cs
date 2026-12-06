@@ -44,6 +44,17 @@ namespace Monk.Core
             return Cache[key] = m;
         }
 
+        /// <summary>A soft transparent particle material (steam, dust).</summary>
+        public static Material Particle(Color c)
+        {
+            string key = "part" + c;
+            if (Cache.TryGetValue(key, out var m) && m != null) return m;
+            var sh = Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Sprites/Default");
+            m = new Material(sh) { color = c, name = key };
+            if (m.HasProperty("_Surface")) { m.SetFloat("_Surface", 1f); m.SetFloat("_Blend", 0f); m.SetFloat("_SrcBlend", 5f); m.SetFloat("_DstBlend", 10f); m.SetFloat("_ZWrite", 0f); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.renderQueue = 3000; }
+            return Cache[key] = m;
+        }
+
         public static Material Unlit(Color c)
         {
             string key = "unlit" + c;

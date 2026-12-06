@@ -125,6 +125,8 @@ namespace Monk.EditorTools
             AddZone(root, "Shaft Atmosphere", Zone.Cooling, new Bounds(_shaftTop + new Vector3(0f, -(sLen / 2f) + 2f, 0f), new Vector3(9f, sLen - 6f, 9f)),
                 new Color(0.02f, 0.03f, 0.03f), 0.03f, new Color(0.07f, 0.08f, 0.09f), 0f, false, Sfx.CaveRumble(), 0.25f);
 
+            DetailCooling(root, z0, z1);
+
             // signage
             Sign(root, "SECTOR 4\nCOOLING CHAMBER", new Vector3(0f, WalkY + 3.2f, z1 - 0.2f), Vector3.back, 0.28f, true);
             Sign(root, "DANGER\nDEEP WATER", new Vector3(-20f, WalkY - 1f, z1 - 0.2f), Vector3.back, 0.2f, false, new Color(1f, 0.6f, 0.2f));

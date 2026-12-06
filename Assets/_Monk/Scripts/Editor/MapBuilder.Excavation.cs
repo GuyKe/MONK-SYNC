@@ -163,6 +163,7 @@ namespace Monk.EditorTools
                 NewMonster(root, _exc.nav, p, wps.ToArray());
             }
 
+            DetailExcavation(root);
             Sign(props, "SECTOR 5\nDEEP EXCAVATION", _exc.Centre(31, 26, 3.4f), Vector3.back, 0.3f, true);
             AddZone(root, "Excavation Atmosphere", Zone.Excavation, new Bounds(origin + new Vector3(90f, 3f, 90f), new Vector3(186f, 10f, 186f)),
                 new Color(0.008f, 0.008f, 0.012f), 0.05f, new Color(0.035f, 0.035f, 0.05f), 0f, false, Sfx.CaveRumble(), 0.35f);

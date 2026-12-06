@@ -50,6 +50,10 @@ namespace Monk.Core
         public static AudioClip SlapGlass() { var r = Rng(25); return Make("slap_glass", 0.3f, (i, t) => (S(2400, t) + 0.5f * S(3100, t) + 0.1f * Nz(r)) * Mathf.Exp(-t * 26f)); }
         public static AudioClip SlapSlime() { var r = Rng(26); float lp = 0f; return Make("slap_slime", 0.3f, (i, t) => { lp += (Nz(r) - lp) * 0.07f; return (lp * 3f + S(90 + 60 * Mathf.Sin(t * 30f), t) * 0.7f) * Mathf.Exp(-t * 11f); }); }
         public static AudioClip Spark() { var r = Rng(27); return Make("spark", 0.25f, (i, t) => Nz(r) * (Mathf.Sin(t * 400f) > 0 ? 1f : 0.2f) * Mathf.Exp(-t * 14f)); }
+        public static AudioClip Groan() { var r = Rng(31); float lp = 0f; return Make("groan", 2.4f, (i, t) => { lp += (Nz(r) - lp) * 0.02f; return (S(55 + 20 * Mathf.Sin(t * 1.3f), t) * 0.7f + lp * 3f + 0.25f * S(310 - 60 * t, t)) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 2.4f)); }); }
+        public static AudioClip Heartbeat() => Make("heartbeat", 0.9f, (i, t) => (S(48, t) * Mathf.Exp(-((t - 0.05f) * (t - 0.05f)) * 900f) + 0.7f * S(40, t) * Mathf.Exp(-((t - 0.32f) * (t - 0.32f)) * 900f)));
+        public static AudioClip Hiss() { var r = Rng(32); float lp = 0f; return Make("hiss", 1.6f, (i, t) => { float n = Nz(r); float hp = n - lp; lp += (n - lp) * 0.3f; return hp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.6f)); }); }
+        public static AudioClip Clank2() { var r = Rng(33); return Make("clank2", 1.2f, (i, t) => (S(180, t) + 0.5f * S(473, t) + 0.3f * S(911, t) + 0.1f * Nz(r)) * Mathf.Exp(-t * 5f)); }
         public static AudioClip Beep() => Make("beep", 0.12f, (i, t) => S(880, t) * Mathf.Exp(-t * 20f));
         public static AudioClip Whoosh() { var r = Rng(11); float lp = 0f; return Make("whoosh", 0.5f, (i, t) => { lp += (Nz(r) - lp) * 0.1f; return lp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)); }); }
 

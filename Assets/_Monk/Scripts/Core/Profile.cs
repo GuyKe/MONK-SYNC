@@ -27,8 +27,11 @@ namespace Monk.Core
         {
             new Color(0.32f, 0.24f, 0.18f), new Color(0.12f, 0.12f, 0.13f), new Color(0.55f, 0.38f, 0.2f), new Color(0.72f, 0.68f, 0.6f),
             new Color(0.62f, 0.2f, 0.14f), new Color(0.2f, 0.32f, 0.5f), new Color(0.3f, 0.45f, 0.25f), new Color(0.5f, 0.3f, 0.55f),
+            // special fur shaders (animated or glowing, see ApeAvatar): rainbow, glow, gold, shadow
+            new Color(0.8f, 0.3f, 0.3f), new Color(0.2f, 0.9f, 0.7f), new Color(0.9f, 0.7f, 0.2f), new Color(0.06f, 0.04f, 0.1f),
         };
-        public static readonly string[] FurNames = { "BROWN", "BLACK", "GINGER", "SILVER", "RUST", "SLATE", "MOSS", "PLUM" };
+        public static readonly string[] FurNames = { "BROWN", "BLACK", "GINGER", "SILVER", "RUST", "SLATE", "MOSS", "PLUM", "RAINBOW", "GLOW", "GOLD", "SHADOW" };
+        public static bool FurIsSpecial => FurIndex >= 8;
         public static int FurIndex => Mathf.Clamp(PlayerPrefs.GetInt("monk.fur", 0), 0, FurColours.Length - 1);
         public static void SetFur(int i) { PlayerPrefs.SetInt("monk.fur", i); Save(); }
         public static Color Fur => FurColours[FurIndex];

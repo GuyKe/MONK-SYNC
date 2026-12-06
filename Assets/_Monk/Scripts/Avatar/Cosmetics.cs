@@ -50,7 +50,36 @@ namespace Monk.Avatar
                 Shapes.Part(t, sph, red, new Vector3(0f, 0.12f, 0f), Vector3.one * 0.07f);
             });
 
+            Material gold = Mats.Lit(new Color(1f, 0.8f, 0.25f), 0.85f, 1f, null, "c_gold");
+            Material neon = Mats.Emissive(new Color(0.2f, 1f, 0.9f), 2.5f);
+            Material pink = Mats.Emissive(new Color(1f, 0.3f, 0.7f), 2.2f);
+            Add("crown", "CROWN", CosSlot.Head, 300, 4, t =>
+            {
+                Shapes.Part(t, cyl, gold, new Vector3(0f, 0.05f, 0f), new Vector3(0.3f, 0.1f, 0.3f));
+                for (int i = 0; i < 6; i++) { float a = i * 60f * Mathf.Deg2Rad; Shapes.Part(t, Shapes.Cone(4), gold, new Vector3(Mathf.Cos(a) * 0.14f, 0.15f, Mathf.Sin(a) * 0.14f), new Vector3(0.05f, 0.1f, 0.05f)); }
+            });
+            Add("party", "PARTY HAT", CosSlot.Head, 90, 2, t =>
+            {
+                Shapes.Part(t, Shapes.Cone(8), pink, new Vector3(0f, 0.14f, 0f), new Vector3(0.2f, 0.3f, 0.2f));
+                Shapes.Part(t, sph, yellow, new Vector3(0f, 0.3f, 0f), Vector3.one * 0.05f);
+            });
+            Add("headphones", "HEADPHONES", CosSlot.Head, 110, 2, t =>
+            {
+                Shapes.Part(t, cyl, black, new Vector3(0f, 0.12f, 0f), new Vector3(0.36f, 0.025f, 0.05f), new Vector3(0f, 0f, 90f));
+                foreach (float s in new[] { -1f, 1f }) Shapes.Part(t, cyl, neon, new Vector3(0.17f * s, -0.03f, 0f), new Vector3(0.1f, 0.05f, 0.1f), new Vector3(0f, 0f, 90f));
+            });
             Add("none_face", "NONE", CosSlot.Face, 0, 1, t => { });
+            Add("shades", "SHADES", CosSlot.Face, 130, 2, t =>
+            {
+                foreach (float s in new[] { -1f, 1f }) Shapes.Part(t, sph, black, new Vector3(0.075f * s, 0.05f, -0.03f), new Vector3(0.13f, 0.09f, 0.05f));
+                Shapes.Part(t, Shapes.Box(), black, new Vector3(0f, 0.055f, -0.03f), new Vector3(0.06f, 0.015f, 0.02f));
+            });
+            Add("skullmask", "SKULL MASK", CosSlot.Face, 260, 4, t =>
+            {
+                Material bone = Mats.Lit(new Color(0.9f, 0.9f, 0.84f), 0.3f, 0f, null, "c_bone2");
+                Shapes.Part(t, sph, bone, new Vector3(0f, -0.03f, -0.04f), new Vector3(0.24f, 0.2f, 0.1f));
+                foreach (float s in new[] { -1f, 1f }) Shapes.Part(t, sph, black, new Vector3(0.06f * s, 0.01f, -0.0f), new Vector3(0.07f, 0.08f, 0.03f));
+            });
             Add("goggles", "GOGGLES", CosSlot.Face, 60, 1, t =>
             {
                 foreach (float s in new[] { -1f, 1f }) Shapes.Part(t, sph, glass, new Vector3(0.075f * s, 0.05f, -0.03f), new Vector3(0.12f, 0.12f, 0.06f));
@@ -79,7 +108,14 @@ namespace Monk.Avatar
                 Shapes.Part(t, cyl, grey, new Vector3(0f, 0.04f, 0f), new Vector3(0.07f, 0.02f, 0.07f));
             });
 
+            Add("badge_medal", "GOLD MEDAL", CosSlot.Chest, 220, 3, t => { Shapes.Part(t, cyl, gold, new Vector3(0.1f, 0.0f, 0f), new Vector3(0.09f, 0.012f, 0.09f), new Vector3(90f, 0f, 0f)); });
+            Add("dogtags", "DOG TAGS", CosSlot.Chest, 70, 1, t =>
+            {
+                Shapes.Part(t, Shapes.Box(), grey, new Vector3(0f, -0.02f, 0f), new Vector3(0.05f, 0.07f, 0.01f));
+                Shapes.Part(t, Shapes.Box(), grey, new Vector3(0.02f, -0.04f, 0f), new Vector3(0.05f, 0.07f, 0.01f));
+            });
             Add("none_tool", "NONE", CosSlot.Tool, 0, 1, t => { });
+            Add("glowstick", "GLOWSTICK", CosSlot.Tool, 60, 1, t => { Shapes.Part(t, cyl, neon, new Vector3(0f, 0.04f, 0.08f), new Vector3(0.025f, 0.2f, 0.025f), new Vector3(90f, 0f, 0f)); });
             Add("flashlight", "FLASHLIGHT", CosSlot.Tool, 100, 1, t =>
             {
                 Shapes.Part(t, cyl, black, new Vector3(0f, 0.04f, 0.08f), new Vector3(0.05f, 0.14f, 0.05f), new Vector3(90f, 0f, 0f));
