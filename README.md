@@ -19,30 +19,38 @@ The same steps are under **Monk > Quest** (`QuestBuild.cs`). The microphone perm
 `Assets/_Monk/Scripts/Locomotion`: hand-contact propulsion, surface friction/slip (`SurfaceProperties`), arm-span scaling (hold both grips with arms out for 1.5 s). Pushing a hand into geometry moves you the other way; real hand velocity becomes momentum on release. Walkable geometry uses box/sphere/capsule/convex colliders (merged mesh colliders are used for static level geometry and work for hand sweeps).
 Added for the game: `ArmLocomotion.Launch()` (lunges, ziplines) and `Shift()` (moving the rig without dragging the hands).
 
-## The map: The Overgrown Sub-Level
-Four zones stacked vertically and joined by shafts you climb (any surface can be grabbed):
+## The map: five zones of a decayed 1980s brutalist containment facility
+Concrete, overgrown roots and glowing moss, flickering industrial lights and abandoned labs, stacked vertically and joined by chokepoints, a one-way drop-slide, shafts you can climb, a lift and parkour shortcuts. All geometry is merged per chunk and culled by distance.
 
-1. **Canopy Sanctuary (safe social hub, top):** a sunlit hollowed-out redwood stump with catwalks. Stations: **Cosmetic Wardrobe**, a **Mirror**, the **Fur Colour terminal**, the **Daily Quest board**, the **Lobby Computer** (pick mode and zone, comfort settings), a **parkour warm-up course**, and the **drop-chute** to the base. Nothing can hurt you here.
-2. **Abandoned Research Base (upper extraction zone):** a decaying brutalist concrete facility (rooms and corridors), flickering fluorescent lights, scaffolding and crates to climb, **glass windows you can smash through** (very loud), low **vent ducts** for tight escapes, a heavy **blast door and lift** back to the canopy, and the **Loot Recycler** beside it. A keycard hides in a far room; the **keycard hatch** in the vault room leads down.
-3. **Flooded Abyss (hazard crossing):** a sunken hall of murky water. Cross on **metal platforms that tilt and sink two seconds after you touch them**. Fall in and an **aquatic predator** rapidly closes in on the splash.
-4. **Deep Mines and Crystal Caverns (high risk):** pitch-black winding tunnels lit only by glowing crystals, **timber supports** to pinch-climb, **ropes** and **ziplines** (touch the handle). The best loot (gold bars, glowing relics, diamonds) is here, guarded by roaming monsters.
+1. **Outpost Zero (safe lobby):** a reinforced bunker in a hollowed-out cliffside, warm sun through broken skylights and blast grates. Stations: the **Lobby Terminal** (push-buttons for mode, zone, room privacy/code and start), the **Locker and Mirror Wall** (cosmetics, fur colour), the **Loot Recycler and cash-out chute** by the main entrance, the **MONK.MAC computer** (below), and **warm-up parkour** (slanted pillars, parallel walls, a beam). A heavy motorized **blast door** opens onto a steep, slippery **drop-slide** into the atrium. Monsters cannot enter. To get back up: climb the 40 m **service shaft** (through a tunnel off the atrium) or take the **side lift** in the atrium.
+2. **Central Atrium and Catwalk Hub:** a three-storey hall. Rusted catwalks with missing rails and leap-wide gaps, hanging cables, I-beams and narrow pillars for pinch-climbing and rebounds, roots and glowing moss as handholds, **breakable glass observation booths** (smashing glass is loud), buzzing flickering tubes, drifting dust and drips.
+3. **Containment Labs and Ventilation Network:** tight corridors lined with shattered specimen tanks (with slippery slime), overturned desks and sparking server racks. **Glass-and-steel security rooms** hold mid-tier loot behind coloured **keycards** (yellow, then blue; each room holds the next card; the red card opens the bulkhead). The first card turns up in a random nearby office. Above the ceiling runs a **vent maze** reached through open **ceiling grates**: tall monsters can't fit, but can reach their claws up through a grate.
+4. **Flooded Cooling Chamber (hazard):** a sunken reactor hall. Suspended walkways and floating cargo crates **tilt and sink 1.5 seconds after you touch them**; curved concrete **cooling walls (~75 degrees)** let you wall-run across the room; falling into the dark water **slows you, splashes loudly** and an underwater predator hunts splashes.
+5. **Deep Excavation Shafts (high risk):** behind a heavy **bulkhead door** (red keycard). Rough rock tunnels with rotting timber and scaffolds, almost no light (crystals, your flashlight), **ropes and ziplines**, and the **vault** with the rarest loot (relics, diamond cores) and the most patrols.
+
+**Surface physics tags** (`SurfaceKind`): Concrete, Metal, MetalGrate, SlipperySlime (the slide, slime puddles), Wood, Glass, Water. They set grip, and your hand slaps sound different on each (`HandSlapAudio`).
+**Loot spawn nodes** (`LootNode`) are placed through zones 2 to 5; each run fills a random selection (`LootSpawner`). Patrol routes are **waypoints** per zone. **Diegetic signage** (sector numbers, painted arrows, glowing exit signs) replaces a HUD.
+Lighting is emissive tubes plus a handful of real lights and no realtime shadows; baked lightmaps are not generated here (add them in the editor if wanted).
+
+## MONK.MAC
+A beige desktop computer on a desk with a stool, in Outpost Zero. Touch the **power button** and it boots to a **MONK.MAC** screen, then a neutral desktop. Slide the **mouse** with a hand to move the pointer; tap the button on its back to click. Icons: **Settings** (turning, play-area warning, mic sensitivity, volume), **Your Server** (room code, players, privacy: online later), **Quests**, **Modes**, **About**, **Shut Down**.
+
+## Text and signs are geometry
+All text is a 5x7 dot-matrix font built from quads (`ShapeText`), so it is hidden by walls instead of showing through them. The boundary warning is a small red triangle icon, not text.
 
 ## The loop: Roam & Loot
-Grab loot and keycards by touching them (it makes a little noise), carry it out, and touch the **Recycler** to turn it into coins and XP. Get caught and you lose what you carry and wake up in the hub. Coins buy cosmetics (hard hats, miner helmet with lamp, goggles, badges, walkie-talkie, wrist monitor, flashlight); levels unlock more. Daily quests give coins.
+Grab loot and keycards by touching them (a little noise), carry them out and touch the **Recycler**. Get caught and you lose your loot and wake in the outpost. Coins buy cosmetics at the lockers; levels unlock more. Daily quests (on MONK.MAC) give coins.
 
 ## The stalker and sound
-A tall, emaciated, subterranean monster (about 5,500 triangles) patrols the corridors with heavy footsteps and guttural clicking, **investigates noises** and **chases what it sees**. It **hears your microphone**: if you talk or scream loudly it snaps its head toward you and sprints (faster than arm-walking), so wall-run, pinch-climb and juke corners to escape. Smashing glass, splashing into water and hard landings are loud too (`Noise.cs`).
+A tall, emaciated monster (~5,500 triangles) patrols the waypoints with heavy footsteps and guttural clicking, investigates noises and chases what it sees. It **hears your microphone**: loud talking makes it snap its head toward you and sprint (faster than arm-walking). Smashing glass, splashes, hard landings and hard slaps are noise events (`Noise.cs`).
 
-## Modes (from the lobby computer)
-- **Roam & Loot:** the extraction loop above.
-- **Be the Monster:** you become the stalker (faster, **Lunge** on B, **Sonar Ping** on A with a 45 s cooldown that makes survivors glow through walls) and hunt survivors for 2 minutes. (Survivors are bots until multiplayer exists.)
-- **Infection:** classic tag on the parkour map: Mutant Apes (glowing, slightly faster) hunt survivors and you; last 3 minutes.
-Vote on a zone (Research Base or Deep Mines).
+## Modes
+Roam & Loot, **Be the Monster** (lunge on B, sonar ping on A every 45 s) and **Infection** (tag). Vote on the Containment Labs or the Deep Shafts at the lobby terminal or on MONK.MAC. Survivors are bots until multiplayer exists.
 
-## Comfort and safety
-Snap (30 or 45 degrees), smooth or no turning on the right thumbstick; a boundary warning when your real head nears the play-area edge; mic sensitivity; the flashlight toggles with A. Mute and report wristbands, voice chat and room codes are planned for the multiplayer phase (the lobby computer shows them as "online later").
+## Comfort
+Snap (30 or 45 degrees), smooth or no turning on the right thumbstick; a shape-based play-area warning; mic sensitivity; flashlight on A.
 
 ## The ape
-A legless, chunky ape built from low-poly shapes (about 3,000 triangles; budget 8,000): oversized muscular forearms, big flat palms with blunt fingers and a bright contact pad, huge eyes, a rounded snout, a rounded lower abdomen. The head and hands drive the torso's tilt and lean. Sockets on the head, face, chest and wrists hold cosmetics; the fur colour is a material slot.
+A legless, chunky low-poly ape (about 3,000 triangles; budget 8,000): oversized muscular forearms, big flat palms with a bright contact pad, huge eyes, a rounded snout. Sockets on the head, face, chest and wrists hold cosmetics; fur colour is a material slot.
 
-Tests: Window > General > Test Runner > EditMode (locomotion history, grid layouts, model triangle budgets).
+Tests: Window > General > Test Runner > EditMode (locomotion history, grid layouts, model budgets, shape text).

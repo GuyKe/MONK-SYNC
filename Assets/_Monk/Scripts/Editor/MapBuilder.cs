@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using Monk.Core;
 using Monk.Game;
 using Monk.Locomotion;
+using Monk.Monsters;
 using Monk.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -11,17 +13,19 @@ using Object = UnityEngine.Object;
 namespace Monk.EditorTools
 {
     /// <summary>
-    /// Menu: Monk > Build Overgrown Sub-Level. Builds the whole game in the open scene: the Canopy Sanctuary hub, the
-    /// Abandoned Research Base, the Flooded Abyss and the Deep Mines, the monsters, and the ape player rig.
+    /// Menu: Monk > Build Overgrown Sub-Level. Builds the whole game in the open scene: a 1980s brutalist containment
+    /// facility in five zones (Outpost Zero, the Central Atrium, the Containment Labs and vents, the Flooded Cooling Chamber,
+    /// the Deep Excavation Shafts), the monsters, and the ape player rig.
     /// </summary>
     public static partial class MapBuilder
     {
         private static ArtKit.Set A;
         private static Transform _root;
         private static int Seed;
+        private static readonly List<(Vector3, Vector3, Quaternion)> _none = new List<(Vector3, Vector3, Quaternion)>();
 
         [MenuItem("Monk/Build Overgrown Sub-Level")]
-        public static void BuildDefault() => Build(20261206);
+        public static void BuildDefault() => Build(20261208);
 
         [MenuItem("Monk/Build Overgrown Sub-Level (new random layout)")]
         public static void BuildRandomLayout() => Build(System.Environment.TickCount & 0x7fffffff);
@@ -37,16 +41,19 @@ namespace Monk.EditorTools
                 if (old != null) Object.DestroyImmediate(old);
                 _root = new GameObject("Overgrown Sub-Level").transform;
                 Undo.RegisterCreatedObjectUndo(_root.gameObject, "Build Overgrown Sub-Level");
+                _allMonsters.Clear();
 
-                Progress("Research Base", 0.1f);
-                BuildBase();
-                Progress("Flooded Abyss", 0.35f);
-                BuildAbyss();
-                Progress("Deep Mines", 0.5f);
-                BuildMines();
-                Progress("Canopy Sanctuary", 0.75f);
-                BuildHub();
-                Progress("Player and systems", 0.92f);
+                Progress("Zone 2: Central Atrium", 0.08f);
+                BuildAtrium();
+                Progress("Zone 3: Containment Labs and vents", 0.25f);
+                BuildLabs();
+                Progress("Zone 4: Flooded Cooling Chamber", 0.5f);
+                BuildCooling();
+                Progress("Zone 5: Deep Excavation Shafts", 0.62f);
+                BuildExcavation();
+                Progress("Zone 1: Outpost Zero", 0.8f);
+                BuildOutpost();
+                Progress("Player and systems", 0.93f);
                 BuildPlayerAndSystems();
 
                 Selection.activeGameObject = _root.gameObject;
@@ -80,7 +87,7 @@ namespace Monk.EditorTools
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.transform.position = center;
-            go.AddComponent<MeshFilter>().sharedMesh = MeshKit.Box(center, size, tile);
+            go.AddComponent<MeshFilter>().sharedMesh = MeshKit.Box(Vector3.zero, size, tile);
             var r = go.AddComponent<MeshRenderer>();
             r.sharedMaterial = mat;
             r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -89,11 +96,19 @@ namespace Monk.EditorTools
             return go;
         }
 
-        /// <summary>A mesh-shaped part (cylinder, cone, sphere...) with an optional collider matching the shape.</summary>
+        /// <summary>A box rotated about an axis (slanted pillars, ramps, leaning walls). Rotation is applied to the object.</summary>
+        private static GameObject RBox(Transform parent, string name, Vector3 center, Vector3 size, Quaternion rot, Material mat, float tile = 2f, bool collider = true,
+            SurfaceKind kind = SurfaceKind.Concrete, float slip = 0.04f)
+        {
+            var go = Box(parent, name, center, size, mat, tile, collider, kind, slip);
+            go.transform.rotation = rot;
+            return go;
+        }
+
         private static GameObject Shape(Transform parent, string name, Mesh mesh, Material mat, Vector3 pos, Vector3 scale, Vector3? euler = null, bool collider = false,
             SurfaceKind kind = SurfaceKind.Wood, float slip = 0.03f)
         {
-            var go = Monk.Core.Shapes.Part(parent, mesh, mat, pos, scale, euler, 0, name);
+            var go = Shapes.Part(parent, mesh, mat, pos, scale, euler, 0, name);
             go.transform.position = pos;
             if (collider) { go.AddComponent<MeshCollider>().sharedMesh = mesh; Surface(go, kind, slip); }
             return go;
@@ -115,35 +130,100 @@ namespace Monk.EditorTools
             return go;
         }
 
-        private static TextMesh Text(Transform parent, string s, Vector3 pos, float size, Color color, Quaternion? rot = null, TextAnchor anchor = TextAnchor.MiddleCenter)
+        private static void MergeMeshes(Transform parent, string name, List<(Mesh mesh, Matrix4x4 m)> parts, Material mat)
         {
-            var go = new GameObject("Text");
+            if (parts.Count == 0) return;
+            var ci = new CombineInstance[parts.Count];
+            for (int i = 0; i < parts.Count; i++) { ci[i].mesh = parts[i].mesh; ci[i].transform = parts[i].m; }
+            var mesh = new Mesh { name = name, indexFormat = UnityEngine.Rendering.IndexFormat.UInt32 };
+            mesh.CombineMeshes(ci, true, true);
+            var go = new GameObject(name);
             go.transform.SetParent(parent, false);
-            go.transform.SetPositionAndRotation(pos, rot ?? Quaternion.identity);
-            var tm = go.AddComponent<TextMesh>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            tm.font = font;
-            go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-            tm.text = s; tm.fontSize = 64; tm.characterSize = size; tm.anchor = anchor;
-            tm.alignment = anchor == TextAnchor.MiddleLeft ? TextAlignment.Left : TextAlignment.Center;
-            tm.color = color;
-            return tm;
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var r = go.AddComponent<MeshRenderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
         }
 
-        /// <summary>A touch pad. Faces along 'facing' (the way the pad's label reads: its back is -facing).</summary>
-        private static Pad MakePad(Transform parent, string label, Vector3 pos, Quaternion facing, Vector2 size, Color? colour = null)
+        /// <summary>Text made of geometry (a dot-matrix font): hidden by walls. 'rot' faces like a text mesh (read from -Z).</summary>
+        private static ShapeText Text(Transform parent, string s, Vector3 pos, float size, Color color, Quaternion? rot = null, ShapeText.Anchor anchor = ShapeText.Anchor.Center) =>
+            ShapeText.Create(parent, s, pos, size, color, rot, anchor);
+
+        /// <summary>A painted or glowing wall sign: a backing plate with shape text. 'facing' is the direction the wall faces into the room (-Z of the text).</summary>
+        private static void Sign(Transform parent, string text, Vector3 pos, Vector3 facing, float size = 0.25f, bool glow = true, Color? colour = null)
         {
+            Quaternion rot = Quaternion.LookRotation(-facing);
+            int lines = text.Split('\n').Length, longest = 0;
+            foreach (var l in text.Split('\n')) longest = Mathf.Max(longest, l.Length);
+            float w = longest * size / 7f * 6f + size * 0.6f, h = lines * size / 7f * 10f + size * 0.2f;
+            var plate = Box(parent, "Sign", pos, new Vector3(w, h, 0.04f), glow ? A.ExitGreen : A.PaintWhite, 1f, false);
+            plate.GetComponent<MeshFilter>().sharedMesh = MeshKit.Box(Vector3.zero, new Vector3(w, h, 0.04f), 1f);
+            plate.transform.rotation = rot;
+            var dark = Box(parent, "Sign Face", pos + facing * 0.021f, new Vector3(w - 0.06f, h - 0.06f, 0.01f), A.Screen, 1f, false);
+            dark.GetComponent<MeshFilter>().sharedMesh = MeshKit.Box(Vector3.zero, new Vector3(w - 0.06f, h - 0.06f, 0.01f), 1f);
+            dark.transform.rotation = rot;
+            Text(parent, text, pos + facing * 0.03f, size, colour ?? new Color(0.35f, 1f, 0.55f), rot);
+        }
+
+        /// <summary>A touch pad. 'facing' is the direction the pad's label looks toward (toward the player).</summary>
+        private static Pad MakePad(Transform parent, string label, Vector3 pos, Vector3 facing, Vector2 size, Color? colour = null)
+        {
+            Quaternion rot = Quaternion.LookRotation(-facing);
             var body = Box(parent, "Pad", pos, new Vector3(size.x, size.y, 0.08f), Tint(A.Plastic, colour ?? new Color(0.85f, 0.8f, 0.45f)), 1f);
-            body.transform.rotation = facing;
-            // box mesh was baked axis-aligned: rebuild it in local space for rotated pads
-            body.GetComponent<MeshFilter>().sharedMesh = MeshKit.Box(Vector3.zero, new Vector3(size.x, size.y, 0.08f), 1f);
-            body.GetComponent<BoxCollider>().size = new Vector3(size.x, size.y, 0.08f);
+            body.transform.rotation = rot;
             var pad = body.AddComponent<Pad>();
-            Text(body.transform, label, pos + facing * new Vector3(0f, 0f, -0.05f), 0.02f, new Color(0.12f, 0.1f, 0.04f), facing);
+            Text(body.transform, label, pos + facing * 0.045f, 0.02f, new Color(0.1f, 0.08f, 0.03f), rot);
             return pad;
         }
 
         private static Material Tint(Material m, Color c) => new Material(m) { color = c };
+
+        private static ActionButton MakeButton(Transform parent, string name, Vector3 pos, Vector3 size, Material mat) =>
+            Box(parent, name, pos, size, mat, 1f).AddComponent<ActionButton>();
+
+        private static LootNode Node(Transform parent, Vector3 pos, LootTier tier, int keyColor = 0, int group = 0)
+        {
+            var go = new GameObject("Loot Node " + tier);
+            go.transform.SetParent(parent, false);
+            go.transform.position = pos;
+            var n = go.AddComponent<LootNode>();
+            n.tier = tier; n.keyColor = keyColor; n.group = group;
+            return n;
+        }
+
+        private static void AddZone(Transform parent, string name, Zone zone, Bounds b, Color fog, float density, Color ambient, float sun, bool sky, AudioClip loop, float vol)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var z = go.AddComponent<ZoneAtmosphere>();
+            z.zone = zone; z.bounds = b; z.fog = fog; z.fogDensity = density; z.ambient = ambient; z.sun = sun; z.sky = sky; z.loop = loop; z.loopVolume = vol;
+        }
+
+        /// <summary>A wall along an axis with rectangular holes in it (doorways, windows, openings), as boxes.</summary>
+        private static void WallWithHoles(List<(Vector3, Vector3, Quaternion)> list, bool alongX, float fixedC, float from, float to, float y0, float y1, float thick,
+            List<(float a, float b, float h0, float h1)> holes)
+        {
+            var cuts = new SortedSet<float> { from, to };
+            foreach (var h in holes) { cuts.Add(Mathf.Clamp(h.a, from, to)); cuts.Add(Mathf.Clamp(h.b, from, to)); }
+            var pts = new List<float>(cuts);
+            for (int i = 0; i + 1 < pts.Count; i++)
+            {
+                float a = pts[i], b = pts[i + 1], mid = (a + b) * 0.5f, len = b - a;
+                if (len < 0.01f) continue;
+                (float a, float b, float h0, float h1)? hole = null;
+                foreach (var h in holes) if (mid > h.a && mid < h.b) hole = h;
+                void Add(float ya, float yb)
+                {
+                    if (yb - ya < 0.01f) return;
+                    Vector3 c = alongX ? new Vector3(mid, (ya + yb) * 0.5f, fixedC) : new Vector3(fixedC, (ya + yb) * 0.5f, mid);
+                    Vector3 s = alongX ? new Vector3(len, yb - ya, thick) : new Vector3(thick, yb - ya, len);
+                    list.Add((c, s, Quaternion.identity));
+                }
+                if (hole == null) Add(y0, y1);
+                else { Add(y0, hole.Value.h0); Add(hole.Value.h1, y1); }
+            }
+        }
 
         private static Vector3 CellCentre(Vector3 origin, float cell, int x, int z, float y = 0f) => origin + new Vector3((x + 0.5f) * cell, y, (z + 0.5f) * cell);
     }

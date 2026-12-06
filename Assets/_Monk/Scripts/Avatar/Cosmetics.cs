@@ -174,17 +174,11 @@ namespace Monk.Avatar
     {
         public static void Attach(Transform host)
         {
-            var go = new GameObject("Wrist Text");
-            go.transform.SetParent(host, false);
-            go.transform.localPosition = new Vector3(0f, 0.058f, 0f);
-            go.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            var tm = go.AddComponent<TextMesh>();
-            var font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            tm.font = font;
-            go.GetComponent<MeshRenderer>().sharedMaterial = font.material;
-            tm.fontSize = 64; tm.characterSize = 0.0028f; tm.anchor = TextAnchor.MiddleCenter; tm.alignment = TextAlignment.Center;
-            tm.color = new Color(0.5f, 1f, 0.6f);
-            go.AddComponent<Monk.Game.WristMonitor>().text = tm;
+            var t = ShapeText.Create(host, "", host.position, 0.026f, new Color(0.5f, 1f, 0.6f), null, ShapeText.Anchor.Center);
+            t.transform.SetParent(host, false);
+            t.transform.localPosition = new Vector3(0f, 0.058f, 0f);
+            t.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            t.gameObject.AddComponent<Monk.Game.WristMonitor>().text = t;
         }
     }
 

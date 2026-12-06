@@ -43,6 +43,13 @@ namespace Monk.Core
         public static AudioClip Splash() { var r = Rng(8); float lp = 0f; return Make("splash", 0.6f, (i, t) => { float n = Nz(r); float hp = n - lp; lp += (n - lp) * 0.2f; return hp * Mathf.Exp(-t * 7f); }); }
         public static AudioClip Thud() { var r = Rng(9); float lp = 0f; return Make("thud", 0.3f, (i, t) => { lp += (Nz(r) - lp) * 0.05f; return (S(55, t) + lp * 2f) * Mathf.Exp(-t * 14f); }); }
         public static AudioClip Slam() { var r = Rng(10); float lp = 0f; return Make("slam", 1.2f, (i, t) => { lp += (Nz(r) - lp) * 0.04f; return (S(42, t) * 1.2f + lp * 3f) * Mathf.Exp(-t * 4f); }); }
+        public static AudioClip SlapConcrete() { var r = Rng(21); float lp = 0f; return Make("slap_conc", 0.16f, (i, t) => { lp += (Nz(r) - lp) * 0.2f; return (lp + S(110, t)) * Mathf.Exp(-t * 28f); }); }
+        public static AudioClip SlapMetal() { var r = Rng(22); return Make("slap_metal", 0.4f, (i, t) => (S(520, t) + 0.6f * S(790, t) + 0.3f * S(1330, t) + 0.2f * Nz(r)) * Mathf.Exp(-t * 14f)); }
+        public static AudioClip SlapGrate() { var r = Rng(23); return Make("slap_grate", 0.3f, (i, t) => (S(240, t) * 0.6f + Nz(r) * Mathf.Sin(t * 120f)) * Mathf.Exp(-t * 18f)); }
+        public static AudioClip SlapWood() { var r = Rng(24); float lp = 0f; return Make("slap_wood", 0.2f, (i, t) => { lp += (Nz(r) - lp) * 0.12f; return (lp * 2f + S(180, t)) * Mathf.Exp(-t * 22f); }); }
+        public static AudioClip SlapGlass() { var r = Rng(25); return Make("slap_glass", 0.3f, (i, t) => (S(2400, t) + 0.5f * S(3100, t) + 0.1f * Nz(r)) * Mathf.Exp(-t * 26f)); }
+        public static AudioClip SlapSlime() { var r = Rng(26); float lp = 0f; return Make("slap_slime", 0.3f, (i, t) => { lp += (Nz(r) - lp) * 0.07f; return (lp * 3f + S(90 + 60 * Mathf.Sin(t * 30f), t) * 0.7f) * Mathf.Exp(-t * 11f); }); }
+        public static AudioClip Spark() { var r = Rng(27); return Make("spark", 0.25f, (i, t) => Nz(r) * (Mathf.Sin(t * 400f) > 0 ? 1f : 0.2f) * Mathf.Exp(-t * 14f)); }
         public static AudioClip Beep() => Make("beep", 0.12f, (i, t) => S(880, t) * Mathf.Exp(-t * 20f));
         public static AudioClip Whoosh() { var r = Rng(11); float lp = 0f; return Make("whoosh", 0.5f, (i, t) => { lp += (Nz(r) - lp) * 0.1f; return lp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)); }); }
 

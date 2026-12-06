@@ -10,7 +10,7 @@ namespace Monk.World
     /// </summary>
     public class ZoneAtmosphere : MonoBehaviour
     {
-        public static Zone Current { get; private set; } = Zone.Hub;
+        public static Zone Current { get; private set; } = Zone.Outpost;
 
         public Zone zone;
         public Bounds bounds;

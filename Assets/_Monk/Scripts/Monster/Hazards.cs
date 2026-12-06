@@ -19,15 +19,34 @@ namespace Monk.Monsters
         public float SplashTime { get; private set; } = -99f;
 
         private float _thrash;
+        private LocomotionProfile _saved, _waterProfile;
+
+        private void SetSlow(bool slow)
+        {
+            var loco = GameManager.Instance.Locomotion;
+            if (slow && _saved == null)
+            {
+                _saved = loco.profile;
+                _waterProfile = Instantiate(_saved);
+                _waterProfile.jumpMultiplier *= 0.35f; _waterProfile.maxJumpSpeed *= 0.4f; _waterProfile.gravity = 3f; _waterProfile.drag = 1.6f; _waterProfile.maxPushSpeed *= 0.6f;
+                loco.profile = _waterProfile;
+            }
+            else if (!slow && _saved != null)
+            {
+                if (loco.profile == _waterProfile) loco.profile = _saved;
+                _saved = null;
+            }
+        }
 
         private void Update()
         {
             var gm = GameManager.Instance;
-            if (gm == null || !gm.InGame) { PlayerInWater = false; return; }
+            if (gm == null || !gm.InGame) { if (PlayerInWater && gm != null) SetSlow(false); PlayerInWater = false; return; }
             Vector3 p = gm.Locomotion.BodyPosition;
             bool inside = area.Contains(new Vector3(p.x, area.center.y, p.z)) && p.y < area.max.y;
             if (inside && !PlayerInWater) Splash(p, 1f);
             if (inside && Time.time > _thrash && gm.Locomotion.Velocity.magnitude > 1.5f) { _thrash = Time.time + 1.2f; Splash(p, 0.7f); }
+            if (inside != PlayerInWater) SetSlow(inside);
             PlayerInWater = inside;
         }
 
@@ -120,7 +139,7 @@ namespace Monk.Monsters
     /// </summary>
     public class SinkingPlatform : MonoBehaviour, IHandPressable
     {
-        public float delay = 2f, sinkDepth = 4f, tiltDegrees = 16f, recoverAfter = 12f;
+        public float delay = 1.5f, sinkDepth = 4f, tiltDegrees = 16f, recoverAfter = 12f;
 
         private Vector3 _home;
         private Quaternion _homeRot;

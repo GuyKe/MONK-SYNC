@@ -7,11 +7,13 @@ using UnityEngine;
 
 namespace Monk.World
 {
-    /// <summary>A button you touch with a hand.</summary>
+    /// <summary>A physical push-button you touch with a hand.</summary>
     public class Pad : MonoBehaviour, IHandPressable
     {
         public Action onPress;
         private float _next;
+        private Vector3 _home;
+        private void Awake() => _home = transform.position;
         public void Press(HandContactEvent e)
         {
             if (Time.time < _next) return;
@@ -22,11 +24,11 @@ namespace Monk.World
         }
     }
 
-    /// <summary>The wardrobe screen: step through cosmetics (they appear on you and in the mirror), buy or equip them.</summary>
+    /// <summary>The locker and mirror wall: step through cosmetics (they appear on you and in the mirror), buy or equip them.</summary>
     public class WardrobeStation : MonoBehaviour
     {
         public CosmeticLoadout loadout;
-        public TextMesh screen;
+        public ShapeText screen;
         public Pad padCategory, padPrev, padNext, padBuy;
 
         private int _cat, _idx;
@@ -46,14 +48,7 @@ namespace Monk.World
 
         private void OnDestroy() => Profile.Changed -= Redraw;
         private CosDef Current { get { var l = Cosmetics.OfSlot(Slots[_cat]); return l[Mathf.Clamp(_idx, 0, l.Count - 1)]; } }
-
-        private void Step(int d)
-        {
-            int n = Cosmetics.OfSlot(Slots[_cat]).Count;
-            _idx = ((_idx + d) % n + n) % n;
-            Show();
-        }
-
+        private void Step(int d) { int n = Cosmetics.OfSlot(Slots[_cat]).Count; _idx = ((_idx + d) % n + n) % n; Show(); }
         private void Show() { loadout.Preview(Current); Redraw(); }
 
         private void Buy()
@@ -74,134 +69,80 @@ namespace Monk.World
             if (screen == null) return;
             var d = Current;
             string status = Cosmetics.Owned(d) ? (Profile.Equipped(d.slot.ToString()) == d.id ? "EQUIPPED" : "OWNED") : d.price + " COINS";
-            screen.text = "COSMETICS WARDROBE\nCOINS " + Profile.Coins + "   LEVEL " + Profile.Level + "\n\n" + d.slot.ToString().ToUpperInvariant() + "\n" + d.name + "\n" + status +
+            screen.Text = "LOCKER\nCOINS " + Profile.Coins + "  LV " + Profile.Level + "\n\n" + d.slot.ToString().ToUpperInvariant() + "\n" + d.name + "\n" + status +
                           (d.level > 1 ? "  (LV " + d.level + ")" : "") + (_note.Length > 0 ? "\n\n" + _note : "");
         }
     }
 
-    /// <summary>The fur colour selector terminal.</summary>
+    /// <summary>The fur colour selector, on the locker wall.</summary>
     public class FurTerminal : MonoBehaviour
     {
-        public TextMesh screen;
+        public ShapeText screen;
         public Pad padPrev, padNext;
         private void Start()
         {
-            padPrev.onPress = () => { Profile.SetFur((Profile.FurIndex + Profile.FurColours.Length - 1) % Profile.FurColours.Length); };
-            padNext.onPress = () => { Profile.SetFur((Profile.FurIndex + 1) % Profile.FurColours.Length); };
+            padPrev.onPress = () => Profile.SetFur((Profile.FurIndex + Profile.FurColours.Length - 1) % Profile.FurColours.Length);
+            padNext.onPress = () => Profile.SetFur((Profile.FurIndex + 1) % Profile.FurColours.Length);
             Profile.Changed += Redraw;
             Redraw();
         }
         private void OnDestroy() => Profile.Changed -= Redraw;
-        private void Redraw() { if (screen != null) screen.text = "FUR COLOUR\n\n" + Profile.FurNames[Profile.FurIndex] + "\n\n< >  to change"; }
+        private void Redraw() { if (screen != null) screen.Text = "FUR COLOUR\n\n" + Profile.FurNames[Profile.FurIndex]; }
     }
 
-    /// <summary>The daily quest board.</summary>
-    public class QuestBoard : MonoBehaviour
+    /// <summary>The lobby terminal: physical push-buttons to pick a game mode and a zone, see who is here, set the room's privacy and start.</summary>
+    public class LobbyTerminal : MonoBehaviour
     {
-        public TextMesh screen;
-        public Pad[] claim = new Pad[4];
-
-        public static readonly string[] Names = { "RECYCLE 3 LOOT", "SMASH 2 WINDOWS", "CROSS THE ABYSS", "FINISH THE COURSE" };
-        public static readonly int[] Targets = { 3, 2, 1, 1 };
-        public static readonly int[] Rewards = { 80, 60, 120, 40 };
-
-        private void Start()
-        {
-            for (int i = 0; i < 4; i++)
-            {
-                int q = i;
-                claim[i].onPress = () =>
-                {
-                    if (Profile.QuestProgress(q) >= Targets[q] && !Profile.QuestClaimed(q)) { Profile.QuestClaim(q); Profile.AddCoins(Rewards[q]); Profile.AddXp(Rewards[q] / 2); GameManager.Instance?.Notify("QUEST  +" + Rewards[q]); }
-                };
-            }
-            Profile.Changed += Redraw;
-            Redraw();
-        }
-        private void OnDestroy() => Profile.Changed -= Redraw;
-        private void Redraw()
-        {
-            if (screen == null) return;
-            string s = "DAILY QUESTS\n";
-            for (int i = 0; i < 4; i++)
-            {
-                int p = Mathf.Min(Profile.QuestProgress(i), Targets[i]);
-                s += "\n" + (i + 1) + ". " + Names[i] + "  " + p + "/" + Targets[i] + (Profile.QuestClaimed(i) ? "  DONE" : p >= Targets[i] ? "  CLAIM +" + Rewards[i] : "  +" + Rewards[i]);
-            }
-            screen.text = s;
-        }
-    }
-
-    /// <summary>The lobby computer: pick a mode and a zone, start, and change comfort settings. Online rooms come later.</summary>
-    public class LobbyComputer : MonoBehaviour
-    {
-        public TextMesh screen;
-        public Pad padMode, padZone, padStart, padTurn, padBoundary, padMic, padLoot;
+        public ShapeText screen;
+        public Pad padMode, padZone, padPrivacy, padStart;
 
         private int _mode, _zone;
-        private static readonly string[] ModeNames = { "ROAM & LOOT", "BE THE MONSTER", "INFECTION" };
-        private static readonly Zone[] Zones = { Zone.Base, Zone.Mines };
-        private static readonly string[] ZoneNames = { "RESEARCH BASE", "DEEP MINES" };
-        private static readonly float[] MicLevels = { 0.5f, 1f, 1.6f };
+        private bool _private;
+        private static readonly string[] ModeNames = { "ROAM + LOOT", "BE THE MONSTER", "INFECTION" };
+        private static readonly Zone[] Zones = { Zone.Labs, Zone.Excavation };
+        private static readonly string[] ZoneNames = { "CONTAINMENT LABS", "DEEP SHAFTS" };
 
         private void Start()
         {
             padMode.onPress = () => { _mode = (_mode + 1) % 3; Redraw(); };
             padZone.onPress = () => { _zone = (_zone + 1) % Zones.Length; Redraw(); };
+            padPrivacy.onPress = () => { _private = !_private; Redraw(); };
             padStart.onPress = () => GameManager.Instance?.StartMode((Mode)_mode, Zones[_zone]);
-            padLoot.onPress = () => GameManager.Instance?.GoTo(Zone.Base);
-            padTurn.onPress = () => { ComfortSettings.Turn = (TurnMode)(((int)ComfortSettings.Turn + 1) % 4); Redraw(); };
-            padBoundary.onPress = () => { ComfortSettings.BoundaryWarning = !ComfortSettings.BoundaryWarning; Redraw(); };
-            padMic.onPress = () =>
-            {
-                int i = Array.FindIndex(MicLevels, v => Mathf.Approximately(v, ComfortSettings.MicSensitivity));
-                ComfortSettings.MicSensitivity = MicLevels[(i + 1) % MicLevels.Length];
-                var mic = FindFirstObjectByType<MicMonitor>();
-                if (mic != null) mic.sensitivity = ComfortSettings.MicSensitivity;
-                Redraw();
-            };
             Redraw();
         }
 
-        private void Update() { if (GameManager.Instance != null && GameManager.Instance.LastResult.Length > 0 && Time.frameCount % 30 == 0) Redraw(); }
+        private void Update() { if (GameManager.Instance != null && GameManager.Instance.LastResult.Length > 0 && Time.frameCount % 45 == 0) Redraw(); }
 
         private void Redraw()
         {
             if (screen == null) return;
             var gm = GameManager.Instance;
-            screen.text =
-                "LOBBY COMPUTER\n" +
-                "ROOM CODE  ----   (ONLINE LATER)\n\n" +
-                "MODE  " + ModeNames[_mode] + "\n" +
-                "ZONE  " + ZoneNames[_zone] + "\n\n" +
-                "TURNING  " + ComfortSettings.Turn + "    BOUNDARY  " + (ComfortSettings.BoundaryWarning ? "ON" : "OFF") + "    MIC  x" + ComfortSettings.MicSensitivity + "\n" +
-                "MUTE / REPORT  ONLINE LATER" +
-                (gm != null && gm.LastResult.Length > 0 ? "\n\nLAST  " + gm.LastResult : "");
+            screen.Text = "LOBBY TERMINAL\n" +
+                          "ROOM  " + (_private ? "PRIVATE" : "PUBLIC") + "  CODE ----\n" +
+                          "PLAYERS  1  (YOU)  ONLINE LATER\n\n" +
+                          "VOTE  " + ModeNames[_mode] + "\n" +
+                          "ZONE  " + ZoneNames[_zone] +
+                          (gm != null && gm.LastResult.Length > 0 ? "\n\nLAST  " + gm.LastResult : "");
         }
     }
-}
 
-namespace Monk.World
-{
-    /// <summary>The base's main exit: a button opens the heavy blast door; inside the lift, a button takes you up to the Canopy.</summary>
-    public class BaseExit : MonoBehaviour
+    /// <summary>The lift between the atrium and Outpost Zero: a button calls it, another inside takes you up.</summary>
+    public class LiftExit : MonoBehaviour
     {
         public SlidingDoor door;
         public ActionButton outside, inside;
         private void Start()
         {
             outside.onPress = () => door.Toggle();
-            inside.onPress = () => { door.Open(); GameManager.Instance?.GoTo(Zone.Hub); };
+            inside.onPress = () => { door.Open(); GameManager.Instance?.GoTo(Zone.Outpost); };
         }
     }
-}
 
-namespace Monk.World
-{
-    /// <summary>The finish pad of the warm-up parkour course.</summary>
-    public class CourseFinish : MonoBehaviour
+    /// <summary>The blast door at the top of the drop-slide: a button opens it.</summary>
+    public class BlastDoorControl : MonoBehaviour
     {
+        public SlidingDoor door;
         public ActionButton button;
-        private void Start() => button.onPress = () => { Profile.QuestAdd(3, 1); GameManager.Instance?.Notify("COURSE COMPLETE"); Profile.AddCoins(10); };
+        private void Start() => button.onPress = () => door.Toggle();
     }
 }

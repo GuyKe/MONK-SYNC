@@ -10,6 +10,7 @@ namespace Monk.World
     public class LootItem : MonoBehaviour, IHandPressable
     {
         public LootKind kind;
+        public int color;
         private bool _taken;
         private Vector3 _base;
 
@@ -25,11 +26,11 @@ namespace Monk.World
         {
             if (_taken || Inventory.Instance == null) return;
             _taken = true;
-            Inventory.Instance.Add(kind);
+            Inventory.Instance.Add(kind, color);
             AudioSource.PlayClipAtPoint(Sfx.Pickup(), transform.position, 0.8f);
             Noise.Emit(transform.position, 0.2f, NoiseKind.Loot);
             Haptics.Both(0.4f, 0.08f);
-            GameManager.Instance?.Notify(kind == LootKind.Keycard ? "KEYCARD" : "+" + Inventory.ValueOf(kind));
+            if (kind != LootKind.Keycard) GameManager.Instance?.Notify("+" + Inventory.ValueOf(kind));
             Destroy(gameObject);
         }
     }
@@ -75,19 +76,20 @@ namespace Monk.World
     {
         public SlidingDoor door;
         public Renderer lamp;
+        public int color;
         private float _next;
         public void Press(HandContactEvent e)
         {
             if (Time.time < _next || door == null || door.IsOpen) return;
             _next = Time.time + 1f;
-            if (Inventory.Instance != null && Inventory.Instance.UseKeycard())
+            if (Inventory.Instance != null && Inventory.Instance.UseKeycard(color))
             {
                 door.Open();
                 AudioSource.PlayClipAtPoint(Sfx.Beep(), transform.position, 1f);
                 GameManager.Instance?.Notify("DOOR UNLOCKED");
                 if (lamp != null) lamp.sharedMaterial = Mats.Emissive(new Color(0.2f, 1f, 0.3f), 3f);
             }
-            else { AudioSource.PlayClipAtPoint(Sfx.Deny(), transform.position, 0.8f); GameManager.Instance?.Notify("KEYCARD NEEDED"); }
+            else { AudioSource.PlayClipAtPoint(Sfx.Deny(), transform.position, 0.8f); GameManager.Instance?.Notify(Inventory.CardNames[color] + " KEYCARD NEEDED"); }
         }
     }
 

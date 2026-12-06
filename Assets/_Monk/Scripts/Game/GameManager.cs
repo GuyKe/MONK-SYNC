@@ -10,7 +10,7 @@ using UnityEngine;
 
 namespace Monk.Game
 {
-    public enum Zone { Hub, Base, Abyss, Mines }
+    public enum Zone { Outpost, Atrium, Labs, Cooling, Excavation }
     public enum Mode { RoamLoot, BeTheMonster, Infection }
 
     /// <summary>
@@ -25,10 +25,10 @@ namespace Monk.Game
         public ArmLocomotion locomotion;
         public ApeAvatar avatar;
         public ScreenFade fade;
-        public Transform hubSpawn, baseSpawn, abyssSpawn, minesSpawn;
-        public NavGrid baseNav, minesNav;
+        public Transform outpostSpawn, atriumSpawn, labsSpawn, coolingSpawn, excavationSpawn;
+        public NavGrid labsNav, excavationNav;
         public Material sonarMaterial;
-        public float hubKillY = 10f;
+        public float outpostKillY = 10f;
 
         public Transform Head => locomotion.head;
         public ArmLocomotion Locomotion => locomotion;
@@ -40,11 +40,12 @@ namespace Monk.Game
         public string LastNotice { get; private set; } = "";
         public float NoticeUntil { get; private set; }
         public string LastResult { get; private set; } = "";
-        public bool PlayerProtected => !InGame || CurrentZone == Zone.Hub || _grace > 0f || (ModeActive && CurrentMode == Mode.BeTheMonster);
+        public bool PlayerProtected => !InGame || CurrentZone == Zone.Outpost || _grace > 0f || (ModeActive && CurrentMode == Mode.BeTheMonster);
 
         public event Action<string> Notified;
 
         private float _grace;
+        private Zone _lastZone = Zone.Outpost;
         private Vector3 _prevVel;
         private readonly List<SurvivorBot> _bots = new List<SurvivorBot>();
         private PlayerMonster _monster;
@@ -52,7 +53,7 @@ namespace Monk.Game
 
         private void Awake() => Instance = this;
         private void OnDestroy() { if (Instance == this) Instance = null; }
-        private void Start() { _monster = GetComponent<PlayerMonster>(); locomotion.Teleport(hubSpawn.position + Vector3.up * 1.3f); Notify("WELCOME TO THE CANOPY"); }
+        private void Start() { _monster = GetComponent<PlayerMonster>(); locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f); Notify("OUTPOST ZERO"); }
 
         public void Notify(string msg)
         {
@@ -63,17 +64,25 @@ namespace Monk.Game
 
         public Transform SpawnFor(Zone z)
         {
-            switch (z) { case Zone.Base: return baseSpawn; case Zone.Abyss: return abyssSpawn; case Zone.Mines: return minesSpawn; default: return hubSpawn; }
+            switch (z) { case Zone.Atrium: return atriumSpawn; case Zone.Labs: return labsSpawn; case Zone.Cooling: return coolingSpawn; case Zone.Excavation: return excavationSpawn; default: return outpostSpawn; }
         }
 
-        public NavGrid NavFor(Zone z) => z == Zone.Mines ? minesNav : baseNav;
+        public NavGrid NavFor(Zone z) => z == Zone.Excavation ? excavationNav : labsNav;
 
         private void Update()
         {
             if (_grace > 0f) _grace -= Time.deltaTime;
 
+            var zNow = CurrentZone;
+            if (zNow != _lastZone)
+            {
+                if (_lastZone == Zone.Outpost && zNow == Zone.Atrium) Profile.QuestAdd(3, 1);         // took the drop-slide
+                if (zNow == Zone.Excavation) Profile.QuestAdd(2, 1);                                    // made it to the deep shafts
+                _lastZone = zNow;
+            }
+
             // Falling off the canopy puts you back at the hub.
-            if (InGame && CurrentZone == Zone.Hub && Head.position.y < hubKillY) { locomotion.Teleport(hubSpawn.position + Vector3.up * 1.3f); Notify("BACK TO THE HUB"); }
+            if (InGame && CurrentZone == Zone.Outpost && Head.position.y < outpostKillY) { locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f); Notify("BACK TO OUTPOST ZERO"); }
 
             // A hard landing is loud.
             Vector3 v = locomotion.Velocity;
@@ -118,7 +127,7 @@ namespace Monk.Game
             Haptics.Both(1f, 0.4f);
             if (fade != null) yield return fade.To(1f, 0.4f);
             Inventory.Instance?.Drop();
-            locomotion.Teleport(hubSpawn.position + Vector3.up * 1.3f);
+            locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f);
             _grace = 3f;
             yield return new WaitForSeconds(0.6f);
             Notify(cause.ToUpperInvariant() + "  -  LOOT LOST");
@@ -131,7 +140,7 @@ namespace Monk.Game
         public void StartMode(Mode mode, Zone zone)
         {
             if (!InGame || ModeActive) return;
-            if (zone != Zone.Mines) zone = Zone.Base;      // the bots live on the ground floors
+            if (zone != Zone.Excavation) zone = Zone.Labs;      // the bots live on the grid floors
             StartCoroutine(StartModeRoutine(mode, zone));
         }
 
@@ -198,7 +207,7 @@ namespace Monk.Game
             foreach (var b in _bots) if (b != null) Destroy(b.gameObject);
             _bots.Clear();
             if (_monster != null && _monster.Active) _monster.Unbecome();
-            StartCoroutine(GoToRoutine(Zone.Hub, LastResult));
+            StartCoroutine(GoToRoutine(Zone.Outpost, LastResult));
         }
 
         public IReadOnlyList<SurvivorBot> Bots => _bots;

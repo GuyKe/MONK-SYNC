@@ -132,6 +132,15 @@ namespace Monk.World
             return best;
         }
 
+        /// <summary>Opens a two-wide corridor from the nearest room to the west edge of the grid at the given row (so the grid can join an outside space).</summary>
+        public void ConnectWestEdge(int row, Random rng)
+        {
+            var near = Nearest(this, 3, row);
+            Corridor(this, near, (1, row), rng);
+            for (int x = 0; x <= 2; x++) { Cells[row * W + x] = Cell.Open; Cells[(row + 1) * W + x] = Cell.Open; }
+            ComputeReach(near.Item1, near.Item2);
+        }
+
         // ---------------------------------------------------------------- deep mines
 
         public static GridMap Caves(int seed, int w, int h, int entryX, int entryZ)

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Monk.Game
 {
-    public enum LootKind { Scrap, Gold, Relic, Diamond, Keycard }
+    public enum LootKind { Scrap, Gold, Relic, Diamond, Keycard, DataDrive, Canister }
 
     /// <summary>What you are carrying out of the facility. Lose it if you are caught; cash it in at the Recycler to keep it.</summary>
     public class Inventory : MonoBehaviour
@@ -15,7 +15,9 @@ namespace Monk.Game
         public ApeAvatar avatar;
         public int Value { get; private set; }
         public int Count { get; private set; }
-        public int Keycards { get; private set; }
+        public readonly int[] Cards = new int[3];      // yellow, blue, red
+        public int Keycards => Cards[0] + Cards[1] + Cards[2];
+        public static readonly string[] CardNames = { "YELLOW", "BLUE", "RED" };
 
         private Transform _bag;
         private readonly List<LootKind> _items = new List<LootKind>();
@@ -31,24 +33,26 @@ namespace Monk.Game
                 case LootKind.Gold: return 60;
                 case LootKind.Relic: return 120;
                 case LootKind.Diamond: return 200;
+                case LootKind.DataDrive: return 90;
+                case LootKind.Canister: return 110;
                 default: return 0;
             }
         }
 
-        public void Add(LootKind kind)
+        public void Add(LootKind kind, int color = 0)
         {
-            if (kind == LootKind.Keycard) { Keycards++; GameManager.Instance?.Notify("KEYCARD"); return; }
+            if (kind == LootKind.Keycard) { Cards[Mathf.Clamp(color, 0, 2)]++; GameManager.Instance?.Notify(CardNames[Mathf.Clamp(color, 0, 2)] + " KEYCARD"); return; }
             _items.Add(kind);
             Value += ValueOf(kind);
             Count++;
             UpdateBag();
         }
 
-        public bool UseKeycard() { if (Keycards <= 0) return false; Keycards--; return true; }
+        public bool UseKeycard(int color) { if (Cards[color] <= 0) return false; Cards[color]--; return true; }
 
         public void Drop()
         {
-            _items.Clear(); Value = 0; Count = 0; Keycards = 0;
+            _items.Clear(); Value = 0; Count = 0; Cards[0] = Cards[1] = Cards[2] = 0;
             UpdateBag();
         }
 

@@ -15,20 +15,20 @@ Budgets: ape under 8,000 triangles, monster under 15,000 (tests enforce them), n
 ## Code map (`Assets/_Monk/Scripts`)
 | Folder | What |
 |---|---|
-| `Locomotion` | Arm locomotion, surface properties, arm-span calibration, pose drivers. The only thing kept from the old game. |
-| `Core` | `Shapes` (low-poly meshes), `Mats`, `Sfx` (synth audio), `Noise` (what monsters hear), `MicMonitor`, `Profile` (saved progress), hand interaction. |
-| `Avatar` | `ApeModel`/`ApeAvatar` (body, IK arms, sockets), `Cosmetics` and the loadout. |
-| `Monster` | `MonsterModel`, `MonsterAI` (patrol/investigate/chase), `NavGrid`, water predator, sinking platforms. |
-| `World` | Grid layouts, loot, doors, glass, ziplines, hub stations, zone atmosphere, chunk culling. |
+| `Locomotion` | Arm locomotion, surface properties (Concrete, Metal, MetalGrate, SlipperySlime, Wood, Glass...), arm-span calibration. |
+| `Core` | `Shapes` (low-poly meshes), `ShapeText` (geometry text), `Mats`, `Sfx` (synth audio), `Noise`, `MicMonitor`, `Profile`, hand interaction. |
+| `Avatar` | `ApeModel`/`ApeAvatar`, `Cosmetics` and the loadout. |
+| `Monster` | `MonsterModel`, `MonsterAI` (patrol waypoints, investigate, chase, vent claws), `NavGrid`, water predator, sinking platforms. |
+| `World` | `GridMap` layouts, loot nodes and spawner, doors, glass, ziplines, stations, `RetroComputer` (MONK.MAC), vents, zone atmosphere, chunk culling. |
 | `Game` | `GameManager` (zones, respawn, modes), survivor bots, "Be the Monster", comfort settings, wrist monitor. |
-| `Editor` | `MapBuilder.*` (generates the scene), `ArtKit` (textures and materials), Quest build tools. |
+| `Editor` | `MapBuilder.*` (one file per zone), `ArtKit`, Quest build tools. |
 
 ## Milestones
 | # | Milestone | Status |
 |---|---|---|
 | M1 | Arm locomotion | done |
 | M2 | Ape avatar, cosmetics, wardrobe, mirror, fur colour | done |
-| M3 | Four-zone map, loot and recycler, doors, glass, ziplines, sinking platforms | done |
+| M3 | Five-zone facility, loot nodes, recycler, doors, glass, ziplines, sinking platforms, vents, MONK.MAC | done |
 | M4 | Stalker AI with microphone hearing, water predator | done |
 | M5 | Modes: Roam & Loot, Be the Monster, Infection (bots as stand-ins) | done (solo) |
 | M6 | Quest playtest, performance tuning, comfort polish | next |

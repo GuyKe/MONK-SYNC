@@ -13,7 +13,8 @@ namespace Monk.EditorTools
         public sealed class Set
         {
             public Material Bark, Planks, Leaves, Concrete, ConcreteDark, Rust, Metal, Rock, Beam, Glass, Water, PanelOn, PanelOff, Screen, Plastic, Hazard, Rope, Gold, Diamond, Relic,
-                CrystalCyan, CrystalMagenta, CrystalAmber, Keycard, Sign, Cloud, Mirror, Fabric, Sonar, Fade, Green;
+                CrystalCyan, CrystalMagenta, CrystalAmber, Keycard, Sign, Cloud, Mirror, Fabric, Sonar, Fade, Green,
+                Moss, Root, Slime, Grate, PaintWhite, PaintYellow, ExitGreen, ExitRed, Dust, LightBeam, Steel, Spark;
         }
 
         [MenuItem("Monk/Delete Generated Art")]
@@ -74,6 +75,21 @@ namespace Monk.EditorTools
             s.Gold = Mat("Gold", new Color(1f, 0.78f, 0.2f), null, 0.8f, 1f);
             s.Green = Mat("Green", new Color(0.1f, 0.5f, 0.2f), null, 0.3f);
 
+            var grateTex = Tex("Grate", 128, (u, v) => (((u * 8f) % 1f) < 0.22f || ((v * 8f) % 1f) < 0.22f) ? new Color(0.5f, 0.52f, 0.55f) : new Color(0.04f, 0.04f, 0.05f));
+            var slimeTex = Tex("Slime", 256, (u, v) => { float n = Fbm(u * 6f, v * 6f, 31); return new Color(0.1f + 0.15f * n, 0.3f + 0.3f * n, 0.12f + 0.1f * n); });
+            var rootTex = Tex("Root", 128, (u, v) => { float k = 0.4f + 0.4f * Fbm(u * 4f, v * 12f, 32); return new Color(0.28f * k + 0.1f, 0.2f * k + 0.06f, 0.12f * k + 0.04f); });
+            s.Grate = Mat("Grate", Color.white, grateTex, 0.3f, 0.6f);
+            s.Slime = Mat("Slime", Color.white, slimeTex, 0.9f);
+            s.Root = Mat("Root", Color.white, rootTex, 0.1f);
+            s.Steel = Mat("Steel", new Color(0.62f, 0.64f, 0.68f), null, 0.5f, 0.8f);
+            s.PaintWhite = Mat("PaintWhite", new Color(0.9f, 0.9f, 0.85f), null, 0.1f);
+            s.PaintYellow = Mat("PaintYellow", new Color(0.95f, 0.78f, 0.1f), null, 0.15f);
+            s.Moss = Emit("Moss", new Color(0.35f, 1f, 0.45f), 1.4f);
+            s.ExitGreen = Emit("ExitGreen", new Color(0.2f, 1f, 0.45f), 3f);
+            s.ExitRed = Emit("ExitRed", new Color(1f, 0.15f, 0.1f), 3f);
+            s.Spark = Emit("Spark", new Color(1f, 0.85f, 0.4f), 5f);
+            s.LightBeam = Mat("LightBeam", new Color(1f, 0.9f, 0.6f, 0.07f), null, 0f); Transparent(s.LightBeam);
+            s.Dust = Mat("Dust", new Color(1f, 0.95f, 0.8f, 0.5f), null, 0f); Transparent(s.Dust);
             s.Glass = Mat("Glass", new Color(0.7f, 0.9f, 0.95f, 0.18f), null, 0.95f); Transparent(s.Glass);
             s.Water = Mat("Water", new Color(0.04f, 0.1f, 0.1f, 0.78f), null, 0.9f); Transparent(s.Water);
             s.Cloud = Mat("Cloud", new Color(0.9f, 0.95f, 0.95f, 0.85f), null, 0f); Transparent(s.Cloud);

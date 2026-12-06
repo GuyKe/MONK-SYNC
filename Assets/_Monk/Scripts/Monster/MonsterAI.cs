@@ -1,4 +1,5 @@
 using Monk.Core;
+using Monk.World;
 using Monk.Game;
 using UnityEngine;
 
@@ -14,6 +15,9 @@ namespace Monk.Monsters
         public enum State { Patrol, Investigate, Chase, Search }
 
         public NavGrid nav;
+        [Tooltip("Patrol route (AI patrol waypoints). Empty = wander.")]
+        public Vector3[] waypoints;
+        private int _wp = -1;
         public float patrolSpeed = 1.6f, investigateSpeed = 3.4f, chaseSpeed = 8f;
         public float sightRange = 16f, catchRange = 1.5f;
         [Tooltip("When true the player is the monster and this AI is switched off.")]
@@ -120,13 +124,21 @@ namespace Monk.Monsters
                     break;
                 default:
                     speed = patrolSpeed;
-                    if (Flat(me, _goal) < 1.5f || _timer <= 0f) { nav.RandomFar(me, 25f, out _goal); _timer = 25f; }
+                    if (Flat(me, _goal) < 1.5f || _timer <= 0f)
+                    {
+                        if (waypoints != null && waypoints.Length > 0) { _wp = (_wp + 1 + Random.Range(0, 2)) % waypoints.Length; _goal = waypoints[_wp]; }
+                        else nav.RandomFar(me, 25f, out _goal);
+                        _timer = 30f;
+                    }
                     _timer -= dt;
                     target = _goal;
                     break;
             }
 
             if (speed > 0f) Move(target, speed, sees, dt);
+
+            // Claws reaching up through an open vent grate.
+            if (VentSystem.ClawReach(me, head.position) && !gm.PlayerProtected) { _voice.PlayOneShot(Sfx.Roar(), 1f); Current = State.Search; _timer = 5f; gm.PlayerDowned("Clawed through a vent"); }
 
             // Catch.
             if (Flat(me, head.position) < catchRange && Mathf.Abs(head.position.y - me.y - 1.2f) < 2.6f && !gm.PlayerProtected)

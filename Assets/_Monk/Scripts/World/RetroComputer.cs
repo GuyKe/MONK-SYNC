@@ -1,0 +1,338 @@
+using System;
+using System.Collections.Generic;
+using Monk.Core;
+using Monk.Game;
+using Monk.Locomotion;
+using UnityEngine;
+
+namespace Monk.World
+{
+    /// <summary>
+    /// MONK.MAC: a beige desktop computer on a desk. Press its power button and it boots ("MONK.MAC"), then shows a neutral
+    /// desktop. Slide the mouse with a hand to move the pointer, tap the mouse button to click. Apps: Settings, Your Server,
+    /// Quests, Modes and About. Everything on the screen is geometry (no text meshes), so it never shows through walls.
+    /// </summary>
+    public class RetroComputer : MonoBehaviour
+    {
+        public enum State { Off, Booting, Desktop }
+
+        public Transform screenRoot;          // origin = the middle of the screen; the screen faces -Z (the viewer is at -Z)
+        public Pad powerPad;
+        public MouseProp mouse;
+        public Renderer powerLed;
+        public float screenW = 0.44f, screenH = 0.33f;
+
+        public State Current { get; private set; } = State.Off;
+
+        private Transform _ui, _cursor;
+        private float _bootStart;
+        private readonly List<Hotspot> _spots = new List<Hotspot>();
+        private Hotspot _hover;
+        private string _page = "desktop";
+        private int _mode, _zone, _privacy;
+        private ShapeText _clock;
+        private ShapeText _bootProgress;
+        private Transform _bar;
+
+        private sealed class Hotspot { public Rect rect; public Action act; public Renderer body; public Color colour; public Color hot; }
+
+        private void Start()
+        {
+            _ui = new GameObject("MONK.MAC UI").transform;
+            _ui.SetParent(screenRoot, false);
+            powerPad.onPress = TogglePower;
+            if (mouse != null) { mouse.computer = this; }
+            Apply();
+        }
+
+        public void TogglePower()
+        {
+            if (Current == State.Off) { Current = State.Booting; _bootStart = Time.time; _page = "desktop"; AudioSource.PlayClipAtPoint(Sfx.Beep(), transform.position, 0.8f); }
+            else { Current = State.Off; AudioSource.PlayClipAtPoint(Sfx.Click(), transform.position, 0.8f); }
+            Apply();
+        }
+
+        // ---------------------------------------------------------------- drawing helpers
+
+        private void Clear()
+        {
+            foreach (Transform c in _ui) Destroy(c.gameObject);
+            _spots.Clear(); _hover = null; _cursor = null; _clock = null; _bar = null;
+        }
+
+        private Renderer Quad(float x, float y, float w, float h, Color c, float z = 0f)
+        {
+            var g = Shapes.Part(_ui, Shapes.Box(), Mats.Unlit(c), new Vector3(x, y, z), new Vector3(w, h, 0.0015f));
+            return g.GetComponent<Renderer>();
+        }
+
+        private ShapeText Label(string s, float x, float y, float size, Color c, ShapeText.Anchor a = ShapeText.Anchor.Center)
+        {
+            var t = ShapeText.Create(_ui, s, _ui.position, size, c, null, a);
+            t.transform.localPosition = new Vector3(x, y, -0.004f);
+            t.transform.localRotation = Quaternion.identity;
+            return t;
+        }
+
+        private void Button(float x, float y, float w, float h, string label, Action act, Color? col = null, float textSize = 0.017f)
+        {
+            Color c = col ?? new Color(0.82f, 0.84f, 0.84f);
+            var r = Quad(x, y, w, h, Color.black, -0.001f);
+            var body = Quad(x, y, w - 0.006f, h - 0.006f, c, -0.002f);
+            Label(label, x, y, textSize, new Color(0.08f, 0.08f, 0.1f));
+            _spots.Add(new Hotspot { rect = new Rect(x - w / 2, y - h / 2, w, h), act = act, body = body, colour = c, hot = Color.Lerp(c, new Color(0.55f, 0.75f, 1f), 0.6f) });
+        }
+
+        private void Apply()
+        {
+            Clear();
+            if (powerLed != null) powerLed.sharedMaterial = Current == State.Off ? Mats.Lit(new Color(0.15f, 0.05f, 0.05f), 0.3f, 0f, null, "led_off") : Mats.Emissive(new Color(0.3f, 1f, 0.4f), 3f);
+            if (Current == State.Off) { Quad(0f, 0f, screenW, screenH, new Color(0.02f, 0.025f, 0.025f)); return; }
+            if (Current == State.Booting) { BuildBoot(); return; }
+            BuildPage();
+        }
+
+        // ---------------------------------------------------------------- boot screen
+
+        private void BuildBoot()
+        {
+            Quad(0f, 0f, screenW, screenH, new Color(0.03f, 0.04f, 0.04f));
+            // a little smiling computer made of boxes
+            var white = new Color(0.9f, 0.92f, 0.9f);
+            Quad(0f, 0.07f, 0.07f, 0.075f, white);
+            Quad(0f, 0.075f, 0.058f, 0.05f, new Color(0.03f, 0.04f, 0.04f));
+            Quad(-0.012f, 0.082f, 0.007f, 0.012f, white); Quad(0.012f, 0.082f, 0.007f, 0.012f, white);
+            Quad(0f, 0.058f, 0.025f, 0.004f, white);
+            Label("MONK.MAC", 0f, -0.01f, 0.04f, white);
+            Label("MONK-SYNC SYSTEMS  REV 1.0", 0f, -0.055f, 0.01f, new Color(0.5f, 0.6f, 0.55f));
+            Quad(0f, -0.09f, 0.2f, 0.012f, new Color(0.18f, 0.2f, 0.2f));
+            _bar = Quad(-0.1f, -0.09f, 0.002f, 0.008f, white, -0.002f).transform;
+        }
+
+        // ---------------------------------------------------------------- desktop and apps
+
+        private void BuildPage()
+        {
+            Color desk = new Color(0.45f, 0.62f, 0.62f);
+            Quad(0f, 0f, screenW, screenH, desk);
+            // menu bar
+            Quad(0f, screenH / 2 - 0.012f, screenW, 0.024f, new Color(0.9f, 0.9f, 0.88f), -0.001f);
+            Label("MONK.MAC", -screenW / 2 + 0.012f, screenH / 2 - 0.012f, 0.011f, new Color(0.05f, 0.05f, 0.05f), ShapeText.Anchor.Left);
+            _clock = Label("", screenW / 2 - 0.012f - 0.04f, screenH / 2 - 0.012f, 0.011f, new Color(0.05f, 0.05f, 0.05f));
+
+            if (_page == "desktop") BuildDesktop();
+            else if (_page == "settings") BuildSettings();
+            else if (_page == "server") BuildServer();
+            else if (_page == "quests") BuildQuests();
+            else if (_page == "modes") BuildModes();
+            else BuildAbout();
+
+            // the pointer: a small white arrow with a dark edge
+            var c = new GameObject("Pointer").transform;
+            c.SetParent(_ui, false);
+            Shapes.Part(c, Shapes.Cone(3), Mats.Unlit(Color.black), new Vector3(0f, 0f, -0.0058f), new Vector3(0.017f, 0.024f, 0.001f));
+            Shapes.Part(c, Shapes.Cone(3), Mats.Unlit(Color.white), new Vector3(0f, 0f, -0.0068f), new Vector3(0.012f, 0.018f, 0.001f));
+            c.localRotation = Quaternion.Euler(0f, 0f, 18f);
+            _cursor = c;
+            UpdateCursor();
+        }
+
+        private void Icon(float x, float y, string label, string page, Color col)
+        {
+            // a folder-like icon: a tab and a body
+            Quad(x - 0.012f, y + 0.034f, 0.02f, 0.008f, col, -0.001f);
+            Quad(x, y + 0.02f, 0.06f, 0.04f, col, -0.001f);
+            Quad(x, y + 0.02f, 0.052f, 0.032f, Color.Lerp(col, Color.white, 0.35f), -0.002f);
+            Label(label, x, y - 0.015f, 0.0105f, Color.white);
+            var body = Quad(x, y + 0.01f, 0.09f, 0.075f, new Color(0, 0, 0, 0), 0.0005f);
+            body.enabled = false;
+            _spots.Add(new Hotspot { rect = new Rect(x - 0.045f, y - 0.025f, 0.09f, 0.075f), act = () => { _page = page; Apply(); }, body = null });
+        }
+
+        private void BuildDesktop()
+        {
+            Icon(-0.14f, 0.06f, "SETTINGS", "settings", new Color(0.85f, 0.7f, 0.25f));
+            Icon(-0.14f, -0.07f, "YOUR SERVER", "server", new Color(0.3f, 0.6f, 0.85f));
+            Icon(0f, 0.06f, "QUESTS", "quests", new Color(0.8f, 0.45f, 0.35f));
+            Icon(0f, -0.07f, "MODES", "modes", new Color(0.55f, 0.75f, 0.4f));
+            Icon(0.14f, 0.06f, "ABOUT", "about", new Color(0.7f, 0.7f, 0.75f));
+            Icon(0.14f, -0.07f, "SHUT DOWN", "off", new Color(0.6f, 0.3f, 0.3f));
+            // the last icon powers off instead of opening a page
+            _spots[_spots.Count - 1].act = TogglePower;
+        }
+
+        private void Window(string title)
+        {
+            Quad(0f, -0.006f, 0.4f, 0.27f, Color.black, -0.0005f);
+            Quad(0f, -0.006f, 0.394f, 0.264f, new Color(0.92f, 0.93f, 0.92f), -0.001f);
+            Quad(0f, 0.11f, 0.394f, 0.02f, new Color(0.25f, 0.32f, 0.38f), -0.002f);
+            Label(title, 0f, 0.11f, 0.012f, Color.white);
+            Button(0.17f, 0.11f, 0.03f, 0.014f, "X", () => { _page = "desktop"; Apply(); }, new Color(0.85f, 0.4f, 0.4f), 0.01f);
+        }
+
+        private void Row(float y, string text, string button, Action act)
+        {
+            Label(text, -0.18f, y, 0.014f, new Color(0.08f, 0.08f, 0.1f), ShapeText.Anchor.Left);
+            Button(0.12f, y, 0.11f, 0.026f, button, act, null, 0.0135f);
+        }
+
+        private void BuildSettings()
+        {
+            Window("SETTINGS");
+            Row(0.07f, "TURNING   " + ComfortSettings.Turn.ToString().ToUpperInvariant(), "CHANGE", () => { ComfortSettings.Turn = (TurnMode)(((int)ComfortSettings.Turn + 1) % 4); Apply(); });
+            Row(0.025f, "PLAY AREA WARNING   " + (ComfortSettings.BoundaryWarning ? "ON" : "OFF"), "TOGGLE", () => { ComfortSettings.BoundaryWarning = !ComfortSettings.BoundaryWarning; Apply(); });
+            Row(-0.02f, "MIC SENSITIVITY   X" + ComfortSettings.MicSensitivity.ToString("0.0"), "CHANGE", () =>
+            {
+                float[] v = { 0.5f, 1f, 1.6f };
+                int i = Array.FindIndex(v, x => Mathf.Approximately(x, ComfortSettings.MicSensitivity));
+                ComfortSettings.MicSensitivity = v[(i + 1) % v.Length];
+                var mic = FindFirstObjectByType<MicMonitor>();
+                if (mic != null) mic.sensitivity = ComfortSettings.MicSensitivity;
+                Apply();
+            });
+            Row(-0.065f, "VOLUME   " + Mathf.RoundToInt(AudioListener.volume * 100f) + "%", "CHANGE", () =>
+            {
+                float v = AudioListener.volume >= 0.99f ? 0.25f : AudioListener.volume + 0.25f;
+                AudioListener.volume = v;
+                Apply();
+            });
+        }
+
+        private void BuildServer()
+        {
+            Window("YOUR SERVER");
+            Label("SERVER   LOCAL  (OFFLINE)", -0.18f, 0.07f, 0.014f, new Color(0.08f, 0.08f, 0.1f), ShapeText.Anchor.Left);
+            Label("ROOM CODE   ----", -0.18f, 0.03f, 0.014f, new Color(0.08f, 0.08f, 0.1f), ShapeText.Anchor.Left);
+            Label("PLAYERS   1   YOU", -0.18f, -0.01f, 0.014f, new Color(0.08f, 0.08f, 0.1f), ShapeText.Anchor.Left);
+            Row(-0.055f, "PRIVACY   " + (_privacy == 0 ? "PUBLIC" : "PRIVATE"), "TOGGLE", () => { _privacy = 1 - _privacy; Apply(); });
+            Label("ONLINE ROOMS, VOICE AND MUTE/REPORT ARRIVE LATER", 0f, -0.1f, 0.0095f, new Color(0.35f, 0.38f, 0.4f));
+        }
+
+        private void BuildQuests()
+        {
+            Window("DAILY QUESTS");
+            string[] names = { "RECYCLE 3 LOOT", "SMASH 2 WINDOWS", "REACH THE DEEP SHAFTS", "TAKE THE DROP-SLIDE" };
+            int[] targets = { 3, 2, 1, 1 }, rewards = { 80, 60, 120, 40 };
+            for (int i = 0; i < 4; i++)
+            {
+                int q = i;
+                int p = Mathf.Min(Profile.QuestProgress(q), targets[q]);
+                bool ready = p >= targets[q] && !Profile.QuestClaimed(q);
+                Row(0.07f - i * 0.045f, names[i] + "  " + p + "/" + targets[i], Profile.QuestClaimed(q) ? "DONE" : ready ? "CLAIM" : "+" + rewards[q], () =>
+                {
+                    if (Profile.QuestProgress(q) >= targets[q] && !Profile.QuestClaimed(q)) { Profile.QuestClaim(q); Profile.AddCoins(rewards[q]); Profile.AddXp(rewards[q] / 2); GameManager.Instance?.Notify("QUEST +" + rewards[q]); }
+                    Apply();
+                });
+            }
+        }
+
+        private void BuildModes()
+        {
+            Window("MODES");
+            string[] modes = { "ROAM + LOOT", "BE THE MONSTER", "INFECTION" };
+            string[] zones = { "CONTAINMENT LABS", "DEEP SHAFTS" };
+            Row(0.06f, "MODE   " + modes[_mode], "CHANGE", () => { _mode = (_mode + 1) % 3; Apply(); });
+            Row(0.01f, "ZONE   " + zones[_zone], "CHANGE", () => { _zone = (_zone + 1) % 2; Apply(); });
+            Button(0f, -0.06f, 0.2f, 0.035f, "START", () => GameManager.Instance?.StartMode((Mode)_mode, _zone == 0 ? Zone.Labs : Zone.Excavation), new Color(0.55f, 0.85f, 0.55f), 0.02f);
+        }
+
+        private void BuildAbout()
+        {
+            Window("ABOUT");
+            Label("MONK.MAC  REV 1.0", 0f, 0.06f, 0.016f, new Color(0.08f, 0.08f, 0.1f));
+            Label("MOVE WITH YOUR ARMS. PUSH OFF SURFACES.", 0f, 0.02f, 0.011f, new Color(0.2f, 0.2f, 0.25f));
+            Label("LOUD NOISES CALL THE MONSTERS.", 0f, -0.01f, 0.011f, new Color(0.2f, 0.2f, 0.25f));
+            Label("FLASHLIGHT: A BUTTON", 0f, -0.04f, 0.011f, new Color(0.2f, 0.2f, 0.25f));
+        }
+
+        // ---------------------------------------------------------------- pointer
+
+        private Vector2 _pos;
+        public void MoveCursor(Vector2 delta)
+        {
+            _pos += delta;
+            _pos.x = Mathf.Clamp(_pos.x, -screenW / 2 + 0.01f, screenW / 2 - 0.01f);
+            _pos.y = Mathf.Clamp(_pos.y, -screenH / 2 + 0.01f, screenH / 2 - 0.01f);
+            UpdateCursor();
+        }
+
+        private void UpdateCursor()
+        {
+            if (_cursor != null) _cursor.localPosition = new Vector3(_pos.x + 0.004f, _pos.y - 0.006f, 0f);
+            Hotspot hit = null;
+            foreach (var s in _spots) if (s.rect.Contains(_pos)) hit = s;
+            if (hit == _hover) return;
+            if (_hover != null && _hover.body != null) _hover.body.sharedMaterial = Mats.Unlit(_hover.colour);
+            _hover = hit;
+            if (_hover != null && _hover.body != null) _hover.body.sharedMaterial = Mats.Unlit(_hover.hot);
+        }
+
+        public void Click()
+        {
+            if (Current != State.Desktop || _hover == null) return;
+            AudioSource.PlayClipAtPoint(Sfx.Click(), transform.position, 0.7f);
+            _hover.act?.Invoke();
+        }
+
+        private void Update()
+        {
+            if (Current == State.Booting)
+            {
+                float t = (Time.time - _bootStart) / 4.5f;
+                if (_bar != null) { float w = 0.2f * Mathf.Clamp01(t); _bar.localScale = new Vector3(Mathf.Max(0.002f, w), 0.008f, 0.0015f); _bar.localPosition = new Vector3(-0.1f + w / 2f, -0.09f, -0.002f); }
+                if (t >= 1f) { Current = State.Desktop; _pos = Vector2.zero; Apply(); AudioSource.PlayClipAtPoint(Sfx.Coin(), transform.position, 0.6f); }
+            }
+            else if (Current == State.Desktop && _clock != null && Time.frameCount % 30 == 0)
+                _clock.Text = DateTime.Now.ToString("HH:mm");
+        }
+    }
+
+    /// <summary>
+    /// The mouse. Push it with a hand and it slides across the mouse mat, moving the pointer; the little button on its back
+    /// clicks. (Slide it toward the monitor to move the pointer up.)
+    /// </summary>
+    public class MouseProp : MonoBehaviour, IHandPressable
+    {
+        public RetroComputer computer;
+        public Transform deskForward;      // its forward points from the user toward the monitor
+        public Vector2 padHalf = new Vector2(0.09f, 0.07f);
+        public float gain = 5f;
+
+        private Vector3 _home;
+        private float _next;
+
+        private void Start() => _home = transform.position;
+
+        public void Press(HandContactEvent e)
+        {
+            if (computer == null || computer.Current != RetroComputer.State.Desktop || Time.time < _next) return;
+            _next = Time.time + 0.04f;
+            Vector3 push = -e.normal; push.y = 0f;
+            if (push.sqrMagnitude < 0.01f) return;
+            push = push.normalized * Mathf.Clamp(e.speed * 0.012f, 0.01f, 0.03f);
+            Vector3 f = deskForward.forward, r = deskForward.right;
+            Vector3 local = transform.position - _home;
+            Vector2 p = new Vector2(Vector3.Dot(local, r), Vector3.Dot(local, f)) + new Vector2(Vector3.Dot(push, r), Vector3.Dot(push, f));
+            p.x = Mathf.Clamp(p.x, -padHalf.x, padHalf.x); p.y = Mathf.Clamp(p.y, -padHalf.y, padHalf.y);
+            Vector2 delta = p - new Vector2(Vector3.Dot(local, r), Vector3.Dot(local, f));
+            transform.position = _home + r * p.x + f * p.y;
+            computer.MoveCursor(delta * gain);
+        }
+    }
+
+    /// <summary>The click button on the mouse.</summary>
+    public class MouseButton : MonoBehaviour, IHandPressable
+    {
+        public RetroComputer computer;
+        private float _next;
+        public void Press(HandContactEvent e)
+        {
+            if (Time.time < _next) return;
+            _next = Time.time + 0.25f;
+            transform.localScale = new Vector3(1f, 0.6f, 1f);
+            Invoke(nameof(Reset), 0.08f);
+            computer?.Click();
+        }
+        private void Reset() => transform.localScale = Vector3.one;
+    }
+}
