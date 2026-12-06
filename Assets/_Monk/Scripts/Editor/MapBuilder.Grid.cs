@@ -1,3 +1,4 @@
+using Monk.Locomotion;
 using System.Collections.Generic;
 using Monk.Monsters;
 using Monk.World;

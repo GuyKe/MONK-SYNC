@@ -97,79 +97,6 @@ namespace Monk.Avatar
         public static bool Owned(CosDef d) => d.price == 0 || Profile.Owns(d.id);
     }
 
-    /// <summary>Builds the equipped cosmetics onto the ape's sockets, and refreshes them when you change something.</summary>
-    public class CosmeticLoadout : MonoBehaviour
-    {
-        public ApeAvatar avatar;
-        private readonly Dictionary<CosSlot, GameObject> _spawned = new Dictionary<CosSlot, GameObject>();
-
-        private void Start()
-        {
-            Profile.Changed += Refresh;
-            Refresh();
-        }
-
-        private void OnDestroy() => Profile.Changed -= Refresh;
-
-        public Transform SocketFor(ApeRig r, CosSlot s)
-        {
-            switch (s)
-            {
-                case CosSlot.Head: return r.socketHead;
-                case CosSlot.Face: return r.socketFace;
-                case CosSlot.Chest: return r.socketChest;
-                case CosSlot.Wrist: return r.socketWristL;
-                default: return r.socketWristR;
-            }
-        }
-
-        /// <summary>Tries an item on without owning or saving it (the wardrobe). The next Refresh puts your real look back.</summary>
-        public void Preview(CosDef def)
-        {
-            if (avatar == null || avatar.Rig == null || def == null) return;
-            Build(def.slot, def, false);
-        }
-
-        private void Build(CosSlot s, CosDef def, bool light)
-        {
-            if (_spawned.TryGetValue(s, out var old) && old != null) Destroy(old);
-            var host = new GameObject("Cosmetic " + s) { layer = s == CosSlot.Head || s == CosSlot.Face ? ApeModel.HiddenLayer : ApeModel.BodyLayer };
-            host.transform.SetParent(SocketFor(avatar.Rig, s), false);
-            def?.build(host.transform);
-            foreach (var t in host.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = host.layer;
-            _spawned[s] = host;
-            if (def != null && def.id == "flashlight") AttachLight(host.transform);
-            if (def != null && def.id == "monitor") WristMonitorBuilder.Attach(host.transform);
-        }
-
-        public void Refresh()
-        {
-            if (avatar == null || avatar.Rig == null) return;
-            foreach (CosSlot s in Enum.GetValues(typeof(CosSlot)))
-            {
-                string id = Profile.Equipped(s.ToString());
-                var def = Cosmetics.Find(id) ?? Cosmetics.Find(Cosmetics.NoneId(s));
-                if (def != null && !Cosmetics.Owned(def)) def = Cosmetics.Find(Cosmetics.NoneId(s));
-                if (s == CosSlot.Wrist && string.IsNullOrEmpty(id)) def = Cosmetics.Find("monitor");
-                Build(s, def, true);
-            }
-        }
-
-        private static void AttachLight(Transform host)
-        {
-            var go = new GameObject("Flashlight Beam");
-            go.transform.SetParent(host, false);
-            go.transform.localPosition = new Vector3(0f, 0.04f, 0.17f);
-            var l = go.AddComponent<Light>();
-            l.type = LightType.Spot;
-            l.spotAngle = 55f;
-            l.range = 18f;
-            l.intensity = 2.5f;
-            l.shadows = LightShadows.None;
-            go.AddComponent<FlashlightSwitch>();
-        }
-    }
-
     public static class WristMonitorBuilder
     {
         public static void Attach(Transform host)
@@ -188,19 +115,4 @@ namespace Monk.Avatar
         }
     }
 
-    /// <summary>Toggles the flashlight with the right controller's A button.</summary>
-    public class FlashlightSwitch : MonoBehaviour
-    {
-        private Light _light;
-        private bool _held;
-        private void Awake() => _light = GetComponent<Light>();
-        private void Update()
-        {
-            var d = UnityEngine.XR.InputDevices.GetDeviceAtXRNode(UnityEngine.XR.XRNode.RightHand);
-            bool a = false;
-            if (d.isValid) d.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out a);
-            if (a && !_held) _light.enabled = !_light.enabled;
-            _held = a;
-        }
-    }
 }
