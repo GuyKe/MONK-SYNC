@@ -3,6 +3,7 @@ using Monk.Avatar;
 using Monk.Core;
 using Monk.Game;
 using Monk.World;
+using UnityEditor;
 using UnityEngine;
 
 namespace Monk.EditorTools
@@ -201,7 +202,22 @@ namespace Monk.EditorTools
             var btn = Box(g, "Mouse Button", padC + new Vector3(0.02f, 0.045f, 0f), new Vector3(0.05f, 0.012f, 0.07f), Tint(A.Plastic, new Color(0.7f, 0.68f, 0.6f)), 1f);
             btn.transform.SetParent(mouseGo.transform, true);
             var mb = btn.AddComponent<MouseButton>();
+            // the scroll wheel, between the buttons
+            var wheelGo = Shape(mouseGo.transform, "Mouse Wheel", Shapes.Cylinder(8), Tint(A.Plastic, new Color(0.25f, 0.25f, 0.28f)), padC + new Vector3(0.0f, 0.052f, 0.03f), new Vector3(0.016f, 0.03f, 0.016f), new Vector3(90f, 0f, 0f));
+            wheelGo.AddComponent<BoxCollider>().size = new Vector3(1.6f, 1f, 1.6f);
+            var wheel = wheelGo.AddComponent<MouseWheel>();
             var comp = g.gameObject.AddComponent<RetroComputer>();
+            // MonkTok: the bundled videos, played in a random order
+            var tokAudio = g.gameObject.AddComponent<AudioSource>();
+            tokAudio.spatialBlend = 1f; tokAudio.minDistance = 1f; tokAudio.maxDistance = 14f; tokAudio.rolloffMode = AudioRolloffMode.Linear; tokAudio.playOnAwake = false; tokAudio.dopplerLevel = 0f;
+            var tok = g.gameObject.AddComponent<MonkTokPlayer>();
+            var guids = AssetDatabase.FindAssets("t:VideoClip", new[] { "Assets/_Monk/Videos" });
+            var list = new List<UnityEngine.Video.VideoClip>();
+            foreach (var guid in guids) { var vc = AssetDatabase.LoadAssetAtPath<UnityEngine.Video.VideoClip>(AssetDatabase.GUIDToAssetPath(guid)); if (vc != null) list.Add(vc); }
+            tok.clips = list.ToArray();
+            tok.audioSource = tokAudio;
+            comp.monkTok = tok;
+            wheel.computer = comp;
             comp.screenRoot = screenRoot; comp.powerPad = pad; comp.mouse = mouse; comp.powerLed = led.GetComponent<Renderer>();
             mouse.computer = comp; mb.computer = comp;
             // so you can see it from the lobby

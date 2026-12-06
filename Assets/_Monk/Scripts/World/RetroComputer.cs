@@ -20,6 +20,7 @@ namespace Monk.World
         public Pad powerPad;
         public MouseProp mouse;
         public Renderer powerLed;
+        public MonkTokPlayer monkTok;
         public float screenW = 0.44f, screenH = 0.33f;
 
         public State Current { get; private set; } = State.Off;
@@ -87,6 +88,7 @@ namespace Monk.World
         {
             Clear();
             if (powerLed != null) powerLed.sharedMaterial = Current == State.Off ? Mats.Lit(new Color(0.15f, 0.05f, 0.05f), 0.3f, 0f, null, "led_off") : Mats.Emissive(new Color(0.3f, 1f, 0.4f), 3f);
+            if (Current != State.Desktop && monkTok != null) monkTok.Stop();
             if (Current == State.Off) { Quad(0f, 0f, screenW, screenH, new Color(0.02f, 0.025f, 0.025f)); return; }
             if (Current == State.Booting) { BuildBoot(); return; }
             BuildPage();
@@ -113,6 +115,8 @@ namespace Monk.World
 
         private void BuildPage()
         {
+            if (_page == "monktok") { BuildMonkTok(); AddPointer(); return; }
+            if (monkTok != null) monkTok.Stop();
             Color desk = new Color(0.45f, 0.62f, 0.62f);
             Quad(0f, 0f, screenW, screenH, desk);
             // menu bar
@@ -127,6 +131,11 @@ namespace Monk.World
             else if (_page == "modes") BuildModes();
             else BuildAbout();
 
+            AddPointer();
+        }
+
+        private void AddPointer()
+        {
             // the pointer: a small white arrow with a dark edge
             var c = new GameObject("Pointer").transform;
             c.SetParent(_ui, false);
@@ -151,14 +160,55 @@ namespace Monk.World
 
         private void BuildDesktop()
         {
-            Icon(-0.14f, 0.06f, "SETTINGS", "settings", new Color(0.85f, 0.7f, 0.25f));
-            Icon(-0.14f, -0.07f, "YOUR SERVER", "server", new Color(0.3f, 0.6f, 0.85f));
-            Icon(0f, 0.06f, "QUESTS", "quests", new Color(0.8f, 0.45f, 0.35f));
-            Icon(0f, -0.07f, "MODES", "modes", new Color(0.55f, 0.75f, 0.4f));
-            Icon(0.14f, 0.06f, "ABOUT", "about", new Color(0.7f, 0.7f, 0.75f));
-            Icon(0.14f, -0.07f, "SHUT DOWN", "off", new Color(0.6f, 0.3f, 0.3f));
+            Icon(-0.165f, 0.06f, "SETTINGS", "settings", new Color(0.85f, 0.7f, 0.25f));
+            Icon(-0.055f, 0.06f, "YOUR SERVER", "server", new Color(0.3f, 0.6f, 0.85f));
+            Icon(0.055f, 0.06f, "QUESTS", "quests", new Color(0.8f, 0.45f, 0.35f));
+            Icon(0.165f, 0.06f, "MODES", "modes", new Color(0.55f, 0.75f, 0.4f));
+            Icon(-0.165f, -0.07f, "MONKTOK", "monktok", new Color(0.95f, 0.25f, 0.45f));
+            Icon(-0.055f, -0.07f, "ABOUT", "about", new Color(0.7f, 0.7f, 0.75f));
+            Icon(0.165f, -0.07f, "SHUT DOWN", "off", new Color(0.6f, 0.3f, 0.3f));
             // the last icon powers off instead of opening a page
             _spots[_spots.Count - 1].act = TogglePower;
+        }
+
+        // ---------------------------------------------------------------- MonkTok
+
+        private readonly HashSet<int> _liked = new HashSet<int>();
+
+        private void BuildMonkTok()
+        {
+            Color white = Color.white, pink = new Color(0.98f, 0.2f, 0.42f), ink = new Color(0.08f, 0.08f, 0.1f);
+            Quad(0f, 0f, screenW, screenH, new Color(0.02f, 0.02f, 0.03f));
+            if (monkTok == null || monkTok.Count == 0)
+            {
+                Label("MONKTOK", 0f, 0.05f, 0.03f, pink);
+                Label("NO VIDEOS FOUND", 0f, -0.02f, 0.014f, white);
+                Button(0f, -0.08f, 0.1f, 0.03f, "BACK", () => { _page = "desktop"; Apply(); }, null, 0.014f);
+                return;
+            }
+            monkTok.Play();
+            // the video: a tall phone-shaped frame on the left
+            Quad(-0.07f, -0.002f, 0.178f, 0.31f, new Color(0.12f, 0.12f, 0.14f), -0.0005f);
+            Shapes.Part(_ui, Shapes.Box(), monkTok.Material, new Vector3(-0.07f, -0.002f, -0.0015f), new Vector3(0.17f, 0.302f, 0.0015f));
+            // the right panel
+            Label("MONKTOK", 0.115f, 0.135f, 0.022f, pink);
+            Label("CLIP " + (monkTok.Index + 1) + " OF " + monkTok.Count, 0.115f, 0.108f, 0.0105f, new Color(0.7f, 0.72f, 0.75f));
+            Button(0.115f, 0.068f, 0.1f, 0.03f, "^ PREV", () => { monkTok.Previous(); Apply(); }, new Color(0.85f, 0.87f, 0.9f), 0.0135f);
+            Button(0.115f, 0.026f, 0.1f, 0.03f, "v NEXT", () => { monkTok.Next(); Apply(); }, pink, 0.0135f);
+            int clip = monkTok.Index;
+            Button(0.115f, -0.016f, 0.1f, 0.03f, _liked.Contains(clip) ? "LIKED" : "LIKE", () => { if (!_liked.Remove(clip)) _liked.Add(clip); Apply(); }, _liked.Contains(clip) ? new Color(1f, 0.5f, 0.6f) : new Color(0.85f, 0.87f, 0.9f), 0.0135f);
+            Button(0.115f, -0.058f, 0.1f, 0.03f, monkTok.AutoNext ? "AUTO ON" : "AUTO OFF", () => { monkTok.AutoNext = !monkTok.AutoNext; Apply(); }, new Color(0.85f, 0.87f, 0.9f), 0.0125f);
+            Button(0.115f, -0.1f, 0.1f, 0.03f, "BACK", () => { _page = "desktop"; Apply(); }, new Color(0.7f, 0.4f, 0.4f), 0.0135f);
+            Label("SCROLL: MOUSE WHEEL", 0.115f, -0.138f, 0.0085f, new Color(0.55f, 0.58f, 0.6f));
+        }
+
+        /// <summary>Scroll the MonkTok feed (the mouse wheel): to the next random clip.</summary>
+        public void Scroll(int dir)
+        {
+            if (Current != State.Desktop || _page != "monktok" || monkTok == null) return;
+            if (dir > 0) monkTok.Next(); else monkTok.Previous();
+            AudioSource.PlayClipAtPoint(Sfx.Whoosh(), transform.position, 0.3f);
+            Apply();
         }
 
         private void Window(string title)

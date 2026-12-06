@@ -33,7 +33,10 @@ Concrete, overgrown roots and glowing moss, flickering industrial lights and aba
 Lighting is emissive tubes plus a handful of real lights and no realtime shadows; baked lightmaps are not generated here (add them in the editor if wanted).
 
 ## MONK.MAC
-A beige desktop computer on a desk with a stool, in Outpost Zero. Touch the **power button** and it boots to a **MONK.MAC** screen, then a neutral desktop. Slide the **mouse** with a hand to move the pointer; tap the button on its back to click. Icons: **Settings** (turning, play-area warning, mic sensitivity, volume), **Your Server** (room code, players, privacy: online later), **Quests**, **Modes**, **About**, **Shut Down**.
+A beige desktop computer on a desk with a stool, in Outpost Zero. Touch the **power button** and it boots to a **MONK.MAC** screen, then a neutral desktop. Slide the **mouse** with a hand to move the pointer; tap the button on its back to click. Icons: **Settings** (turning, play-area warning, mic sensitivity, volume), **Your Server** (room code, players, privacy: online later), **Quests**, **Modes**, **MonkTok**, **About**, **Shut Down**.
+
+### MonkTok
+A scrolling short-video app. The 11 clips in `Assets/_Monk/Videos` are bundled and play in the monitor (portrait, with sound from the computer). Scroll to the next clip with the **scroll wheel on the mouse** (touch it) or the on-screen **NEXT** and **PREV** buttons; **LIKE** hearts a clip; **AUTO** moves on by itself when a clip ends (otherwise it loops). Clips come in a random order, never repeating until all have played, then the cycle reshuffles and starts again (`ShuffleBag`, `MonkTokPlayer`). To add more clips, drop mp4 files into `Assets/_Monk/Videos` and rebuild.
 
 ## Text and signs are geometry
 All text is a 5x7 dot-matrix font built from quads (`ShapeText`), so it is hidden by walls instead of showing through them. The boundary warning is a small red triangle icon, not text.
