@@ -61,6 +61,18 @@ namespace Monk.Locomotion
             _initialised = false; // hands re-seed from their new positions
             foreach (var h in _hands) h.touching = false;
         }
+        private Vector3 _pendingImpulse;
+
+        /// <summary>Launches the body (a lunge, a launch pad). Replaces the current velocity for the next physics step.</summary>
+        public void Launch(Vector3 velocity) => _pendingImpulse = velocity;
+
+        /// <summary>Moves the whole rig (a sinking platform, a zipline) without the hands thinking they were dragged.</summary>
+        public void Shift(Vector3 delta)
+        {
+            transform.position += delta;
+            foreach (var h in _hands) h.lastPos += delta;
+        }
+
         public bool IsHandTouching(HandSide s) => _hands[(int)s].touching;
 
         /// <summary>Virtual reach / real reach, set by ArmSpanCalibrator. 1 = no scaling.</summary>
@@ -137,7 +149,13 @@ namespace Monk.Locomotion
             if (handMove.sqrMagnitude > cap * cap) handMove = handMove.normalized * cap;
 
             // 2. Free flight: gravity and drag. While a hand touches, momentum is taken from the history below.
-            if (touching)
+            if (_pendingImpulse != Vector3.zero)
+            {
+                Velocity = _pendingImpulse;
+                _pendingImpulse = Vector3.zero;
+                touching = false;
+            }
+            else if (touching)
             {
                 Velocity = Vector3.zero;
             }

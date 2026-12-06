@@ -1,116 +1,126 @@
-using Monk.Audio;
-using Monk.Cosmetics;
-using Monk.Gameplay;
+using Monk.Avatar;
+using Monk.Core;
+using Monk.Game;
 using Monk.Locomotion;
+using Monk.Monsters;
 using Monk.World;
+using UnityEditor;
 using UnityEngine;
+using UnityEngine.XR;
 
 namespace Monk.EditorTools
 {
     public static partial class MapBuilder
     {
-        private static MainMenu2D _menu;
+        private const int IgnoreRaycastLayer = 2;
 
-        /// <summary>The 2D main menu panel (it is moved in front of you, on its own layer, when it opens).</summary>
-        private static GameObject BuildMenu2D(out TextMesh message, GameSettings settings)
+        private static LocomotionProfile LoadOrCreateProfile()
         {
-            var root = new GameObject("Main Menu (2D)").transform;
-            root.SetParent(_root, false);
-            root.position = Vector3.zero;
-            var ink = new Color(0.12f, 0.1f, 0.04f);
-            Part("Background", root, new Vector3(0f, 0f, 0.05f), new Vector3(3.4f, 2.3f, 0.04f), Tinted(M.Plastic, new Color(0.1f, 0.11f, 0.12f)), 1f, false);
-            MenuText(root, "MONK-SYNC", new Vector3(0f, 0.9f, 0f), 0.075f, new Color(1f, 0.85f, 0.3f));
-            MenuText(root, "BACKROOMS WITH A GUN", new Vector3(0f, 0.68f, 0f), 0.03f, new Color(0.85f, 0.88f, 0.9f));
-            message = MenuText(root, "", new Vector3(0f, 0.42f, 0f), 0.035f, new Color(1f, 0.3f, 0.25f));
-
-            var unl = MenuBtn(root, "UNLIMITED", new Vector3(-0.85f, -0.05f, 0f), new Vector2(1.5f, 0.7f), MenuButton.Action.StartUnlimited, 0.045f, new Color(0.85f, 0.8f, 0.45f));
-            MenuText(root, "infinite ammo and health\n(you still reload)\nplays in Level 0", new Vector3(-0.85f, -0.52f, 0f), 0.017f, new Color(0.85f, 0.88f, 0.9f));
-            var sur = MenuBtn(root, "SURVIVAL", new Vector3(0.85f, -0.05f, 0f), new Vector2(1.5f, 0.7f), MenuButton.Action.StartSurvival, 0.045f, new Color(0.7f, 0.8f, 0.85f));
-            MenuText(root, "the Poolrooms: find ammo,\nreload, and you can die", new Vector3(0.85f, -0.52f, 0f), 0.017f, new Color(0.85f, 0.88f, 0.9f));
-            var vol = MenuBtn(root, "VOLUME", new Vector3(-0.85f, -0.88f, 0f), new Vector2(1.3f, 0.3f), MenuButton.Action.Volume, 0.025f, new Color(0.6f, 0.62f, 0.64f));
-            var spd = MenuBtn(root, "SPEED", new Vector3(0.85f, -0.88f, 0f), new Vector2(1.3f, 0.3f), MenuButton.Action.Speed, 0.025f, new Color(0.6f, 0.62f, 0.64f));
-            vol.settings = settings; spd.settings = settings;
-            MenuText(root, "point with the laser, pull the right trigger.  in game: trigger fire, A next gun, B reload", new Vector3(0f, -1.07f, 0f), 0.012f, new Color(0.6f, 0.62f, 0.64f));
-            return root.gameObject;
+            const string path = "Assets/_Monk/LocomotionProfile.asset";
+            var p = AssetDatabase.LoadAssetAtPath<LocomotionProfile>(path);
+            if (p == null) { p = ScriptableObject.CreateInstance<LocomotionProfile>(); AssetDatabase.CreateAsset(p, path); AssetDatabase.SaveAssets(); }
+            return p;
         }
 
-        private static ArmLocomotion BuildPlayerAndSystems()
+        private static Transform MakeHand(string name, Transform parent, XRNode node)
         {
-            var loco = GymBuilder.BuildPlayer(_root, new Vector3(_l0Start.x, _l0Start.y + 0.1f, _l0Start.z), M);
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<XRNodePoseDriver>().node = node;
+            return go.transform;
+        }
 
-            var health = loco.gameObject.AddComponent<PlayerHealth>();
-            health.locomotion = loco;
-            health.startCheckpoint = _l0Start + Vector3.up * 1.3f;
-            health.limitToArea = true;
-            health.playArea = _l0Bounds;
-            health.invincible = true;
+        private static Transform MakeVisual(string name, Transform parent, float radius)
+        {
+            var go = new GameObject(name) { layer = IgnoreRaycastLayer };
+            go.transform.SetParent(parent, false);
+            return go.transform;
+        }
 
-            loco.gameObject.AddComponent<HandInteractor>().locomotion = loco;
-            var needs = loco.gameObject.AddComponent<PlayerNeeds>();
-            needs.health = health;
+        /// <summary>The ape player rig (Gorilla Tag-style arm locomotion) and every system that hangs off it.</summary>
+        private static void BuildPlayerAndSystems()
+        {
+            var profile = LoadOrCreateProfile();
+            var rig = new GameObject("PlayerRig");
+            rig.transform.SetParent(_root, false);
+            rig.transform.position = _hubSpawn.position + Vector3.up * 0.1f;
 
-            var avatar = loco.GetComponent<UpperBodyAvatar>();
-            var settings = loco.gameObject.AddComponent<GameSettings>();
-            settings.locomotion = loco;
-            var gun = loco.gameObject.AddComponent<Gun>();
-            gun.avatar = avatar;
-            gun.metal = M.Metal;
-            loco.gameObject.AddComponent<LaserPointer>().avatar = avatar;
+            var head = new GameObject("Head");
+            head.transform.SetParent(rig.transform, false);
+            var cam = head.AddComponent<Camera>();
+            cam.nearClipPlane = 0.05f; cam.farClipPlane = 600f;
+            cam.clearFlags = CameraClearFlags.Skybox;
+            head.tag = "MainCamera";
+            head.AddComponent<AudioListener>();
+            head.AddComponent<XRNodePoseDriver>().node = XRNode.CenterEye;
 
-            // Sleeping/fading (and hiding the world while the menu is open) go through a black quad just in front of the eyes.
+            var left = MakeHand("LeftHand", rig.transform, XRNode.LeftHand);
+            var right = MakeHand("RightHand", rig.transform, XRNode.RightHand);
+            var leftVis = MakeVisual("LeftHandVisual", _root, profile.handRadius);
+            var rightVis = MakeVisual("RightHandVisual", _root, profile.handRadius);
+
+            var body = new GameObject("BodyCollider") { layer = IgnoreRaycastLayer };
+            body.transform.SetParent(rig.transform, false);
+            var sphere = body.AddComponent<SphereCollider>();
+            sphere.radius = profile.bodyRadius;
+
+            var loco = rig.AddComponent<ArmLocomotion>();
+            loco.profile = profile; loco.head = head.transform; loco.leftController = left; loco.rightController = right;
+            loco.leftVisual = leftVis; loco.rightVisual = rightVis; loco.bodyCollider = sphere;
+            rig.AddComponent<ArmSpanCalibrator>().locomotion = loco;
+
+            // the ape
+            var avatar = rig.AddComponent<ApeAvatar>();
+            avatar.locomotion = loco;
+            var loadout = rig.AddComponent<CosmeticLoadout>();
+            loadout.avatar = avatar;
+            rig.AddComponent<HandInteractor>().locomotion = loco;
+            var inv = rig.AddComponent<Inventory>();
+            inv.avatar = avatar;
+            var mic = rig.AddComponent<MicMonitor>();
+            mic.head = head.transform;
+            mic.sensitivity = ComfortSettings.MicSensitivity;
+            rig.AddComponent<TurnController>().locomotion = loco;
+            rig.AddComponent<BoundaryWarning>().head = head.transform;
+
+            // fades
             var fadeQuad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Object.DestroyImmediate(fadeQuad.GetComponent<Collider>());
             fadeQuad.name = "ScreenFade";
-            fadeQuad.transform.SetParent(loco.head, false);
+            fadeQuad.transform.SetParent(head.transform, false);
             fadeQuad.transform.localPosition = new Vector3(0f, 0f, 0.22f);
             fadeQuad.transform.localScale = new Vector3(1.4f, 1.4f, 1f);
             var fr = fadeQuad.GetComponent<MeshRenderer>();
-            fr.sharedMaterial = M.FadeBlack;
+            fr.sharedMaterial = A.Fade;
             fr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            loco.gameObject.AddComponent<ScreenFader>().quad = fr;
+            var fade = rig.AddComponent<ScreenFade>();
+            fade.quad = fr;
 
-            var cosmetics = loco.GetComponent<AvatarCosmetics>();
-            var menuRoot = BuildMenu2D(out var message, settings);
-            var menu = loco.gameObject.AddComponent<MainMenu2D>();
-            menu.cam = loco.head.GetComponent<Camera>();
-            menu.root = menuRoot;
-            menu.message = message;
-            _menu = menu;
+            // the game
+            var gm = rig.AddComponent<GameManager>();
+            gm.locomotion = loco; gm.avatar = avatar; gm.fade = fade;
+            gm.hubSpawn = _hubSpawn; gm.baseSpawn = _baseSpawn; gm.abyssSpawn = _abyssSpawn; gm.minesSpawn = _minesSpawn;
+            gm.baseNav = _base.nav; gm.minesNav = _mines.nav;
+            gm.sonarMaterial = A.Sonar;
+            gm.hubKillY = _hubY - 18f;
+            var pm = rig.AddComponent<PlayerMonster>();
+            pm.locomotion = loco; pm.avatar = avatar;
 
-            var loading = loco.gameObject.AddComponent<LoadingScreen>();
-            loading.cam = menu.cam;
-            loading.cosmetics = cosmetics;
+            var zd = rig.AddComponent<ZoneDriver>();
+            zd.head = head.transform; zd.sun = _sun;
 
-            var cam = menu.cam;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.farClipPlane = 200f;
+            // what is switched on near you
+            _base.culler.target = head.transform; _base.culler.radius = 60f;
+            _mines.culler.target = head.transform; _mines.culler.radius = 55f;
+
+            if (_wardrobe != null) _wardrobe.loadout = loadout;
+
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
-            RenderSettings.fogColor = new Color(0.52f, 0.47f, 0.27f);
-            RenderSettings.fogDensity = 0.014f;
+            RenderSettings.fogColor = new Color(0.62f, 0.78f, 0.7f);
+            RenderSettings.fogDensity = 0.004f;
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.74f, 0.69f, 0.46f);
-            return loco;
-        }
-
-        private static void BuildGameFlow(ArmLocomotion loco)
-        {
-            var go = new GameObject("Game Flow");
-            go.transform.SetParent(_root, false);
-            var flow = go.AddComponent<GameFlow>();
-            flow.locomotion = loco;
-            flow.health = loco.GetComponent<PlayerHealth>();
-            flow.cam = loco.head.GetComponent<Camera>();
-            flow.menu = _menu;
-            flow.shopSpawn = _shopSpawn;
-            flow.poolSpawn = _poolSpawn;
-            flow.shopSafe = _shopSafe;
-            flow.level0Bounds = _l0Bounds;
-            flow.poolBounds = _poolBounds;
-            flow.level0Monsters = _l0MonsterGroup.gameObject;
-            flow.poolMonsters = _poolMonsterGroup.gameObject;
-            flow.level0Nav = _l0Nav;
-            flow.poolNav = _poolNav;
+            RenderSettings.ambientLight = new Color(0.55f, 0.62f, 0.56f);
         }
     }
 }

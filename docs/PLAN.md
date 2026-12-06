@@ -1,84 +1,48 @@
-# MONK-SYNC: Backrooms Arm-Locomotion VR Game
+# MONK-SYNC: The Overgrown Sub-Level (design and roadmap)
 
-A native Unity VR game. You move only by pushing and pulling off surfaces with your arms, in a procedurally generated Backrooms. Level layouts and creatures are original designs.
+A multiplayer-ready VR horror-platformer and extraction game with Gorilla Tag-style physics locomotion. This is the revamp: everything from the earlier Backrooms prototypes was removed except the locomotion.
 
-## 1. Pillars
-1. **Movement is the game.** Arm locomotion is the only way to move. No thumbstick walking.
-2. **Liminal dread.** Fluorescent hum and sameness. Tension comes from sound, not jump scares.
-3. **Built to climb.** Atriums, collapsed ceilings, shelving, vents and pits give the arms something to grab.
-4. **Co-op later.** Single-player first. Don't block 2-4 player co-op.
+## Pillars
+1. **Movement is the game.** Arms only. Climb, wall-run, pinch-climb, leap.
+2. **Sound is danger.** The monster listens: voice, glass, splashes, landings.
+3. **Risk and reward.** Deeper zones have better loot and worse monsters.
+4. **A safe place to be social.** The canopy hub holds all the customisation.
 
-## 2. Tech stack
-| Area | Choice |
+## Tech
+Unity 6, URP, OpenXR, Meta Quest 2/3 standalone. Physics at 90 Hz. Everything (geometry, textures, sounds, models) is generated procedurally, so the repo has no binary art.
+Budgets: ape under 8,000 triangles, monster under 15,000 (tests enforce them), no realtime shadows, chunked zones with distance culling, a handful of realtime lights (flashlight, crystals).
+
+## Code map (`Assets/_Monk/Scripts`)
+| Folder | What |
 |---|---|
-| Engine | Unity 6 LTS (6000.0.x), URP, Forward+, single-pass instanced |
-| XR | OpenXR (XR Interaction Toolkit added later for items/UI) |
-| Target | Meta Quest 3/3S standalone first, PCVR second |
-| Physics | PhysX, fixed timestep 1/90 |
-| AI | AI Navigation, per-chunk runtime NavMesh bake |
-| Netcode (phase 2) | Photon Fusion 2 (Shared) or NGO + Relay |
-| Audio | Unity audio + Meta XR Audio SDK spatializer |
+| `Locomotion` | Arm locomotion, surface properties, arm-span calibration, pose drivers. The only thing kept from the old game. |
+| `Core` | `Shapes` (low-poly meshes), `Mats`, `Sfx` (synth audio), `Noise` (what monsters hear), `MicMonitor`, `Profile` (saved progress), hand interaction. |
+| `Avatar` | `ApeModel`/`ApeAvatar` (body, IK arms, sockets), `Cosmetics` and the loadout. |
+| `Monster` | `MonsterModel`, `MonsterAI` (patrol/investigate/chase), `NavGrid`, water predator, sinking platforms. |
+| `World` | Grid layouts, loot, doors, glass, ziplines, hub stations, zone atmosphere, chunk culling. |
+| `Game` | `GameManager` (zones, respawn, modes), survivor bots, "Be the Monster", comfort settings, wrist monitor. |
+| `Editor` | `MapBuilder.*` (generates the scene), `ArtKit` (textures and materials), Quest build tools. |
 
-## 3. Arm locomotion (core)
-Implemented in `Assets/_Monk/Scripts/Locomotion`.
-
-Per physics step, per hand:
-1. Take the tracked hand target, scaled by arm span and clamped to `maxArmLength` from the head.
-2. Sweep a sphere from the hand's previous virtual position to the target.
-3. If geometry blocks it, the virtual hand stops at the surface and the body moves by the opposite of the blocked motion. The hand slides along the surface by `slipPercentage` of its sideways motion.
-4. If nothing blocks it, the hand is free and does nothing to the body. There is no persistent "stuck" state, so a resting hand exerts no force.
-5. Body movement is sphere-cast so the body can't pass through walls. If the body is wedged and can't follow the shove, the hand lets go.
-6. Real body displacement is recorded every step. While a hand touches, the body takes the recent average velocity x `jumpMultiplier` (if above `velocityLimit`), capped at `maxJumpSpeed`. That momentum carries you after release.
-
-Surface overrides (`SurfaceProperties`): `slipPercentage` (0 = full traction, 1 = ice), `noise` (for AI hearing).
-
-Requirement: walkable geometry uses box/sphere/capsule/convex colliders (needed for penetration resolve).
-
-## 4. Backrooms generation
-- Seeded, deterministic, chunk-based. 4 m cells, 8x8 cells per chunk, ring-streamed around the player.
-- Module prefabs per cell; weighted adjacency rules (WFC only if needed).
-- Low-frequency noise places points of interest: atriums (6-10 m tall), shelf mazes, exit seams.
-- Flood-fill connectivity check per chunk, carve doors if needed, then async NavMesh bake.
-
-| Level | Look | Movement twist |
+## Milestones
+| # | Milestone | Status |
 |---|---|---|
-| L0 Lobby | Yellow wallpaper, fluorescents | Tutorial, low ceilings then first atrium |
-| L1 Storage | Concrete, crates, pipes | Vertical, shelving, pipe swinging |
-| L2 Pipe Works | Narrow, hot | Wall-shimmying, vents |
-| L3 Poolrooms | White tile, water | Slippery, swim drag |
-| L! Run | Red emergency light | Chase, long sprints |
+| M1 | Arm locomotion | done |
+| M2 | Ape avatar, cosmetics, wardrobe, mirror, fur colour | done |
+| M3 | Four-zone map, loot and recycler, doors, glass, ziplines, sinking platforms | done |
+| M4 | Stalker AI with microphone hearing, water predator | done |
+| M5 | Modes: Roam & Loot, Be the Monster, Infection (bots as stand-ins) | done (solo) |
+| M6 | Quest playtest, performance tuning, comfort polish | next |
+| M7 | Multiplayer: room codes and lobby, shared zone state, proximity voice, mute/report, real survivors for the monster mode, monster cam | later |
 
-## 5. Art / lighting / audio
-- 4 m modular kit, trim sheets, SRP-Batcher-friendly materials.
-- Per-module baked lightmaps, emissive unlit light panels, shader-driven flicker, max 1-2 realtime lights, fog to hide streaming.
-- Cell-based visibility culling (BFS through open edges).
-- Audio: area hum, hand-slap squelch, distant footsteps, spatialized entity calls.
+## Multiplayer later: where it plugs in
+- `GameManager` owns zone, mode and respawn; make it server-authoritative.
+- `SurvivorBot` stands in for a remote player; `PlayerMonster` is the controlled-monster ability set.
+- `Noise.Emit` is the one place sounds enter the world: feed it remote players' voice levels too.
+- `Profile` is local; move it behind a service for progression.
+- `LobbyComputer` already shows the room-code and mute/report lines as "online later".
 
-## 6. Entities (original)
-- **Listener** (blind): hunts by sound. Hand slaps are loud.
-- **Watcher** (light-sensitive): freezes in flashlight, advances during flicker.
-- **Crawler** (ceiling): climbing doesn't make you safe.
-State machine: Idle > Wander > Investigate(noise) > Chase > Lose. Max 3 active, sensing at 10 Hz.
-
-## 7. Systems
-Run structure (find exit seam, next level; death resets to L0 with new seed), items (almond water, flashlight, chalk, flare), sanity, journal hub, co-op later (shared seed, host simulates entities, voice).
-
-## 8. Milestones
-| # | Milestone | Done when |
-|---|---|---|
-| M0 | Project setup | Unity 6 URP + OpenXR, builds to Quest, LFS |
-| M1 | **Locomotion prototype** | Climb a whitebox gym; feels good at 90 fps |
-| M2 | Liminal suburb | Pastel hills, houses with beds/food/water, 40 houses, six water towers, day/night cycle, open-air spawn (done; see README) |
-| M3 | Vertical slice | L0 art, lighting, audio, Listener, exit, death/restart |
-| M4 | Content | L1, L2, L!, items, sanity, hub |
-| M5 | Perf and comfort | 72/90 Hz on Quest 3, comfort options |
-| M6 | Co-op (optional) | 2-4 players |
-
-Quest budget: <=150 draw calls, <=300k visible tris, <=2 realtime lights, no realtime shadows, FFR on.
-
-## 9. Risks
-1. Low ceilings fight arm locomotion: design verticality into every chunk; prototype with Backrooms proportions.
-2. Tunneling: always sphere-cast, cap speed.
-3. Motion sickness: no artificial rotation by default, optional vignette.
-4. Procedural lighting looks flat: prove per-module lightmaps in M3, fallback to stylized unlit.
-5. Chunk-stream hitches: pool modules, async bake, spread instantiation.
+## Risks
+1. Quest performance with big zones: chunk culling, merged meshes and no realtime shadows are in; profile early.
+2. Monster nav on a flat grid only; vertical escape (scaffolds, ropes) is the player's advantage by design.
+3. Microphone permission and latency on device.
+4. The sonar's through-wall highlight uses a custom shader (`Shaders/SonarGhost.shader`); verify it on Quest.

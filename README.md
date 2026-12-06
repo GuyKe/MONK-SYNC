@@ -1,70 +1,48 @@
-# MONK-SYNC
+# MONK-SYNC: The Overgrown Sub-Level
 
-Unity VR game: arm-locomotion movement in a procedural Backrooms. See [docs/PLAN.md](docs/PLAN.md).
+A VR horror-platformer and extraction game for Meta Quest, built on **Gorilla Tag-style arm locomotion** (no joystick walking: you push off surfaces, climb, wall-run and leap with your hands). Single-player for now; the code is laid out so multiplayer can be added later (see [docs/PLAN.md](docs/PLAN.md)).
 
 ## Open the project
-1. Unity Hub > Add project from disk > this folder. Use Unity 6 (6000.0.x); it will generate `ProjectSettings` and `.meta` files. Commit the `.meta` files.
-2. Project Settings > Graphics: use a URP asset (Quest: Mobile URP). Player > Android: Vulkan, ARM64, IL2CPP.
-3. XR Plug-in Management > OpenXR (enable Oculus Touch Controller Profile; Meta Quest feature group on Android).
-4. Physics > Fixed Timestep: `0.01111` (90 Hz).
+1. Unity Hub > Add project from disk > this folder. Use Unity 6 (6000.6.x); it generates `ProjectSettings` and `.meta` files. Commit the `.meta` files.
+2. Project Settings > Graphics: a URP asset (Quest: Mobile URP). Player > Android: Vulkan, ARM64, IL2CPP. XR Plug-in Management > OpenXR (Oculus Touch Controller Profile). Physics > Fixed Timestep `0.01111`.
+3. New empty scene, then menu **Monk > Build Overgrown Sub-Level**. It generates the whole game. Save the scene.
 
 ## Build to Quest
-Needs Unity 6000.6.11f1 with Android Build Support (SDK/NDK, OpenJDK). Close the Unity editor first.
-
+Needs Unity 6000.6.11f1 with Android Build Support. Close the editor first.
 ```
-tools/quest.sh                                   # configure, generate scene, build APK, install + launch
-tools/quest.sh build                             # build only -> Builds/MonkSync.apk (log: Builds/build.log)
-ANDROID_SERIAL=<headset-ip>:5555 tools/quest.sh install   # install the last build over Wi-Fi
+tools/quest.sh          # configure, generate the scene, build the APK, install + launch
+tools/quest.sh build    # build only -> Builds/MonkSync.apk
 ```
+The same steps are under **Monk > Quest** (`QuestBuild.cs`). The microphone permission is requested at start (the monsters listen to your voice).
 
-The same steps are in the editor under **Monk > Quest** (`QuestBuild.cs`). Wireless adb: plug in once, `adb tcpip 5555`, then `adb connect <headset-ip>:5555` (resets when the headset reboots).
+## Locomotion (unchanged core)
+`Assets/_Monk/Scripts/Locomotion`: hand-contact propulsion, surface friction/slip (`SurfaceProperties`), arm-span scaling (hold both grips with arms out for 1.5 s). Pushing a hand into geometry moves you the other way; real hand velocity becomes momentum on release. Walkable geometry uses box/sphere/capsule/convex colliders (merged mesh colliders are used for static level geometry and work for hand sweeps).
+Added for the game: `ArmLocomotion.Launch()` (lunges, ziplines) and `Shift()` (moving the rig without dragging the hands).
 
-## M1: locomotion gym
-1. New empty scene, then menu **Monk > Build M1 Locomotion Gym**. It creates the whitebox gym, the rig (`ArmLocomotion`), and `Assets/_Monk/LocomotionProfile.asset`.
-2. Press Play with a headset (Link / Air Link) or build to Quest.
-3. Tune values in the `LocomotionProfile` asset. Select `PlayerRig` to see gizmos: cyan = body, green = stuck hand, magenta = velocity.
+## The map: The Overgrown Sub-Level
+Four zones stacked vertically and joined by shafts you climb (any surface can be grabbed):
 
-Walkable geometry must use box/sphere/capsule/convex colliders (body penetration resolve needs them).
+1. **Canopy Sanctuary (safe social hub, top):** a sunlit hollowed-out redwood stump with catwalks. Stations: **Cosmetic Wardrobe**, a **Mirror**, the **Fur Colour terminal**, the **Daily Quest board**, the **Lobby Computer** (pick mode and zone, comfort settings), a **parkour warm-up course**, and the **drop-chute** to the base. Nothing can hurt you here.
+2. **Abandoned Research Base (upper extraction zone):** a decaying brutalist concrete facility (rooms and corridors), flickering fluorescent lights, scaffolding and crates to climb, **glass windows you can smash through** (very loud), low **vent ducts** for tight escapes, a heavy **blast door and lift** back to the canopy, and the **Loot Recycler** beside it. A keycard hides in a far room; the **keycard hatch** in the vault room leads down.
+3. **Flooded Abyss (hazard crossing):** a sunken hall of murky water. Cross on **metal platforms that tilt and sink two seconds after you touch them**. Fall in and an **aquatic predator** rapidly closes in on the splash.
+4. **Deep Mines and Crystal Caverns (high risk):** pitch-black winding tunnels lit only by glowing crystals, **timber supports** to pinch-climb, **ropes** and **ziplines** (touch the handle). The best loot (gold bars, glowing relics, diamonds) is here, guarded by roaming monsters.
 
-Tests: Window > General > Test Runner > EditMode.
+## The loop: Roam & Loot
+Grab loot and keycards by touching them (it makes a little noise), carry it out, and touch the **Recycler** to turn it into coins and XP. Get caught and you lose what you carry and wake up in the hub. Coins buy cosmetics (hard hats, miner helmet with lamp, goggles, badges, walkie-talkie, wrist monitor, flashlight); levels unlock more. Daily quests give coins.
 
-## Locomotion rules
-- **Hand-contact propulsion:** pushing a hand into geometry moves the body the opposite way; real hand velocity becomes momentum when the last hand lets go.
-- **No legs / no stick walking:** there is no thumbstick locomotion. The avatar is a torso and arms (`UpperBodyAvatar`).
-- **Surface slip:** `SurfaceProperties.slipPercentage` (0 = rough bark, full traction; 1 = ice, hands slide). Presets: Rough, Normal, Smooth, Slick, Ice. The gym's north wall has one strip per preset.
-- **Arm-span scaling:** hold both grips with arms stretched out for 1.5 s (`ArmSpanCalibrator`). Hand reach scales by `referenceArmSpan / measuredSpan`, saved in PlayerPrefs.
+## The stalker and sound
+A tall, emaciated, subterranean monster (about 5,500 triangles) patrols the corridors with heavy footsteps and guttural clicking, **investigates noises** and **chases what it sees**. It **hears your microphone**: if you talk or scream loudly it snaps its head toward you and sprints (faster than arm-walking), so wall-run, pinch-climb and juke corners to escape. Smashing glass, splashing into water and hard landings are loud too (`Noise.cs`).
 
-## The game: Backrooms with a gun
+## Modes (from the lobby computer)
+- **Roam & Loot:** the extraction loop above.
+- **Be the Monster:** you become the stalker (faster, **Lunge** on B, **Sonar Ping** on A with a 45 s cooldown that makes survivors glow through walls) and hunt survivors for 2 minutes. (Survivors are bots until multiplayer exists.)
+- **Infection:** classic tag on the parkour map: Mutant Apes (glowing, slightly faster) hunt survivors and you; last 3 minutes.
+Vote on a zone (Research Base or Deep Mines).
 
-Menu **Monk > Build Liminal Suburb** (empty scene, URP assigned) builds everything; save the scene afterwards. **(new random layout)** builds a different seed. (The menu item keeps its old name because the Quest build calls it.)
+## Comfort and safety
+Snap (30 or 45 degrees), smooth or no turning on the right thumbstick; a boundary warning when your real head nears the play-area edge; mic sensitivity; the flashlight toggles with A. Mute and report wristbands, voice chat and room codes are planned for the multiplayer phase (the lobby computer shows them as "online later").
 
-### Main menu (2D)
-At start, after the loading screen, a flat menu panel appears in front of you. Point with the **laser** from your right glove and pull the right trigger. Choose a mode (the game is paused while the menu is open):
-- **Unlimited** (Level 0): infinite health and infinite ammo (you still have to reload).
-- **Survival** (Level 37, the Poolrooms): finite ammo that you have to find, and you can die. When you die the menu comes back.
-Volume and Speed (arm launch strength) buttons are on the panel.
+## The ape
+A legless, chunky ape built from low-poly shapes (about 3,000 triangles; budget 8,000): oversized muscular forearms, big flat palms with blunt fingers and a bright contact pad, huge eyes, a rounded snout, a rounded lower abdomen. The head and hands drive the torso's tilt and lean. Sockets on the head, face, chest and wrists hold cosmetics; the fur colour is a material slot.
 
-### The gun shop (your safe room, Level 0)
-You start inside a sealed room in the middle of Level 0 with **three sliding glass doors**, a **poster about the Crawler** (a monster), and a **counter** with a clerk behind it, a survivor in a red **GUNS** cap. Walk up to him and a menu pops up: use the laser to buy a gun with coins. The shop is **safe**: monsters cannot enter and give up the chase if you are inside. Step outside and they come for you.
-
-### Guns and controls
-- You start with a **Glock**. Others to buy: Revolver, SMG, Shotgun, Rifle, Sniper (`GunDefs.cs`).
-- **Right trigger** fire, **B** reload, **A** switch to the next gun you own. A small readout above the gun shows its name and ammo. Reloading takes a moment; an empty magazine reloads when you pull the trigger.
-- Coins: you start with 300; shooting monsters earns more (Bacteria 20, Crawlers 15).
-
-### Level 0 (unlimited)
-A 480 m x 480 m, ~600-room maze of yellowed diamond wallpaper, damp carpet, low ceilings and humming fluorescent tubes (`Level0Layout.cs`). Pairs of far-apart doorways are secretly linked, so walking in a straight line puts you somewhere else. Outside the shop:
-- **Bacteria:** tall black stick-figure humanoids (5 hits): a visible ribcage and spine, jointed limbs, long thin fingers, a smooth faceless head that tilts and twitches.
-- **Crawlers:** low, pale, fast, on all fours (3 hits): ribbed body with a spine ridge, a skull with sunken eyes and a lower jaw full of teeth that snaps open when they chase, long spider-like limbs with dark claws. Monsters find you by path-finding through the maze and come back some time after they are shot.
-
-### Level 37: the Poolrooms (survival)
-A 960 m x 960 m marble complex of deep pools, shallow wading pools and dry halls, with fog, skylights and a quiet hum (`PoolLayout.cs`). You carry your guns but have little spare ammo: pick up **ammo boxes** (walk over them) in the dry halls. Bacteria and Crawlers hunt you here too, and your health, hunger and thirst matter: find almond water, fruit, bread and tins. Three friendly little survivors, **Bob**, **No I'm Bob** and **I'm actually Bob**, wander about.
-
-### Character
-The survivor model (`HazmatModel.cs`): a legless, bean-shaped hazmat suit with a hood, respirator and cyan visor, very long arms and chunky three-fingered gloves. It is your body, the clerk, and the loading-screen figure.
-
-### What was removed
-The village, the 3D main-menu hall, the cosmetics room, the gamemode statues and the vote lobby are no longer part of the game (the village's runtime scripts are still in the repo; its builders are in git history).
-
-### Performance
-Big levels are built in chunks and only the ones near you are switched on. If Quest struggles, reduce the fog distance or `ChunkVisibility.radius`.
+Tests: Window > General > Test Runner > EditMode (locomotion history, grid layouts, model triangle budgets).

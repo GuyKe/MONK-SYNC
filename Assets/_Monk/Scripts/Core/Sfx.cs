@@ -1,0 +1,56 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Monk.Core
+{
+    /// <summary>Every sound is synthesised, so the project needs no audio files.</summary>
+    public static class Sfx
+    {
+        private const int Rate = 22050;
+        private const float Tau = Mathf.PI * 2f;
+        private static readonly Dictionary<string, AudioClip> Cache = new Dictionary<string, AudioClip>();
+
+        private static AudioClip Make(string name, float seconds, Func<int, float, float> f, bool loop = false)
+        {
+            if (Cache.TryGetValue(name, out var c) && c != null) return c;
+            int n = Mathf.RoundToInt(seconds * Rate);
+            var d = new float[n];
+            float peak = 1e-4f;
+            for (int i = 0; i < n; i++) { d[i] = f(i, i / (float)Rate); peak = Mathf.Max(peak, Mathf.Abs(d[i])); }
+            for (int i = 0; i < n; i++) d[i] *= 0.9f / peak;
+            var clip = AudioClip.Create(name, n, 1, Rate, false);
+            clip.SetData(d, 0);
+            return Cache[name] = clip;
+        }
+
+        private static float S(float f, float t, float p = 0f) => Mathf.Sin(Tau * f * t + p);
+        private static System.Random Rng(int seed) => new System.Random(seed);
+        private static float Nz(System.Random r) => (float)r.NextDouble() * 2f - 1f;
+
+        public static AudioClip Click() { var r = Rng(1); return Make("click", 0.06f, (i, t) => (Nz(r) * 0.5f + S(1800, t)) * Mathf.Exp(-t * 90f)); }
+        public static AudioClip Coin() => Make("coin", 0.3f, (i, t) => (S(1320, t) + 0.6f * S(1980, t)) * Mathf.Exp(-t * 9f));
+        public static AudioClip Pickup() => Make("pickup", 0.25f, (i, t) => S(520 + 900 * t, t) * Mathf.Exp(-t * 10f));
+        public static AudioClip Deny() => Make("deny", 0.25f, (i, t) => (S(150, t) + 0.5f * S(158, t)) * Mathf.Exp(-t * 6f));
+
+        public static AudioClip Footstep() { var r = Rng(2); float lp = 0f; return Make("step", 0.28f, (i, t) => { lp += (Nz(r) - lp) * 0.08f; return (lp * 3f + S(60, t) * 0.6f) * Mathf.Exp(-t * 16f); }); }
+        public static AudioClip Clicking() { var r = Rng(3); return Make("clicking", 0.7f, (i, t) => { float g = (t % 0.18f) < 0.02f ? 1f : 0f; return (Nz(r) * 0.4f + S(900 + 400 * Mathf.Sin(t * 7f), t)) * g * Mathf.Exp(-(t % 0.18f) * 60f); }); }
+        public static AudioClip Growl() { var r = Rng(4); return Make("growl", 1.2f, (i, t) => (S(70 + 15 * Mathf.Sin(t * 9f), t) + 0.4f * Nz(r) * (0.5f + 0.5f * Mathf.Sin(t * 40f))) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.2f))); }
+        public static AudioClip Roar() { var r = Rng(5); return Make("roar", 1.6f, (i, t) => (S(110 - 30 * t, t) + 0.7f * Nz(r) * (0.6f + 0.4f * S(30, t))) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.6f))); }
+        public static AudioClip Sonar() => Make("sonar", 1.4f, (i, t) => S(420 - 260 * t, t) * Mathf.Exp(-t * 2.6f));
+        public static AudioClip Lunge() { var r = Rng(6); float lp = 0f; return Make("lunge", 0.5f, (i, t) => { lp += (Nz(r) - lp) * 0.25f; return lp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)); }); }
+        public static AudioClip Glass() { var r = Rng(7); return Make("glass", 0.9f, (i, t) => { float n = Nz(r); return (n * Mathf.Exp(-t * 7f) + 0.5f * S(3200 + 800 * n, t) * Mathf.Exp(-t * 18f)); }); }
+        public static AudioClip Splash() { var r = Rng(8); float lp = 0f; return Make("splash", 0.6f, (i, t) => { float n = Nz(r); float hp = n - lp; lp += (n - lp) * 0.2f; return hp * Mathf.Exp(-t * 7f); }); }
+        public static AudioClip Thud() { var r = Rng(9); float lp = 0f; return Make("thud", 0.3f, (i, t) => { lp += (Nz(r) - lp) * 0.05f; return (S(55, t) + lp * 2f) * Mathf.Exp(-t * 14f); }); }
+        public static AudioClip Slam() { var r = Rng(10); float lp = 0f; return Make("slam", 1.2f, (i, t) => { lp += (Nz(r) - lp) * 0.04f; return (S(42, t) * 1.2f + lp * 3f) * Mathf.Exp(-t * 4f); }); }
+        public static AudioClip Beep() => Make("beep", 0.12f, (i, t) => S(880, t) * Mathf.Exp(-t * 20f));
+        public static AudioClip Whoosh() { var r = Rng(11); float lp = 0f; return Make("whoosh", 0.5f, (i, t) => { lp += (Nz(r) - lp) * 0.1f; return lp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)); }); }
+
+        /// <summary>Wind in the redwood canopy, looping.</summary>
+        public static AudioClip Wind() { var r = Rng(12); float lp = 0f; return Make("wind", 4f, (i, t) => { lp += (Nz(r) - lp) * 0.02f; return lp * (0.6f + 0.4f * S(0.5f, t)); }); }
+        /// <summary>Concrete-facility room tone: a low hum and the odd tick, looping.</summary>
+        public static AudioClip Hum() => Make("hum", 1f, (i, t) => 0.5f * S(50, t) + 0.3f * S(100, t, 0.4f) + 0.1f * S(150, t));
+        public static AudioClip Drip() => Make("drip", 0.35f, (i, t) => S(1400 - 700 * t, t) * Mathf.Exp(-t * 22f));
+        public static AudioClip CaveRumble() { var r = Rng(13); float lp = 0f; return Make("cave", 4f, (i, t) => { lp += (Nz(r) - lp) * 0.012f; return lp * 4f + 0.2f * S(37, t); }); }
+    }
+}

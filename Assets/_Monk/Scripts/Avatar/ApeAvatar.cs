@@ -1,0 +1,74 @@
+using Monk.Core;
+using Monk.Locomotion;
+using UnityEngine;
+
+namespace Monk.Avatar
+{
+    /// <summary>
+    /// Your body: the ape, driven by the VR head and the (surface-pinned) virtual hands. The head and hands move the
+    /// torso, which tilts with your head and leans into your momentum. There are no legs.
+    /// </summary>
+    public class ApeAvatar : MonoBehaviour
+    {
+        public ArmLocomotion locomotion;
+
+        public ApeMaterials Materials { get; private set; }
+        public ApeRig Rig { get; private set; }
+        public Transform BodyRoot => Rig.bodyRoot;
+        public Transform HandL => Rig.handL;
+        public Transform HandR => Rig.handR;
+
+        private Quaternion _tilt = Quaternion.identity;
+        private GameObject _container;
+
+        private void Awake()
+        {
+            Materials = ApeMaterials.Create(Profile.Fur);
+            _container = new GameObject("Ape Avatar");
+            Rig = ApeModel.Build(_container.transform, Materials);
+        }
+
+        private void Start()
+        {
+            var cam = locomotion.head.GetComponent<Camera>();
+            if (cam != null) cam.cullingMask &= ~(1 << ApeModel.HiddenLayer);
+            Rig.headRoot.SetParent(locomotion.head, false);
+            Rig.headRoot.localPosition = new Vector3(0f, 0f, -0.03f);
+            Rig.headRoot.localRotation = Quaternion.identity;
+            foreach (var v in new[] { locomotion.leftVisual, locomotion.rightVisual })
+                if (v != null && v.TryGetComponent<Renderer>(out var r)) r.enabled = false;
+            Profile.Changed += OnProfile;
+        }
+
+        private void OnDestroy() { Profile.Changed -= OnProfile; if (_container != null) Destroy(_container); }
+        private void OnProfile() { if (Materials != null) Materials.SetFur(Profile.Fur); }
+
+        public void SetVisible(bool on) { if (_container != null) _container.SetActive(on); if (Rig != null) Rig.headRoot.gameObject.SetActive(on); }
+
+        private void LateUpdate()
+        {
+            if (Rig == null || locomotion == null || locomotion.head == null) return;
+            Transform head = locomotion.head;
+            Vector3 fwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.ProjectOnPlane(head.up, Vector3.up);
+            Quaternion yaw = Quaternion.LookRotation(fwd.normalized, Vector3.up);
+
+            // The torso tilts with your head pitch and leans into the way you are moving.
+            Vector3 v = Quaternion.Inverse(yaw) * locomotion.Velocity;
+            float pitch = Mathf.Clamp(Vector3.SignedAngle(Vector3.ProjectOnPlane(head.forward, head.right), fwd.normalized, head.right) * -0.35f, -25f, 35f);
+            Quaternion target = Quaternion.Euler(pitch + Mathf.Clamp(v.z * 2.5f, -25f, 30f), 0f, Mathf.Clamp(-v.x * 2.5f, -20f, 20f));
+            _tilt = Quaternion.Slerp(_tilt, target, 1f - Mathf.Exp(-10f * Time.deltaTime));
+
+            Transform b = Rig.bodyRoot;
+            b.rotation = yaw * _tilt;
+            b.position = head.position + yaw * new Vector3(0f, -0.33f, -0.07f);
+
+            Vector3 sl = b.TransformPoint(Rig.shoulderL), sr = b.TransformPoint(Rig.shoulderR);
+            Vector3 hl = locomotion.leftVisual.position, hr = locomotion.rightVisual.position;
+            Rig.armL.Pose(sl, hl, b.rotation * new Vector3(-0.4f, -1f, -0.5f));
+            Rig.armR.Pose(sr, hr, b.rotation * new Vector3(0.4f, -1f, -0.5f));
+            Rig.handL.SetPositionAndRotation(hl, locomotion.leftVisual.rotation);
+            Rig.handR.SetPositionAndRotation(hr, locomotion.rightVisual.rotation);
+        }
+    }
+}
