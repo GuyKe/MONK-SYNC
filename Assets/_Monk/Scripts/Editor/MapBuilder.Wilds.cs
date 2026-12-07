@@ -173,34 +173,82 @@ namespace Monk.EditorTools
                 return y;
             }
 
-            // the start: on top of the forest, in the south
+            // the top layer: the forest is a grass pit ringed by a high grassy rim. Everything standing on an up-facing surface is collected, and
+            // the start is a flat patch on the highest of them (the rim), nearest the middle of the forest.
+            Bounds fb = model != null ? BoundsOf(model) : new Bounds(c, new Vector3(60f, 4f, 60f));
+            var tops = new List<Vector3>(); float topY = float.NegativeInfinity;
+            for (float x = fb.min.x + 1f; x < fb.max.x - 1f; x += 2f)
+                for (float z = fb.min.z + 1f; z < fb.max.z - 1f; z += 2f)
+                    foreach (var h in Physics.RaycastAll(new Vector3(x, fb.max.y + 5f, z), Vector3.down, fb.size.y + 12f, ~0, QueryTriggerInteraction.Ignore))
+                        if (h.normal.y > 0.85f) { tops.Add(h.point); topY = Mathf.Max(topY, h.point.y); }
+            float NearGround(Vector3 p)
+            {
+                return Physics.Raycast(p + Vector3.up * 4f, Vector3.down, out var gh, 10f, ~0, QueryTriggerInteraction.Ignore) ? gh.point.y : float.NaN;
+            }
+            bool FlatPatch(Vector3 p, float r, float tol)
+            {
+                foreach (var o in new[] { new Vector2(r, 0f), new Vector2(-r, 0f), new Vector2(0f, r), new Vector2(0f, -r) })
+                {
+                    float y = NearGround(p + new Vector3(o.x, 0f, o.y));
+                    if (float.IsNaN(y) || Mathf.Abs(y - p.y) > tol) return false;
+                }
+                return !Physics.CheckCapsule(p + Vector3.up * 0.45f, p + Vector3.up * 1.7f, 0.35f, ~0, QueryTriggerInteraction.Ignore);
+            }
+            var rim = new List<Vector3>();
+            foreach (var p in tops) if (p.y > topY - 2.5f && FlatPatch(p, 1f, 0.3f)) rim.Add(p);
+            if (rim.Count == 0) foreach (var p in tops) if (p.y > topY - 2.5f) rim.Add(p);
+            Vector3 start = new Vector3(c.x, 0f, c.z - 10f);
+            if (rim.Count > 0)
+            {
+                start = rim[0];
+                foreach (var p in rim) if ((p - c).sqrMagnitude < (start - c).sqrMagnitude) start = p;
+            }
+            else Debug.LogWarning("No surface found in the forest model: check that it imported with colliders.");
             var spawn = new GameObject("Forest Spawn").transform; spawn.SetParent(g, false);
-            spawn.position = new Vector3(c.x, GroundY(c.x, c.z - 10f) + 0.05f, c.z - 10f);
+            spawn.position = start + Vector3.up * 0.05f;
 
-            // the tunnel: a rock mouth in the north of the forest, a lit passage running out to the north, and its far end takes you to the cave
+            // the tunnel: on the top layer too, 12 to 30 m from the start, on the flattest ground there, running outward from the middle of the forest
             float w = 4.4f, h = 3.2f, len = 12f, t = 1.2f;
-            Vector3 mouth = c + new Vector3(0f, 0f, 8f);
-            float floorY = Highest(mouth, Vector3.forward, len);
+            Vector3 mouth = start; float bestSpread = float.MaxValue; Vector3 dir = Vector3.forward; float floorY = start.y;
+            foreach (var p in rim)
+            {
+                float dist = (new Vector3(p.x, 0f, p.z) - new Vector3(start.x, 0f, start.z)).magnitude;
+                if (dist < 12f || dist > 30f) continue;
+                Vector3 d = new Vector3(p.x - c.x, 0f, p.z - c.z); if (d.sqrMagnitude < 1f) continue; d.Normalize();
+                float lo = float.MaxValue, hi = float.MinValue; bool ok = true;
+                for (float f = 0f; f <= len && ok; f += 2f)
+                    for (float sd = -(w * 0.5f + t); sd <= w * 0.5f + t + 0.01f; sd += 2.2f)
+                    {
+                        float y = NearGround(p + d * f + Vector3.Cross(Vector3.up, d) * sd);
+                        if (float.IsNaN(y)) { ok = false; break; }
+                        lo = Mathf.Min(lo, y); hi = Mathf.Max(hi, y);
+                    }
+                if (ok && hi - lo < bestSpread) { bestSpread = hi - lo; mouth = p; dir = d; floorY = hi; }
+            }
+            if (bestSpread == float.MaxValue) { mouth = start + new Vector3(0f, 0f, 14f); dir = Vector3.forward; floorY = mouth.y; Debug.LogWarning("No flat ground found for the tunnel: it is placed near the start and may be buried. Check the forest model."); }
+            var rot = Quaternion.LookRotation(dir);
+            Vector3 W(float x, float y, float z) => new Vector3(mouth.x, floorY, mouth.z) + rot * new Vector3(x, y, z);
             var tg = Group(g, "Cave Tunnel");
-            Box(tg, "Tunnel Floor", new Vector3(mouth.x, floorY - 0.5f, mouth.z + len * 0.5f), new Vector3(w + 2f * t, 1f, len), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
+            void Part(string n, Vector3 centre, Vector3 size) => RBox(tg, n, W(centre.x, centre.y, centre.z), size, rot, rock, 2f, true, SurfaceKind.Concrete, 0.04f);
+            Part("Tunnel Floor", new Vector3(0f, -0.5f, len * 0.5f), new Vector3(w + 2f * t, 1f, len));
             foreach (float sx in new[] { -1f, 1f })
-                Box(tg, "Tunnel Wall", new Vector3(mouth.x + sx * (w * 0.5f + t * 0.5f), floorY + h * 0.5f + 0.4f, mouth.z + len * 0.5f), new Vector3(t, h + 1.2f, len), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
-            Box(tg, "Tunnel Roof", new Vector3(mouth.x, floorY + h + 0.5f, mouth.z + len * 0.5f), new Vector3(w + 2f * t, 1f, len), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
-            Box(tg, "Tunnel Back", new Vector3(mouth.x, floorY + h * 0.5f + 0.4f, mouth.z + len + t * 0.5f), new Vector3(w + 2f * t, h + 1.2f, t), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
-            Box(tg, "Mouth Lintel", new Vector3(mouth.x, floorY + h + 1.1f, mouth.z - 0.4f), new Vector3(w + 3.2f * t, 1.4f, 1.6f), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
+                Part("Tunnel Wall", new Vector3(sx * (w * 0.5f + t * 0.5f), h * 0.5f + 0.4f, len * 0.5f), new Vector3(t, h + 1.2f, len));
+            Part("Tunnel Roof", new Vector3(0f, h + 0.5f, len * 0.5f), new Vector3(w + 2f * t, 1f, len));
+            Part("Tunnel Back", new Vector3(0f, h * 0.5f + 0.4f, len + t * 0.5f), new Vector3(w + 2f * t, h + 1.2f, t));
+            Part("Mouth Lintel", new Vector3(0f, h + 1.1f, -0.4f), new Vector3(w + 3.2f * t, 1.4f, 1.6f));
             for (float z = 2f; z < len - 1f; z += 4.5f)
             {
-                Spot(tg, "Tunnel Lamp", new Vector3(mouth.x, floorY + h - 0.4f, mouth.z + z), new Color(1f, 0.72f, 0.4f), 1.4f, 7f);
-                Box(tg, "Tunnel Bulb", new Vector3(mouth.x, floorY + h - 0.25f, mouth.z + z), new Vector3(0.2f, 0.12f, 0.2f), A.TungstenBulb, 1f, false);
+                Spot(tg, "Tunnel Lamp", W(0f, h - 0.4f, z), new Color(1f, 0.72f, 0.4f), 1.4f, 7f);
+                RBox(tg, "Tunnel Bulb", W(0f, h - 0.25f, z), new Vector3(0.2f, 0.12f, 0.2f), rot, A.TungstenBulb, 1f, false);
             }
-            Text(tg, "THE CAVES", new Vector3(mouth.x, floorY + h + 1.1f, mouth.z - 1.22f), 0.5f, new Color(1f, 0.85f, 0.55f), Quaternion.LookRotation(Vector3.back));
+            Text(tg, "THE CAVES", W(0f, h + 1.1f, -1.22f), 0.5f, new Color(1f, 0.85f, 0.55f), Quaternion.LookRotation(-dir));
             var end = new GameObject("Tunnel End"); end.transform.SetParent(tg, false);
-            end.transform.position = new Vector3(mouth.x, floorY + 1.4f, mouth.z + len - 1f);
+            end.transform.SetPositionAndRotation(W(0f, 1.4f, len - 1f), rot);
             tunnelIn = end.AddComponent<TunnelPortal>(); tunnelIn.size = new Vector3(w, 2.8f, 2f); tunnelIn.message = "THE CAVES";
             tunnelOut = new GameObject("Tunnel Mouth Exit").transform; tunnelOut.SetParent(tg, false);
-            tunnelOut.position = new Vector3(mouth.x, floorY + 0.05f, mouth.z - 3f);
+            tunnelOut.position = W(0f, 0.05f, -3f);
 
-            zone = new Bounds(c + new Vector3(0f, 25f, 0f), new Vector3(110f, 90f, 110f));
+            zone = fb; zone.Expand(new Vector3(30f, 30f, 30f));
             return spawn;
         }
 
