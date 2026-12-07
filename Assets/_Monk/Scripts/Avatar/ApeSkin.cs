@@ -13,6 +13,12 @@ namespace Monk.Avatar
     public static class ApeSkin
     {
         public const float ArmReach = 0.96f;                   // shoulder to wrist, metres (the old ape's upper arm + forearm)
+        // shoulder, elbow, wrist bones (left then right) for the models we know; the first set found in the model is used
+        private static readonly string[][] ArmNames =
+        {
+            new[] { "Bone_004_L", "Bone_005_L", "Bone_006_L", "Bone_004_R", "Bone_005_R", "Bone_006_R" },
+            new[] { "Bone.005.L", "Bone.006.L", "Bone.007.L", "Bone.005.R", "Bone.006.R", "Bone.007.R" },
+        };
         private static readonly Vector3 FaceTarget = new Vector3(0f, 0.47f, 0.12f);      // where the middle of the face ends up, in body space
 
         /// <summary>Returns the rig, or null when the model does not have the bones we need (the caller then builds the procedural ape).</summary>
@@ -27,11 +33,19 @@ namespace Monk.Avatar
             model.name = "Gorilla";
             foreach (var a in model.GetComponentsInChildren<Animator>(true)) a.enabled = false;      // we pose the bones ourselves
 
-            var smr = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
-            Transform Bone(string n) => Find(model.transform, n);
-            Transform u0 = Bone("Bone.005.L"), f0 = Bone("Bone.006.L"), h0 = Bone("Bone.007.L");
-            Transform u1 = Bone("Bone.005.R"), f1 = Bone("Bone.006.R"), h1 = Bone("Bone.007.R");
-            if (smr == null || smr.sharedMesh == null || u0 == null || f0 == null || h0 == null || u1 == null || f1 == null || h1 == null)
+            // the body mesh is the skinned renderer with the most materials (a model may also have separate arm meshes)
+            var smrs = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            SkinnedMeshRenderer smr = null;
+            foreach (var r in smrs)
+                if (r.sharedMesh != null && (smr == null || r.sharedMesh.subMeshCount > smr.sharedMesh.subMeshCount || (r.sharedMesh.subMeshCount == smr.sharedMesh.subMeshCount && r.sharedMesh.vertexCount > smr.sharedMesh.vertexCount))) smr = r;
+            Transform u0 = null, f0 = null, h0 = null, u1 = null, f1 = null, h1 = null;
+            foreach (var set in ArmNames)
+            {
+                u0 = Find(model.transform, set[0]); f0 = Find(model.transform, set[1]); h0 = Find(model.transform, set[2]);
+                u1 = Find(model.transform, set[3]); f1 = Find(model.transform, set[4]); h1 = Find(model.transform, set[5]);
+                if (u0 != null && f0 != null && h0 != null && u1 != null && f1 != null && h1 != null) break;
+            }
+            if (smr == null || u0 == null || f0 == null || h0 == null || u1 == null || f1 == null || h1 == null)
             {
                 Object.DestroyImmediate(body.gameObject);
                 return null;
@@ -64,20 +78,40 @@ namespace Monk.Avatar
             int furSub = 0;
             for (int i = 1; i < subs; i++) if (count[i] > count[furSub]) furSub = i;
             int faceSub = -1, chestSub = -1;
-            for (int i = 0; i < subs; i++)
+            var named = smr.sharedMaterials;
+            for (int i = 0; i < subs && i < named.Length; i++)
             {
-                if (i == furSub) continue;
-                float y = body.InverseTransformPoint(smr.transform.TransformPoint(centre[i])).y;
-                if (faceSub < 0 || y > body.InverseTransformPoint(smr.transform.TransformPoint(centre[faceSub])).y) { chestSub = faceSub; faceSub = i; }
-                else chestSub = i;
+                string n = named[i] != null ? named[i].name.ToLowerInvariant() : "";
+                if (n.Contains("face")) faceSub = i;
+                else if (n.Contains("chest") || n.Contains("patch") || n.EndsWith("_1")) chestSub = i;
+            }
+            if (faceSub < 0)        // unnamed materials: the face is the highest of the small patches
+            {
+                chestSub = -1;
+                for (int i = 0; i < subs; i++)
+                {
+                    if (i == furSub) continue;
+                    float y = body.InverseTransformPoint(smr.transform.TransformPoint(centre[i])).y;
+                    if (faceSub < 0 || y > body.InverseTransformPoint(smr.transform.TransformPoint(centre[faceSub])).y) { chestSub = faceSub; faceSub = i; }
+                    else chestSub = i;
+                }
             }
             BuildMaterials(m);
             var mats = new Material[subs];
             for (int i = 0; i < subs; i++) mats[i] = i == faceSub ? m.face : i == chestSub ? m.chest : m.fur;
             smr.sharedMaterials = mats;
-            smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            smr.receiveShadows = false;
-            smr.updateWhenOffscreen = true;                    // the arms reach far outside the bind-pose bounds
+            foreach (var r in smrs)
+            {
+                if (r != smr && r.sharedMesh != null)
+                {
+                    var plain = new Material[Mathf.Max(1, r.sharedMesh.subMeshCount)];
+                    for (int i = 0; i < plain.Length; i++) plain[i] = m.fur;
+                    r.sharedMaterials = plain;
+                }
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                r.updateWhenOffscreen = true;                  // the arms reach far outside the bind-pose bounds
+            }
 
             // 3. turn the face to +Z, then put the face where the headset is
             Vector3 faceDir = Vector3.forward;
@@ -150,7 +184,7 @@ namespace Monk.Avatar
             m.texBoost = 1.55f;
             if (furTex != null) m.fur.mainTexture = furTex;
             m.chest = Ps1.Make(Color.white, 5, 0.2f, null, true);
-            if (chestTex != null) m.chest.mainTexture = chestTex;
+            if (chestTex != null || furTex != null) m.chest.mainTexture = chestTex != null ? chestTex : furTex;
             m.face = Ps1.Make(Color.white, 5, 0.2f, null, true);
             if (faceTex != null) m.face.mainTexture = faceTex;
             m.SetFur(furColour);
