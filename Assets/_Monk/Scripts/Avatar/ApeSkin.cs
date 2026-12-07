@@ -128,13 +128,15 @@ namespace Monk.Avatar
                 holder.localPosition += FaceTarget - faceNow;
             }
 
-            SplitHead(smr, body, FaceTarget.y - 0.12f, 0.22f);
+            SplitHead(smr, body, FaceTarget.y - 0.1f, 0.2f, new[] { u0, u1 });
 
             // 4. skeleton: which arm is on which side is read from where the bones are, not from their names
             bool swap = body.InverseTransformPoint(u0.position).x > body.InverseTransformPoint(u1.position).x;
             Transform ul = swap ? u1 : u0, fl = swap ? f1 : f0, hl = swap ? h1 : h0;
             Transform ur = swap ? u0 : u1, fr = swap ? f0 : f1, hr = swap ? h0 : h1;
             rig.bodyRoot = body;
+            rig.upright = true;                                 // this body does not hunch or lean
+            rig.neckOffset = new Vector3(0f, -0.17f, -0.14f);   // the eyes (middle of the face) sit exactly on the headset
             rig.shoulderL = body.InverseTransformPoint(ul.position);
             rig.shoulderR = body.InverseTransformPoint(ur.position);
             rig.armL = MakeArm(body, ul, fl, hl);
@@ -162,9 +164,24 @@ namespace Monk.Avatar
         /// The head is part of the one skinned mesh, so it is split off: the triangles of the head and neck go to a second renderer on the hidden layer (your own camera does not
         /// draw it, so you are not looking out from inside your own skull; the mirror and everyone else still see it), and the rest stays on the body.
         /// </summary>
-        private static void SplitHead(SkinnedMeshRenderer smr, Transform body, float minY, float halfWidth)
+        private static void SplitHead(SkinnedMeshRenderer smr, Transform body, float minY, float halfWidth, Transform[] armRoots)
         {
             var src = smr.sharedMesh;
+            var weights = src.boneWeights;
+            var bones = smr.bones;
+            var armBone = new bool[bones.Length];
+            for (int i = 0; i < bones.Length; i++)
+                foreach (var root in armRoots) if (bones[i] != null && bones[i].IsChildOf(root)) armBone[i] = true;
+            bool ArmVertex(int v)        // a vertex mostly moved by an arm bone is part of the shoulder or arm, never the head
+            {
+                if (weights == null || v >= weights.Length) return false;
+                var w = weights[v];
+                int best = w.boneIndex0; float bw = w.weight0;
+                if (w.weight1 > bw) { best = w.boneIndex1; bw = w.weight1; }
+                if (w.weight2 > bw) { best = w.boneIndex2; bw = w.weight2; }
+                if (w.weight3 > bw) { best = w.boneIndex3; }
+                return best >= 0 && best < armBone.Length && armBone[best];
+            }
             var verts = src.vertices;
             var at = new Vector3[verts.Length];
             for (int i = 0; i < verts.Length; i++) at[i] = body.InverseTransformPoint(smr.transform.TransformPoint(verts[i]));
@@ -178,7 +195,8 @@ namespace Monk.Avatar
                 for (int t = 0; t + 2 < tri.Length; t += 3)
                 {
                     Vector3 c = (at[tri[t]] + at[tri[t + 1]] + at[tri[t + 2]]) / 3f;
-                    var dst = c.y > minY && Mathf.Abs(c.x) < halfWidth ? h : b;
+                    bool arm = ArmVertex(tri[t]) || ArmVertex(tri[t + 1]) || ArmVertex(tri[t + 2]);
+                    var dst = !arm && c.y > minY && Mathf.Abs(c.x) < halfWidth ? h : b;
                     dst.Add(tri[t]); dst.Add(tri[t + 1]); dst.Add(tri[t + 2]);
                 }
                 headMesh.SetTriangles(h, s); bodyMesh.SetTriangles(b, s);

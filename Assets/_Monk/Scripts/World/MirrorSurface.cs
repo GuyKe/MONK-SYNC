@@ -29,6 +29,14 @@ namespace Monk.World
             _cam.backgroundColor = background;
             _cam.cullingMask = ~(1 << MirrorLayer);
             _cam.allowHDR = false; _cam.allowMSAA = false; _cam.enabled = false;
+            // URP: no shadows, post-processing or extra textures for the mirror view (an off-axis frustum striped the shadow cascades)
+            var urpType = System.Type.GetType("UnityEngine.Rendering.Universal.UniversalAdditionalCameraData, Unity.RenderPipelines.Universal.Runtime");
+            if (urpType != null)
+            {
+                var data = go.AddComponent(urpType);
+                foreach (var prop in new[] { "renderShadows", "renderPostProcessing", "requiresDepthTexture", "requiresColorTexture" })
+                    urpType.GetProperty(prop)?.SetValue(data, false);
+            }
             var mat = new Material(mirrorMaterial) { mainTexture = _rt };
             mat.mainTextureScale = new Vector2(-1f, 1f);
             mat.mainTextureOffset = new Vector2(1f, 0f);

@@ -176,6 +176,8 @@ namespace Monk.Avatar
         public Transform bodyRoot, headRoot, handL, handR;
         public ArmRig armL, armR;
         public Transform socketHead, socketFace, socketChest, socketTorso, socketWristL, socketWristR, socketFingerL, socketFingerR;
+        public bool upright;                                   // no hunch and no lean (the imported model)
+        public Vector3 neckOffset = new Vector3(0f, -0.17f, -0.05f);   // where the neck hangs from the headset
         public Transform jaw;                                  // pivots open and closed when you speak
         public Renderer[] eyeLenses;                           // the big retro eyes (they catch flashlight glare)
         public Vector3 shoulderL = new Vector3(-0.42f, 0.16f, 0f), shoulderR = new Vector3(0.42f, 0.16f, 0f);

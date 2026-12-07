@@ -135,12 +135,13 @@ namespace Monk.Avatar
             Vector3 v = Quaternion.Inverse(yaw) * locomotion.Velocity;
             float pitch = Mathf.Clamp(Vector3.SignedAngle(Vector3.ProjectOnPlane(head.forward, head.right), fwd.normalized, head.right) * -0.35f, -25f, 35f);
             Quaternion target = Quaternion.Euler(pitch + 12f + Mathf.Clamp(v.z * 2.5f, -25f, 30f), 0f, Mathf.Clamp(-v.x * 2.5f, -20f, 20f));      // +12: the hunch
+            if (Rig.upright) target = Quaternion.identity;
             _tilt = Quaternion.Slerp(_tilt, target, 1f - Mathf.Exp(-10f * dt));
 
             Transform b = Rig.bodyRoot;
             b.rotation = yaw * _tilt;
             // hang the body from the neck: the top of the chest sits just under the head however the torso tilts, so the head never sinks into it
-            Vector3 neckTarget = head.position + yaw * new Vector3(0f, -0.17f, -0.05f);
+            Vector3 neckTarget = head.position + yaw * Rig.neckOffset;
             Vector3 wantPos = neckTarget - b.rotation * new Vector3(0f, 0.3f, -0.02f);
             _bodyPos = _ikInit && (_bodyPos - wantPos).sqrMagnitude < 4f ? Vector3.SmoothDamp(_bodyPos, wantPos, ref _bodyVel, 0.04f) : wantPos;
             b.position = _bodyPos;
