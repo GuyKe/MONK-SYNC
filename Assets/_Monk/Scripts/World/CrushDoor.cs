@@ -124,6 +124,9 @@ namespace Monk.World
             SplatSlabs(pos);
             AudioSource.PlayClipAtPoint(_crunch, pos, 1f);
             Haptics.Pulse(side == HandSide.Left ? UnityEngine.XR.XRNode.LeftHand : UnityEngine.XR.XRNode.RightHand, 1f, 1f);
+            var arm = side == HandSide.Left ? gm.avatar.Rig.armL : gm.avatar.Rig.armR;
+            Vector3 sh = gm.avatar.Rig.bodyRoot.TransformPoint(side == HandSide.Left ? gm.avatar.Rig.shoulderL : gm.avatar.Rig.shoulderR);
+            Ragdoll.SpawnSeveredArm(gm.avatar, sh, arm.elbow.position, (side == HandSide.Left ? gm.avatar.HandL : gm.avatar.HandR).position, keep, across * 2.5f + Vector3.up * 1.5f, gm.locomotion.bodyCollider);
             gm.avatar.LoseArm(side, keep);
             if (gm.avatar.BothArmsLost) gm.ForceDown("Bled out", 2.5f);
         }
@@ -135,14 +138,14 @@ namespace Monk.World
             Gore.Burst(pos, side + Vector3.up * 0.5f, 140, 7f);
             Gore.Burst(pos, -side + Vector3.up * 0.5f, 140, 7f);
             Gore.Burst(pos, Vector3.up, 80, 4f);
-            Gore.Halves(pos, side, gm.avatar.Materials != null ? gm.avatar.Materials.fur : Gore.Meat);
+            Ragdoll.SpawnHalves(gm.avatar, gm.locomotion.BodyPosition, gm.Head.position, side, gm.locomotion.bodyCollider);
             Gore.Pool(new Vector3(pos.x, transform.position.y, pos.z), 1.6f);
             SplatSlabs(pos);
             AudioSource.PlayClipAtPoint(_crunch, pos, 1f);
             AudioSource.PlayClipAtPoint(Sfx.Splash(), pos, 1f);
             gm.avatar.SetVisible(false);
             gm.Notify("CUT IN HALF");
-            gm.ForceDown("Cut in half", 1.8f);
+            gm.ForceDown("Cut in half", 1.8f, false);
             Invoke(nameof(ShowAvatar), 3f);
         }
 

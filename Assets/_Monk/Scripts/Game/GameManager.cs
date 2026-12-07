@@ -119,21 +119,22 @@ namespace Monk.Game
         }
 
         /// <summary>Kills the player regardless of protection (a crushing door, say), after a short delay so the death can be seen.</summary>
-        public void ForceDown(string cause, float delay = 0f)
+        public void ForceDown(string cause, float delay = 0f, bool ragdoll = true)
         {
             if (!InGame) return;
-            StartCoroutine(ForcedRespawn(cause, delay));
+            StartCoroutine(ForcedRespawn(cause, delay, ragdoll));
         }
 
-        private IEnumerator ForcedRespawn(string cause, float delay)
+        private IEnumerator ForcedRespawn(string cause, float delay, bool ragdoll)
         {
             InGame = false;
             Haptics.Both(1f, 0.8f);
+            if (ragdoll) DropRagdoll();
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (fade != null) yield return fade.To(1f, 0.5f);
             Inventory.Instance?.Drop();
             locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f);
-            if (avatar != null) avatar.HealArms();
+            if (avatar != null) { avatar.HealArms(); avatar.SetVisible(true); }
             _grace = 3f;
             yield return new WaitForSeconds(0.6f);
             Notify(cause.ToUpperInvariant() + "  -  LOOT LOST");
@@ -141,14 +142,24 @@ namespace Monk.Game
             InGame = true;
         }
 
+        /// <summary>Your body crumples into a ragdoll where you stood.</summary>
+        private void DropRagdoll()
+        {
+            if (avatar == null || locomotion == null) return;
+            World.Ragdoll.SpawnBody(avatar, locomotion.BodyPosition, Head.position, locomotion.Velocity, locomotion.bodyCollider);
+            avatar.SetVisible(false);
+        }
+
         private IEnumerator Respawn(string cause)
         {
             InGame = false;
             Haptics.Both(1f, 0.4f);
+            DropRagdoll();
+            yield return new WaitForSeconds(1.0f);
             if (fade != null) yield return fade.To(1f, 0.4f);
             Inventory.Instance?.Drop();
             locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f);
-            if (avatar != null) avatar.HealArms();
+            if (avatar != null) { avatar.HealArms(); avatar.SetVisible(true); }
             _grace = 3f;
             yield return new WaitForSeconds(0.6f);
             Notify(cause.ToUpperInvariant() + "  -  LOOT LOST");

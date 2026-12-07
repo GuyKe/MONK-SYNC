@@ -25,7 +25,8 @@ namespace Monk.World
             main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.55f, 0.02f, 0.03f), new Color(0.8f, 0.05f, 0.05f));
             var emi = ps.emission; emi.rateOverTime = 0f; emi.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
             var shape = ps.shape; shape.shapeType = ParticleSystemShapeType.Cone; shape.angle = 38f; shape.radius = 0.1f;
-            var col = ps.collision; col.enabled = true; col.type = ParticleSystemCollisionType.World; col.lifetimeLoss = 1f; col.bounce = 0f;
+            var col = ps.collision; col.enabled = true; col.type = ParticleSystemCollisionType.World; col.lifetimeLoss = 1f; col.bounce = 0f; col.sendCollisionMessages = true; col.collidesWith = ~(1 << 2);
+            go.AddComponent<BloodDrips>().chance = 0.06f;
             go.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mats.Particle(new Color(0.6f, 0.03f, 0.04f, 1f));
             ps.Play();
             Object.Destroy(go, 4f);
@@ -54,31 +55,6 @@ namespace Monk.World
             var bp = go.AddComponent<BloodPool>(); bp.radius = radius;
         }
 
-        /// <summary>The player's body in two bloody halves, thrown apart along 'sideAxis'. 'fur' is the ape's fur material.</summary>
-        public static void Halves(Vector3 centre, Vector3 sideAxis, Material fur)
-        {
-            var sph = Shapes.Sphere(8, 6); var cyl = Shapes.Cylinder(6);
-            for (int h = 0; h < 2; h++)
-            {
-                float sgn = h == 0 ? -1f : 1f;
-                var root = new GameObject(h == 0 ? "Body Half A" : "Body Half B") { layer = 2 };
-                root.transform.position = centre + sideAxis * sgn * 0.12f;
-                root.transform.rotation = Quaternion.LookRotation(Vector3.Cross(sideAxis, Vector3.up).normalized, Vector3.up);
-                var rb = root.AddComponent<Rigidbody>(); rb.mass = 18f; rb.angularDrag = 0.5f;
-                root.AddComponent<SphereCollider>().radius = 0.22f;
-                // the furry half-torso, with the cut face (meat, a bone and a ring of blood) turned toward the other half
-                Shapes.Part(root.transform, sph, fur, new Vector3(sgn * -0.04f, 0f, 0f), new Vector3(0.34f, 0.55f, 0.4f), null, 2, "Half Torso");
-                var cut = Shapes.Part(root.transform, cyl, Meat, new Vector3(sgn * 0.08f, 0f, 0f), new Vector3(0.5f, 0.02f, 0.44f), new Vector3(0f, 0f, 90f), 2, "Cut Face");
-                Shapes.Part(root.transform, cyl, Blood, new Vector3(sgn * 0.085f, 0f, 0f), new Vector3(0.36f, 0.02f, 0.3f), new Vector3(0f, 0f, 90f), 2, "Cut Blood");
-                Shapes.Part(root.transform, cyl, Bone, new Vector3(sgn * 0.1f, 0.02f, -0.05f), new Vector3(0.07f, 0.03f, 0.07f), new Vector3(0f, 0f, 90f), 2, "Spine");
-                Shapes.Part(root.transform, cyl, Bone, new Vector3(sgn * 0.1f, 0.08f, 0.1f), new Vector3(0.04f, 0.03f, 0.04f), new Vector3(0f, 0f, 90f), 2, "Rib");
-                Shapes.Part(root.transform, sph, Meat, new Vector3(sgn * 0.12f, -0.1f, 0.05f), new Vector3(0.14f, 0.1f, 0.12f), null, 2, "Gut");
-                rb.velocity = sideAxis * sgn * 1.6f + Vector3.up * 1.4f;
-                rb.angularVelocity = new Vector3(Random.Range(-2f, 2f), Random.Range(-2f, 2f), sgn * 2.5f);
-                Object.Destroy(root, 90f);
-            }
-        }
-
         /// <summary>The bleeding end of a crushed-off arm (built 0.2 m wide, pointing along +Z): torn flesh, a bone tip, and dripping blood.</summary>
         public static Transform MakeStump(Transform parent)
         {
@@ -90,16 +66,38 @@ namespace Monk.World
             Shapes.Part(root, sph, Meat, new Vector3(0.05f, -0.03f, 0.03f), new Vector3(0.07f, 0.05f, 0.05f), null, 2, "Flesh Shred");
             Shapes.Part(root, cyl, Bone, new Vector3(0.01f, 0.01f, 0.05f), new Vector3(0.05f, 0.06f, 0.05f), new Vector3(90f, 0f, 0f), 2, "Bone");
             Shapes.Part(root, cyl, Bone, new Vector3(-0.045f, -0.02f, 0.035f), new Vector3(0.028f, 0.04f, 0.028f), new Vector3(90f, 0f, 12f), 2, "Bone Splinter");
-            var drip = new GameObject("Blood Drip"); drip.transform.SetParent(root, false);
+            MakeDrip(root, 22f, 1f);
+            return root;
+        }
+
+        private static readonly System.Collections.Generic.Queue<GameObject> _spots = new System.Collections.Generic.Queue<GameObject>();
+        private static Mesh _spotMesh;
+
+        /// <summary>A small spot of blood left where a drop landed. Only the newest ~120 are kept.</summary>
+        public static void FloorSpot(Vector3 pos, Vector3 normal)
+        {
+            if (_spotMesh == null) _spotMesh = Shapes.Sphere(6, 4);
+            float s = Random.Range(0.04f, 0.13f);
+            var go = Shapes.Part(null, _spotMesh, Blood, pos, new Vector3(s, s * Random.Range(0.6f, 1.3f), 0.01f), null, 0, "Blood Spot");
+            go.transform.SetPositionAndRotation(pos + normal * 0.006f, Quaternion.LookRotation(-normal) * Quaternion.Euler(0f, 0f, Random.value * 360f));
+            _spots.Enqueue(go);
+            while (_spots.Count > 120) { var old = _spots.Dequeue(); if (old != null) Object.Destroy(old); }
+        }
+
+        /// <summary>Blood dripping from a point (a stump, a severed limb); every drop that lands leaves a spot on the floor.</summary>
+        public static GameObject MakeDrip(Transform parent, float rate, float spotChance)
+        {
+            var drip = new GameObject("Blood Drip"); drip.transform.SetParent(parent, false);
             var ps = drip.AddComponent<ParticleSystem>();
-            var main = ps.main; main.loop = true; main.startLifetime = 1.4f; main.startSpeed = 0.2f; main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.07f);
+            var main = ps.main; main.loop = true; main.startLifetime = 1.6f; main.startSpeed = 0.2f; main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.07f);
             main.gravityModifier = 1.5f; main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = 150;
             main.startColor = new Color(0.6f, 0.03f, 0.04f);
-            var emi = ps.emission; emi.rateOverTime = 22f;
+            var emi = ps.emission; emi.rateOverTime = rate;
             var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.06f;
-            var col = ps.collision; col.enabled = true; col.type = ParticleSystemCollisionType.World; col.lifetimeLoss = 1f;
+            var col = ps.collision; col.enabled = true; col.type = ParticleSystemCollisionType.World; col.lifetimeLoss = 1f; col.sendCollisionMessages = true; col.collidesWith = ~(1 << 2);
+            drip.AddComponent<BloodDrips>().chance = spotChance;
             drip.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mats.Particle(new Color(0.6f, 0.03f, 0.04f, 1f));
-            return root;
+            return drip;
         }
     }
 }
