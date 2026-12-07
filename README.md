@@ -7,6 +7,10 @@ A VR horror-platformer and extraction game for Meta Quest, built on **Gorilla Ta
 
 **The safe room** (zone Outpost: monsters can't hurt you here) is a Maintenance Breakroom: carpet, wood-panel walls, flickering warm tungsten bulbs, a humming vending machine with a warm orange glow (misspelled snacks: CHPIS, SNAKCS, SODDA), folding chairs, a corkboard, a fridge hum and a radio hissing static, a wall clock frozen at 3:33 whose second hand ticks backwards. Beside it, behind a doorway, is the **Vertical Practice Gym** (cardboard box stacks, metal shelving, exposed ceiling pipes, chalk handprints, stuttering cold fluorescents). At the top of its tallest climb is the **Emergency Rubber Duck**: squeeze the trigger near it for a loud squeak that lures sound-sensitive stalkers. A reinforced observation window in the north wall looks onto the courtyard. West of the gym is a carpeted, metal-walled **Collectibles Room**.
 
+**The MONK.MAC computer** from the first map (power button, mouse, keyboard, settings, quests, MonkTok) now sits on a desk against the breakroom's east wall.
+
+**Main menu.** The game starts in a smaller, darker dusk version of the courtyard (every window lit, blue haze) built far from the rest of the map. Slap PLAY on the pedestal and you are taken to the breakroom. Dying respawns you in the breakroom, not the menu.
+
 **Getting out is the elevator** in the east wall: slap GO inside, the doors close, it rumbles, and you arrive in the matching elevator on the courtyard's east wall. Slap GO there to come back.
 
 **The courtyard** is the map from your two pictures: tall plaster walls with a grid of small square windows (some lit warm or blue), grass between diagonal paved paths with a medallion in the middle, a plain light-grey ceiling, pale cyan-grey fog, benches, planters and tall pillars. Stalkers are switched off for now (`SpawnStalkers` in `MapBuilder.Backrooms.cs`). Most windows are openings you can climb into.

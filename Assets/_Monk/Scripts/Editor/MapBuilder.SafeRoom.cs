@@ -169,6 +169,7 @@ namespace Monk.EditorTools
                 Box(b, "Mug", new Vector3(3.6f, 0.82f, 2f), new Vector3(0.08f, 0.1f, 0.08f), A.PaintWhite, 1f, false);
             }
 
+            BuildComputerDesk(b, new Vector3(7.5f, 0f, 4.5f), false);       // the MONK.MAC computer from the first map
             BuildVhsCorner(b);
             BuildLockerWall(b);
             // dark, empty rug in the middle: the only carpet pattern

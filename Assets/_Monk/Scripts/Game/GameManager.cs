@@ -23,6 +23,7 @@ namespace Monk.Game
         public ApeAvatar avatar;
         public ScreenFade fade;
         public Transform outpostSpawn, atriumSpawn, labsSpawn, coolingSpawn, excavationSpawn;
+        public Transform menuSpawn;          // if set, the game starts here (the main menu)
         public NavGrid labsNav, excavationNav;
         public Material sonarMaterial;
         public float outpostKillY = 10f;
@@ -50,7 +51,7 @@ namespace Monk.Game
 
         private void Awake() => Instance = this;
         private void OnDestroy() { if (Instance == this) Instance = null; }
-        private void Start() { _monster = GetComponent<PlayerMonster>(); locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f); Notify("OUTPOST ZERO"); }
+        private void Start() { _monster = GetComponent<PlayerMonster>(); var first = menuSpawn != null ? menuSpawn : outpostSpawn; locomotion.Teleport(first.position + Vector3.up * 1.3f); Notify(menuSpawn != null ? "MONK-SYNC" : "OUTPOST ZERO"); }
 
         public void Notify(string msg)
         {

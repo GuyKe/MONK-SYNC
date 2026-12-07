@@ -150,7 +150,7 @@ namespace Monk.EditorTools
         }
 
         /// <summary>The MONK.MAC computer on a desk with a stool, a power button, and a mouse and mat to its right.</summary>
-        private static void BuildComputerDesk(Transform parent, Vector3 p)
+        private static void BuildComputerDesk(Transform parent, Vector3 p, bool sign = true)
         {
             var g = Group(parent, "MONK.MAC Desk");
             // the desk faces west (-x): the user sits on the west side and looks east at the monitor
@@ -226,7 +226,7 @@ namespace Monk.EditorTools
             comp.enterPad = enterKey; comp.tabPad = tabKey; comp.escPad = escKey;
             mouse.computer = comp; mb.computer = comp;
             // so you can see it from the lobby
-            Sign(g, "MONK.MAC", p + new Vector3(0.6f, 2.2f, 0f), Vector3.left, 0.14f, true);
+            if (sign) Sign(g, "MONK.MAC", p + new Vector3(0.6f, 2.2f, 0f), Vector3.left, 0.14f, true);
         }
 
         /// <summary>The heavy motorized blast door, and the long corridor straight into the atrium: open the door and walk in.</summary>

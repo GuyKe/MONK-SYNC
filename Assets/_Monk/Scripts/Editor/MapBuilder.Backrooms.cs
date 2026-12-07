@@ -50,9 +50,11 @@ namespace Monk.EditorTools
                 BuildCourtyard(_root);
                 Progress("Elevators", 0.7f);
                 BuildElevators(_root);
+                BuildMainMenu(_root, new Vector3(200f, 0f, 0f));
 
                 var sp = new GameObject("Spawn").transform; sp.SetParent(_root, false); sp.position = new Vector3(0f, 0.05f, -1.5f);
                 _outpostSpawn = sp; _atriumSpawn = sp; _labsSpawn = sp; _coolingSpawn = sp; _excSpawn = sp;
+                var menuBtn = _root.GetComponentInChildren<PlayButton>(true); if (menuBtn != null) menuBtn.destination = sp;
 
                 // atmosphere: warm yellow-grey haze in the safe complex, pale cyan-grey in the courtyard
                 AddZone(_root, "Safe Room Atmosphere", Zone.Outpost, new Bounds(new Vector3(-12f, 3f, 0f), new Vector3(52f, 10f, 18f)),
@@ -65,6 +67,8 @@ namespace Monk.EditorTools
                 var head = GameObject.Find("Head");
                 if (head != null)
                 {
+                    var gmr = head.GetComponentInParent<GameManager>();
+                    if (gmr != null) gmr.menuSpawn = _menuSpawn;
                     head.AddComponent<VhsFilter>().head = head.transform;
                     var cam = head.GetComponent<Camera>();
                     if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.66f, 0.76f, 0.78f); }
