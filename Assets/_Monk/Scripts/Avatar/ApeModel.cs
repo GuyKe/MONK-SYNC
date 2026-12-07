@@ -25,7 +25,23 @@ namespace Monk.Avatar
             bUp = up; bFore = fore; bHand = hand; fingerBases = fingers; space = bodySpace; elbow = fore;
             _rUp = up.localRotation; _rFore = fore.localRotation; _rHand = hand.localRotation;
             _sFore = fore.localScale; _sHand = hand.localScale;
+            // the hand's own frame, read from the bind pose (arms straight out, palms flat and facing down): which way its fingers point and which way its palm faces
+            if (fingers != null && fingers.Length > 0)
+            {
+                Vector3 c = Vector3.zero; foreach (var f in fingers) c += f.position;
+                Vector3 fingerDir = c / fingers.Length - hand.position;
+                Vector3 palmDir = bodySpace != null ? bodySpace.TransformDirection(Vector3.down) : Vector3.down;
+                palmDir = Vector3.ProjectOnPlane(palmDir, fingerDir);
+                if (fingerDir.sqrMagnitude > 1e-10f && palmDir.sqrMagnitude > 1e-10f)
+                {
+                    var inv = Quaternion.Inverse(hand.rotation);
+                    _handFrame = Quaternion.Inverse(Quaternion.LookRotation(inv * fingerDir.normalized, inv * -palmDir.normalized));
+                    _hasHandFrame = true;
+                }
+            }
         }
+        private Quaternion _handFrame = Quaternion.identity;
+        private bool _hasHandFrame;
 
         private static void Aim(Transform b, Transform child, Vector3 target)
         {
@@ -56,12 +72,8 @@ namespace Monk.Avatar
             bUp.localRotation = _rUp; bFore.localRotation = _rFore; bHand.localRotation = _rHand;
             Aim(bUp, bFore, e);
             Aim(bFore, bHand, wrist);
-            if (fingerBases != null && fingerBases.Length > 0)
-            {
-                Vector3 c = Vector3.zero; foreach (var f in fingerBases) c += f.position;
-                Vector3 cur = c / fingerBases.Length - bHand.position;
-                if (cur.sqrMagnitude > 1e-10f) bHand.rotation = Quaternion.FromToRotation(cur, hr * Vector3.forward) * bHand.rotation;
-            }
+            // the hand takes the controller's full rotation: fingers along its forward, palm toward its down (the old procedural hand's convention)
+            if (_hasHandFrame) bHand.rotation = Quaternion.LookRotation(hr * Vector3.forward, hr * Vector3.up) * _handFrame;
         }
 
         public void Pose(Vector3 shoulder, Vector3 hand, Vector3 bendHint)
