@@ -20,7 +20,6 @@ namespace Monk.EditorTools
         private const string WildDir = "Assets/_Monk/Art/Maps";
         private static readonly Vector3 ForestCentre = new Vector3(0f, 0f, 150f);
         private static readonly Vector3 CaveCentre = new Vector3(0f, 0f, 330f);
-        private static Vector3 _forestStand;
         private const float CaveSpan = 100f;       // the cave's longest side, metres (its file has no sensible real-world scale)
 
         [MenuItem("Monk/Build Forest and Cave")]
@@ -45,28 +44,15 @@ namespace Monk.EditorTools
                 _sun = sunGo.AddComponent<Light>(); _sun.type = LightType.Directional; _sun.intensity = 1.1f; _sun.color = new Color(1f, 0.96f, 0.88f); _sun.shadows = LightShadows.None;
                 RenderSettings.sun = _sun;
 
-                Progress("Break room", 0.1f);
-                BuildSafeComplex(_root);
-
                 Progress("Forest", 0.3f);
-                var forestSpawn = BuildForest(_root, out Elevator toBreakroom, out Elevator toCave, out Bounds forestBounds);
+                var forestSpawn = BuildForest(_root, out Transform tunnelOut, out TunnelPortal tunnelIn, out Bounds forestBounds);
 
                 Progress("Cave", 0.55f);
-                BuildCave(_root, toCave, forestSpawn, out Bounds caveBounds);
+                BuildCave(_root, tunnelIn, tunnelOut, forestSpawn, out Bounds caveBounds);
 
-                // the break room's own elevator goes to the forest
-                var g = Group(_root, "Break Room Elevator");
-                _elevA = BuildElevator(g, "Elevator (Safe Room)", new Vector3(9f, 0f, -3f), Vector3.right, "BREAKROOM", out _standA);
-                _elevA.twin = toBreakroom; toBreakroom.twin = _elevA;
-                _elevA.destination = StandMarker(toBreakroom.transform, _forestStand);
-                toBreakroom.destination = StandMarker(_elevA.transform, _standA);
-                Sign(g, "ELEVATOR\nTO THE FOREST", new Vector3(9f, 3.0f, -3f), Vector3.left, 0.1f, true, new Color(0.35f, 1f, 0.55f));
-
-                // no main menu: the game starts in the forest, just outside its elevator
+                // no main menu, no break room: the game starts on top of the forest
                 _outpostSpawn = forestSpawn; _atriumSpawn = forestSpawn; _labsSpawn = forestSpawn; _coolingSpawn = forestSpawn; _excSpawn = forestSpawn;
 
-                AddZone(_root, "Safe Room Atmosphere", Zone.Outpost, new Bounds(new Vector3(-12f, 3f, 0f), new Vector3(52f, 10f, 18f)),
-                    new Color(0.42f, 0.38f, 0.27f), 0.022f, new Color(0.36f, 0.3f, 0.22f), 0f, false, Sfx.RoomTone(), 0.4f);
                 MakeZone(_root, "Forest Atmosphere", forestBounds, new Color(0.72f, 0.82f, 0.9f), 0.0035f, new Color(0.55f, 0.6f, 0.55f), 1.1f, A.SkyDay);
                 MakeZone(_root, "Cave Atmosphere", caveBounds, new Color(0.05f, 0.05f, 0.06f), 0.022f, new Color(0.22f, 0.2f, 0.2f), 0f, null);
 
@@ -139,7 +125,7 @@ namespace Monk.EditorTools
 
         // ------------------------------------------------------------------------------------------ the forest
 
-        private static Transform BuildForest(Transform root, out Elevator toBreakroom, out Elevator toCave, out Bounds zone)
+        private static Transform BuildForest(Transform root, out Transform tunnelOut, out TunnelPortal tunnelIn, out Bounds zone)
         {
             var g = Group(root, "Forest");
             var grass = ArtKit.WildMat("ForestGrass", WildDir + "/Forest/grass.jpg", Color.white, 0.04f, new Vector2(10f, 10f));
@@ -187,20 +173,32 @@ namespace Monk.EditorTools
                 return y;
             }
 
-            // the start: the break-room elevator on the south side, facing the middle of the forest
-            Vector3 a = c + new Vector3(0f, 0f, -14f);
-            a.y = Highest(a, Vector3.back, 4.6f);
-            toBreakroom = BuildElevator(g, "Elevator (Forest Start)", a, Vector3.back, "FOREST", out Vector3 standF, true);
-            toBreakroom.destination = null; _forestStand = standF;
-            Sign(g, "ELEVATOR\nBACK TO THE BREAKROOM", a + new Vector3(0f, 3.3f, 0f), Vector3.forward, 0.16f, true, new Color(1f, 0.8f, 0.4f));
+            // the start: on top of the forest, in the south
             var spawn = new GameObject("Forest Spawn").transform; spawn.SetParent(g, false);
-            spawn.position = new Vector3(a.x, GroundY(a.x, a.z + 3.5f) + 0.05f, a.z + 3.5f);
+            spawn.position = new Vector3(c.x, GroundY(c.x, c.z - 10f) + 0.05f, c.z - 10f);
 
-            // the cave: a second elevator on the north side
-            Vector3 b2 = c + new Vector3(0f, 0f, 14f);
-            b2.y = Highest(b2, Vector3.forward, 4.6f);
-            toCave = BuildElevator(g, "Elevator (To The Cave)", b2, Vector3.forward, "CAVE", out Vector3 standC, true);
-            Sign(g, "ELEVATOR\nTO THE CAVE", b2 + new Vector3(0f, 3.3f, 0f), Vector3.back, 0.16f, true, new Color(0.55f, 0.85f, 1f));
+            // the tunnel: a rock mouth in the north of the forest, a lit passage running out to the north, and its far end takes you to the cave
+            float w = 4.4f, h = 3.2f, len = 12f, t = 1.2f;
+            Vector3 mouth = c + new Vector3(0f, 0f, 8f);
+            float floorY = Highest(mouth, Vector3.forward, len);
+            var tg = Group(g, "Cave Tunnel");
+            Box(tg, "Tunnel Floor", new Vector3(mouth.x, floorY - 0.5f, mouth.z + len * 0.5f), new Vector3(w + 2f * t, 1f, len), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
+            foreach (float sx in new[] { -1f, 1f })
+                Box(tg, "Tunnel Wall", new Vector3(mouth.x + sx * (w * 0.5f + t * 0.5f), floorY + h * 0.5f + 0.4f, mouth.z + len * 0.5f), new Vector3(t, h + 1.2f, len), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
+            Box(tg, "Tunnel Roof", new Vector3(mouth.x, floorY + h + 0.5f, mouth.z + len * 0.5f), new Vector3(w + 2f * t, 1f, len), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
+            Box(tg, "Tunnel Back", new Vector3(mouth.x, floorY + h * 0.5f + 0.4f, mouth.z + len + t * 0.5f), new Vector3(w + 2f * t, h + 1.2f, t), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
+            Box(tg, "Mouth Lintel", new Vector3(mouth.x, floorY + h + 1.1f, mouth.z - 0.4f), new Vector3(w + 3.2f * t, 1.4f, 1.6f), rock, 2f, true, SurfaceKind.Concrete, 0.04f);
+            for (float z = 2f; z < len - 1f; z += 4.5f)
+            {
+                Spot(tg, "Tunnel Lamp", new Vector3(mouth.x, floorY + h - 0.4f, mouth.z + z), new Color(1f, 0.72f, 0.4f), 1.4f, 7f);
+                Box(tg, "Tunnel Bulb", new Vector3(mouth.x, floorY + h - 0.25f, mouth.z + z), new Vector3(0.2f, 0.12f, 0.2f), A.TungstenBulb, 1f, false);
+            }
+            Text(tg, "THE CAVES", new Vector3(mouth.x, floorY + h + 1.1f, mouth.z - 1.22f), 0.5f, new Color(1f, 0.85f, 0.55f), Quaternion.LookRotation(Vector3.back));
+            var end = new GameObject("Tunnel End"); end.transform.SetParent(tg, false);
+            end.transform.position = new Vector3(mouth.x, floorY + 1.4f, mouth.z + len - 1f);
+            tunnelIn = end.AddComponent<TunnelPortal>(); tunnelIn.size = new Vector3(w, 2.8f, 2f); tunnelIn.message = "THE CAVES";
+            tunnelOut = new GameObject("Tunnel Mouth Exit").transform; tunnelOut.SetParent(tg, false);
+            tunnelOut.position = new Vector3(mouth.x, floorY + 0.05f, mouth.z - 3f);
 
             zone = new Bounds(c + new Vector3(0f, 25f, 0f), new Vector3(110f, 90f, 110f));
             return spawn;
@@ -208,7 +206,7 @@ namespace Monk.EditorTools
 
         // ------------------------------------------------------------------------------------------ the cave
 
-        private static void BuildCave(Transform root, Elevator fromForest, Transform forestSpawn, out Bounds zone)
+        private static void BuildCave(Transform root, TunnelPortal fromForest, Transform tunnelOut, Transform forestSpawn, out Bounds zone)
         {
             var g = Group(root, "Cave");
             var dirt = ArtKit.WildMat("CaveDirt", WildDir + "/Cave/dirt.jpg", new Color(0.8f, 0.75f, 0.7f), 0.03f, new Vector2(3f, 3f));
@@ -251,7 +249,7 @@ namespace Monk.EditorTools
                     b = BoundsOf(model);
                     if (!covered) Debug.LogWarning("The cave model has no roof over any flat floor: it may be open to the sky.");
                 }
-                else Debug.LogWarning("No flat floor was found in the cave model: the elevator drops you at its middle. Check the model's scale and orientation.");
+                else Debug.LogWarning("No flat floor was found in the cave model: the tunnel drops you at its middle. Check the model's scale and orientation.");
                 zone = b; zone.Expand(new Vector3(8f, 8f, 8f));
             }
 
@@ -278,7 +276,7 @@ namespace Monk.EditorTools
             Box(g, "Return Pedestal", ped + Vector3.up * 0.55f, new Vector3(1.2f, 1.1f, 0.9f), A.Steel, 1f, true, SurfaceKind.Metal, 0.05f);
             var pad = MakePad(g, "BACK TO THE FOREST", ped + Vector3.up * 0.7f - dir * 0.48f, -dir, new Vector2(1.1f, 0.5f), new Color(0.4f, 0.85f, 0.45f));
             Text(g, "BACK TO THE FOREST", ped + Vector3.up * 1.5f, 0.12f, new Color(0.85f, 0.95f, 1f), Quaternion.LookRotation(-dir));
-            var pb = pad.gameObject.AddComponent<PlayButton>(); pb.pad = pad; pb.destination = forestSpawn; pb.message = "THE FOREST";
+            var pb = pad.gameObject.AddComponent<PlayButton>(); pb.pad = pad; pb.destination = tunnelOut; pb.message = "THE FOREST";
         }
 
         /// <summary>Walks a grid over the model, collecting flat patches a player fits on. Returns whether any of them was under a roof.</summary>
