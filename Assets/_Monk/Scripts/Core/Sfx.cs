@@ -55,6 +55,8 @@ namespace Monk.Core
         public static AudioClip Hiss() { var r = Rng(32); float lp = 0f; return Make("hiss", 1.6f, (i, t) => { float n = Nz(r); float hp = n - lp; lp += (n - lp) * 0.3f; return hp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 1.6f)); }); }
         public static AudioClip Clank2() { var r = Rng(33); return Make("clank2", 1.2f, (i, t) => (S(180, t) + 0.5f * S(473, t) + 0.3f * S(911, t) + 0.1f * Nz(r)) * Mathf.Exp(-t * 5f)); }
         public static AudioClip Crackle() { var r = Rng(41); float lp = 0f; return Make("crackle", 3f, (i, t) => { lp += (Nz(r) - lp) * 0.3f; float pop = r.NextDouble() < 0.0015 ? 1f : 0f; return lp * 0.25f + pop * Nz(r); }); }
+        public static AudioClip Crunch() { var r = Rng(51); float lp = 0f; return Make("crunch", 0.9f, (i, t) => { lp += (Nz(r) - lp) * 0.15f; float snap = t < 0.5f ? Mathf.Exp(-(t % 0.11f) * 60f) : 0f; return lp * 2f * Mathf.Exp(-t * 5f) + Nz(r) * snap * 0.7f + S(45, t) * Mathf.Exp(-t * 7f); }); }
+        public static AudioClip Alarm() => Make("alarm", 0.4f, (i, t) => (S(t % 0.2f < 0.1f ? 620 : 480, t) > 0 ? 0.5f : -0.5f) * Mathf.Exp(-t * 3f));
         public static AudioClip Beep() => Make("beep", 0.12f, (i, t) => S(880, t) * Mathf.Exp(-t * 20f));
         public static AudioClip Whoosh() { var r = Rng(11); float lp = 0f; return Make("whoosh", 0.5f, (i, t) => { lp += (Nz(r) - lp) * 0.1f; return lp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)); }); }
 

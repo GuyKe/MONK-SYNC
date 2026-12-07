@@ -68,6 +68,8 @@ namespace Monk.EditorTools
                     Text(_root, b.name, new Vector3(b.x, 4.2f, 7.5f), 0.3f, b.col, Quaternion.identity);
                 }
 
+                BuildCrushDoor(_root, new Vector3(30f, 0f, 0f));
+
                 // sky, sun, fog
                 var sunGo = new GameObject("Sun"); sunGo.transform.SetParent(_root, false);
                 sunGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
@@ -88,6 +90,55 @@ namespace Monk.EditorTools
                 Debug.Log("Baseplate built. Save the scene (Ctrl+S).");
             }
             finally { EditorUtility.ClearProgressBar(); }
+        }
+
+        /// <summary>
+        /// A wall across the baseplate with a doorway whose two heavy leaves slam shut on a timer (CrushDoor). Walk through at the wrong
+        /// moment and you are cut in half; reach in and your arm is crushed. A small room behind it makes the trip worth it.
+        /// </summary>
+        private static void BuildCrushDoor(Transform parent, Vector3 pos)
+        {
+            var g = Group(parent, "Crush Door");
+            float X = pos.x;
+            // the wall (0.6 thick, inner faces at X +- 0.3) with a 3 m doorway, 3.4 m high
+            Box(g, "Wall", new Vector3(X, 2.5f, 13.25f), new Vector3(0.6f, 5f, 23.5f), A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
+            Box(g, "Wall", new Vector3(X, 2.5f, -13.25f), new Vector3(0.6f, 5f, 23.5f), A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
+            Box(g, "Lintel", new Vector3(X, 4.2f, 0f), new Vector3(0.6f, 1.6f, 3.1f), A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
+            Box(g, "Hazard Beam", new Vector3(X, 3.46f, 0f), new Vector3(0.64f, 0.12f, 3.1f), A.Hazard, 2f, false);
+
+            // the two leaves, sliding along z in pockets inside the wall
+            var door = new GameObject("Door Leaves"); door.transform.SetParent(g, false);
+            door.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 90f, 0f));
+            Transform[] leaf = new Transform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                float sgn = i == 0 ? -1f : 1f;
+                var slab = Box(door.transform, i == 0 ? "Leaf A" : "Leaf B", door.transform.TransformPoint(new Vector3(sgn * 2.5f, 1.7f, 0f)), new Vector3(2f, 3.4f, 0.4f), A.Steel, 1.5f, true, SurfaceKind.Metal, 0.05f);
+                Box(slab.transform, "Leading Edge", slab.transform.TransformPoint(new Vector3(-sgn * 0.93f, 0f, 0f)), new Vector3(0.14f, 3.4f, 0.44f), A.Hazard, 2f, false);
+                Box(slab.transform, "Rib", slab.transform.TransformPoint(new Vector3(sgn * 0.1f, 0f, 0f)), new Vector3(0.1f, 3.2f, 0.46f), A.Rust, 1f, false);
+                leaf[i] = slab.transform;
+            }
+
+            // warning lamps on both faces of the lintel, and signs
+            var lamps = new List<Renderer>();
+            foreach (float fx in new[] { -0.34f, 0.34f })
+                lamps.Add(Box(g, "Warning Lamp", new Vector3(X + fx, 3.85f, 0f), new Vector3(0.08f, 0.3f, 0.8f), Mats.Emissive(new Color(0.2f, 1f, 0.4f), 3f), 1f, false).GetComponent<Renderer>());
+            Sign(g, "DANGER\nDOOR SLAMS SHUT", new Vector3(X - 0.3f, 4.55f, 0f), Vector3.left, 0.16f, false, new Color(1f, 0.3f, 0.2f));
+            Sign(g, "DANGER\nDOOR SLAMS SHUT", new Vector3(X + 0.3f, 4.55f, 0f), Vector3.right, 0.16f, false, new Color(1f, 0.3f, 0.2f));
+            Text(g, "WAIT FOR THE GREEN LIGHT", new Vector3(X - 6f, 2.4f, -5f), 0.25f, new Color(1f, 0.8f, 0.2f), Quaternion.Euler(0f, 90f, 0f));
+
+            var cd = door.AddComponent<CrushDoor>();
+            cd.left = leaf[0]; cd.right = leaf[1]; cd.lamps = lamps.ToArray();
+            cd.lampGreen = Mats.Emissive(new Color(0.2f, 1f, 0.4f), 3f); cd.lampRed = Mats.Emissive(new Color(1f, 0.1f, 0.05f), 4f); cd.lampOff = Tint(A.PaintWhite, new Color(0.1f, 0.02f, 0.02f));
+
+            // the room behind the door
+            Box(g, "Room Wall", new Vector3(X + 7f, 2.5f, 6.2f), new Vector3(14f, 5f, 0.4f), A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
+            Box(g, "Room Wall", new Vector3(X + 7f, 2.5f, -6.2f), new Vector3(14f, 5f, 0.4f), A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
+            Box(g, "Room Wall", new Vector3(X + 14f, 2.5f, 0f), new Vector3(0.4f, 5f, 12.8f), A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
+            Box(g, "Room Roof", new Vector3(X + 7f, 5.2f, 0f), new Vector3(14f, 0.4f, 12.8f), A.ConcreteDark, 3f, true, SurfaceKind.Concrete, 0.05f);
+            Box(g, "Room Lamp", new Vector3(X + 7f, 4.95f, 0f), new Vector3(3f, 0.1f, 0.5f), A.PanelOn, 1f, false);
+            Text(g, "YOU MADE IT", new Vector3(X + 13.78f, 3f, 0f), 0.4f, new Color(0.4f, 1f, 0.5f), Quaternion.Euler(0f, -90f, 0f));
+            Spot(g, "Room Light", new Vector3(X + 7f, 4.4f, 0f), new Color(1f, 0.9f, 0.7f), 1.4f, 14f);
         }
     }
 }

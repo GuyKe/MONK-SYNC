@@ -5,6 +5,9 @@ A VR horror-platformer and extraction game for Meta Quest, built on **Gorilla Ta
 ## Current map: baseplate
 `Monk > Build Baseplate` builds a flat baseplate with the three monster models (Stalker, Deep Predator, Infected) on pedestals, each with a NEXT MOVE button. The full Overgrown Sub-Level (five-zone facility, sunset balcony, holiday lobby, Map Room, Monster Room) is stored for later: it is still in the project under `Monk > Stored Maps > Build Overgrown Sub-Level`, and the repo state when it was finished is commit `c6791d8`.
 
+### The crushing door
+East of the monsters on the baseplate is a wall with a doorway whose two heavy leaves slam shut on a timer (open, then a flashing red lamp and alarm, then it slams, then it reopens). Stand fully in the gap as it closes and you are cut in half (blood spray, two furry body halves, blood pool, then you respawn). Put a hand in and the arm is crushed: the hand turns into a flattened bloody mass with bones sticking out, drips blood and heals after a minute. See `World/CrushDoor.cs`, `World/Gore.cs`, `World/CrushedArm.cs`.
+
 ## Open the project
 1. Unity Hub > Add project from disk > this folder. Use Unity 6 (6000.6.x); it generates `ProjectSettings` and `.meta` files. Commit the `.meta` files.
 2. Project Settings > Graphics: a URP asset (Quest: Mobile URP). Player > Android: Vulkan, ARM64, IL2CPP. XR Plug-in Management > OpenXR (Oculus Touch Controller Profile). Physics > Fixed Timestep `0.01111`.

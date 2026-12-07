@@ -118,6 +118,28 @@ namespace Monk.Game
             StartCoroutine(Respawn(cause));
         }
 
+        /// <summary>Kills the player regardless of protection (a crushing door, say), after a short delay so the death can be seen.</summary>
+        public void ForceDown(string cause, float delay = 0f)
+        {
+            if (!InGame) return;
+            StartCoroutine(ForcedRespawn(cause, delay));
+        }
+
+        private IEnumerator ForcedRespawn(string cause, float delay)
+        {
+            InGame = false;
+            Haptics.Both(1f, 0.8f);
+            if (delay > 0f) yield return new WaitForSeconds(delay);
+            if (fade != null) yield return fade.To(1f, 0.5f);
+            Inventory.Instance?.Drop();
+            locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f);
+            _grace = 3f;
+            yield return new WaitForSeconds(0.6f);
+            Notify(cause.ToUpperInvariant() + "  -  LOOT LOST");
+            if (fade != null) yield return fade.To(0f, 0.7f);
+            InGame = true;
+        }
+
         private IEnumerator Respawn(string cause)
         {
             InGame = false;
