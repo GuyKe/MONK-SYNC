@@ -27,7 +27,7 @@ namespace Monk.EditorTools
         /// The current map: the Backrooms. A warm, humming maintenance breakroom (the safe room) with a gym, a window onto the courtyard,
         /// a collectibles room, and an elevator out to an endless pale courtyard patrolled by two stalkers.
         /// </summary>
-        [MenuItem("Monk/Build Backrooms")]
+        [MenuItem("Monk/Stored Maps/Build Backrooms (courtyard, main menu, picture maps)")]
         public static void BuildBackrooms()
         {
             try

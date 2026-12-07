@@ -56,7 +56,7 @@ namespace Monk.World
                 int i = Mathf.Clamp(GameSettings.Level, 0, mapTwins.Length - 1);
                 tw = mapTwins[i]; dest = mapDests[i];
             }
-            return tw != null && dest != null;
+            return dest != null;      // the twin is optional: a car can open onto a place with no car of its own (the cave)
         }
 
         public void Ride()
@@ -81,11 +81,11 @@ namespace Monk.World
             _audio.PlayOneShot(Sfx.ElevatorRumble(), 0.9f);
             yield return new WaitForSeconds(2.4f);
             Pick(out var tw, out var dest);
-            tw.Close();
+            if (tw != null) tw.Close();
             var gm = GameManager.Instance;
             if (gm != null) gm.TeleportTo(dest, 0.5f);
             yield return new WaitForSeconds(1.6f);
-            tw.Arrive();
+            if (tw != null) tw.Arrive();
             _busy = false;
         }
 

@@ -24,8 +24,8 @@ namespace Monk.EditorTools
         private static int Seed;
         private static readonly List<(Vector3, Vector3, Quaternion)> _none = new List<(Vector3, Vector3, Quaternion)>();
 
-        /// <summary>The current map: the Backrooms safe room, courtyard and elevator (see MapBuilder.Backrooms.cs).</summary>
-        public static void BuildDefault() => BuildBackrooms();
+        /// <summary>The current map: the forest and the cave, with the break room behind an elevator (see MapBuilder.Wilds.cs).</summary>
+        public static void BuildDefault() => BuildForestCave();
 
         [MenuItem("Monk/Stored Maps/Build Baseplate")]
         public static void BuildBaseplateMenu() => BuildBaseplate();
