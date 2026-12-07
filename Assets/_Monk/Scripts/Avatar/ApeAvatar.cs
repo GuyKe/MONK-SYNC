@@ -135,7 +135,7 @@ namespace Monk.Avatar
             Vector3 v = Quaternion.Inverse(yaw) * locomotion.Velocity;
             float pitch = Mathf.Clamp(Vector3.SignedAngle(Vector3.ProjectOnPlane(head.forward, head.right), fwd.normalized, head.right) * -0.35f, -25f, 35f);
             Quaternion target = Quaternion.Euler(pitch + 12f + Mathf.Clamp(v.z * 2.5f, -25f, 30f), 0f, Mathf.Clamp(-v.x * 2.5f, -20f, 20f));      // +12: the hunch
-            if (Rig.upright) target = Quaternion.identity;
+            if (Rig.upright) { target = Quaternion.identity; _tilt = target; }
             _tilt = Quaternion.Slerp(_tilt, target, 1f - Mathf.Exp(-10f * dt));
 
             Transform b = Rig.bodyRoot;
@@ -146,6 +146,7 @@ namespace Monk.Avatar
             _bodyPos = _ikInit && (_bodyPos - wantPos).sqrMagnitude < 4f ? Vector3.SmoothDamp(_bodyPos, wantPos, ref _bodyVel, 0.04f) : wantPos;
             if (Rig.upright) _bodyPos = wantPos;
             b.position = _bodyPos;
+            if (Rig.headBone != null) Rig.headBone.rotation = head.rotation * Rig.headBoneOffset;      // the model's head turns and nods with yours; the body stays upright
             if (Rig.eyeMarker != null) { _bodyPos += head.position - Rig.eyeMarker.position; b.position = _bodyPos; }      // pin the model's eyes exactly on the headset
 
             Vector3 sl = b.TransformPoint(Rig.shoulderL), sr = b.TransformPoint(Rig.shoulderR);
