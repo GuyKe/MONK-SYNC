@@ -1,3 +1,3 @@
 ape.fbx: "Eclipsed Terror Defender" (DEFENDER.fbx), the player model.
-fur.png and face.png: stand-in textures from the Gray!? / Tomzap27 / Klombogt Gorilla Tag player model pack.
-The model's own fur.png / face.png were not in the zip: drop them over these two files to use them.
+fur.png: a stand-in texture from the Gray!? / Tomzap27 / Klombogt Gorilla Tag player model pack. The player is blue and has no face, so face.png is not used.
+The model's own fur.png was not in the zip: drop it over this one to use it.

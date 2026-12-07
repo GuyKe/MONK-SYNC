@@ -98,7 +98,7 @@ namespace Monk.Avatar
             }
             BuildMaterials(m);
             var mats = new Material[subs];
-            for (int i = 0; i < subs; i++) mats[i] = i == faceSub ? m.face : i == chestSub ? m.chest : m.fur;
+            for (int i = 0; i < subs; i++) mats[i] = i == chestSub ? m.chest : m.fur;      // the face patch is left plain: this player has no face
             smr.sharedMaterials = mats;
             foreach (var r in smrs)
             {
@@ -128,6 +128,8 @@ namespace Monk.Avatar
                 holder.localPosition += FaceTarget - faceNow;
             }
 
+            SplitHead(smr, body, FaceTarget.y - 0.12f, 0.22f);
+
             // 4. skeleton: which arm is on which side is read from where the bones are, not from their names
             bool swap = body.InverseTransformPoint(u0.position).x > body.InverseTransformPoint(u1.position).x;
             Transform ul = swap ? u1 : u0, fl = swap ? f1 : f0, hl = swap ? h1 : h0;
@@ -156,6 +158,49 @@ namespace Monk.Avatar
             return rig;
         }
 
+        /// <summary>
+        /// The head is part of the one skinned mesh, so it is split off: the triangles of the head and neck go to a second renderer on the hidden layer (your own camera does not
+        /// draw it, so you are not looking out from inside your own skull; the mirror and everyone else still see it), and the rest stays on the body.
+        /// </summary>
+        private static void SplitHead(SkinnedMeshRenderer smr, Transform body, float minY, float halfWidth)
+        {
+            var src = smr.sharedMesh;
+            var verts = src.vertices;
+            var at = new Vector3[verts.Length];
+            for (int i = 0; i < verts.Length; i++) at[i] = body.InverseTransformPoint(smr.transform.TransformPoint(verts[i]));
+            var headMesh = Object.Instantiate(src); headMesh.name = src.name + " Head";
+            var bodyMesh = Object.Instantiate(src); bodyMesh.name = src.name + " Body";
+            int headTris = 0;
+            for (int s = 0; s < src.subMeshCount; s++)
+            {
+                var tri = src.GetTriangles(s);
+                var h = new List<int>(); var b = new List<int>();
+                for (int t = 0; t + 2 < tri.Length; t += 3)
+                {
+                    Vector3 c = (at[tri[t]] + at[tri[t + 1]] + at[tri[t + 2]]) / 3f;
+                    var dst = c.y > minY && Mathf.Abs(c.x) < halfWidth ? h : b;
+                    dst.Add(tri[t]); dst.Add(tri[t + 1]); dst.Add(tri[t + 2]);
+                }
+                headMesh.SetTriangles(h, s); bodyMesh.SetTriangles(b, s);
+                headTris += h.Count / 3;
+            }
+            if (headTris == 0) return;
+            smr.sharedMesh = bodyMesh;
+            var go = new GameObject("Head Mesh") { layer = ApeModel.HiddenLayer };
+            go.transform.SetParent(smr.transform.parent, false);
+            go.transform.localPosition = smr.transform.localPosition;
+            go.transform.localRotation = smr.transform.localRotation;
+            go.transform.localScale = smr.transform.localScale;
+            var hr = go.AddComponent<SkinnedMeshRenderer>();
+            hr.sharedMesh = headMesh;
+            hr.bones = smr.bones;
+            hr.rootBone = smr.rootBone;
+            hr.sharedMaterials = smr.sharedMaterials;
+            hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            hr.receiveShadows = false;
+            hr.updateWhenOffscreen = true;
+        }
+
         private static ArmRig MakeArm(Transform body, Transform up, Transform fore, Transform hand)
         {
             var a = new ArmRig();
@@ -179,14 +224,11 @@ namespace Monk.Avatar
         {
             var furTex = Resources.Load<Texture2D>("PlayerModel/fur");
             var chestTex = Resources.Load<Texture2D>("PlayerModel/chest");
-            var faceTex = Resources.Load<Texture2D>("PlayerModel/face");
             Color furColour = m.fur.color;                      // the plain fur colour, before the texture boost
             m.texBoost = 1.55f;
             if (furTex != null) m.fur.mainTexture = furTex;
             m.chest = Ps1.Make(Color.white, 5, 0.2f, null, true);
             if (chestTex != null || furTex != null) m.chest.mainTexture = chestTex != null ? chestTex : furTex;
-            m.face = Ps1.Make(Color.white, 5, 0.2f, null, true);
-            if (faceTex != null) m.face.mainTexture = faceTex;
             m.SetFur(furColour);
         }
 
