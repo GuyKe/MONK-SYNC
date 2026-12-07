@@ -73,6 +73,14 @@ namespace Monk.Locomotion
             foreach (var h in _hands) h.lastPos += delta;
         }
 
+        public bool IsHandDisabled(HandSide s) => _hands != null && _hands[(int)s].disabled;
+        public void SetHandDisabled(HandSide s, bool off)
+        {
+            if (_hands == null) return;
+            var h = _hands[(int)s];
+            h.disabled = off; h.touching = false;
+            if (!off && h.controller != null) h.lastPos = ArmTarget(h);
+        }
         public bool IsHandTouching(HandSide s) => _hands[(int)s].touching;
 
         /// <summary>Virtual reach / real reach, set by ArmSpanCalibrator. 1 = no scaling.</summary>
@@ -90,6 +98,7 @@ namespace Monk.Locomotion
             public Vector3 resolved;  // this step's virtual hand position (blocked by geometry)
             public bool touching;
             public bool wasTouching;
+            public bool disabled;     // the arm is gone: this hand can't touch, push or press anything
         }
 
         private Hand[] _hands;
@@ -135,7 +144,7 @@ namespace Monk.Locomotion
             foreach (var h in _hands)
             {
                 h.wasTouching = h.touching;
-                if (h.controller == null) { h.touching = false; continue; }
+                if (h.controller == null || h.disabled) { h.touching = false; continue; }
 
                 h.touching = SolveHand(h, dt, out Vector3 delta);
                 if (h.touching)

@@ -32,6 +32,27 @@ namespace Monk.Avatar
             if (elbow != null) { if (local) elbow.localPosition = e; else elbow.position = e; }
         }
 
+        /// <summary>Cuts the posed arm off at 'keep' (0..1 of its length from the shoulder): hides what is beyond it.</summary>
+        public void Truncate(Vector3 shoulder, Vector3 hand, float keep, out Vector3 cut, out Vector3 dir, out float width)
+        {
+            Vector3 e = local ? elbow.localPosition : elbow.position;
+            float l1 = (e - shoulder).magnitude, l2 = (hand - e).magnitude;
+            float d = Mathf.Clamp01(keep) * (l1 + l2);
+            if (d <= l1)
+            {
+                dir = l1 > 0.001f ? (e - shoulder) / l1 : Vector3.down; cut = shoulder + dir * d; width = 0.15f;
+                if (d > 0.03f) Seg(upper, shoulder, cut, width); else upper.localScale = Vector3.zero;
+                fore.localScale = Vector3.zero; elbow.localScale = Vector3.zero;
+            }
+            else
+            {
+                dir = l2 > 0.001f ? (hand - e) / l2 : Vector3.down; cut = e + dir * (d - l1); width = 0.2f;
+                Seg(fore, e, cut, width);
+            }
+        }
+
+        public void RestoreElbow() { if (elbow != null) elbow.localScale = Vector3.one * 0.16f; }
+
         private void Seg(Transform t, Vector3 a, Vector3 b, float width)
         {
             Vector3 d = b - a;

@@ -90,25 +90,42 @@ namespace Monk.World
             bool headCaught = InSlot(head, 0.15f) && Mathf.Abs(head.x) < 0.14f && _g < 0.25f;
             if (bodyCaught || headCaught) { Split(gm, bodyCaught ? loco.BodyPosition : gm.Head.position); return; }
 
+            // arms: walk along each arm from the shoulder to the hand; the first point already in the doorway is where the leaf bites,
+            // so a hand in the gap loses the hand, a forearm in the gap loses the forearm, and so on up the arm
+            var rig = gm.avatar.Rig;
             foreach (var side in new[] { HandSide.Left, HandSide.Right })
             {
-                Transform hand = side == HandSide.Left ? gm.avatar.HandL : gm.avatar.HandR;
-                if (hand == null || hand.GetComponent<CrushedArm>() != null) continue;
-                Vector3 p = transform.InverseTransformPoint(hand.position);
-                if (InSlot(p, 0.1f) && Mathf.Abs(p.x) + 0.1f >= _g && Mathf.Abs(p.x) < _g + 0.6f) CrushHand(gm, side, hand);
+                if (gm.avatar.IsArmLost(side)) continue;
+                Vector3 sh = rig.bodyRoot.TransformPoint(side == HandSide.Left ? rig.shoulderL : rig.shoulderR);
+                Vector3 hd = (side == HandSide.Left ? gm.avatar.HandL : gm.avatar.HandR).position;
+                const int N = 14;
+                for (int i = 1; i <= N; i++)
+                {
+                    float f = i / (float)N;
+                    Vector3 w = Vector3.Lerp(sh, hd, f), p = transform.InverseTransformPoint(w);
+                    float reach = f > 0.9f ? 0.2f : 0.1f;     // the hand itself is pushed away from the leaf a little before it touches
+                    if (InSlot(p, 0.1f) && Mathf.Abs(p.x) + reach >= _g && Mathf.Abs(p.x) < _g + 0.6f)
+                    {
+                        CrushArm(gm, side, Mathf.Clamp(f - 0.02f, 0.05f, 0.95f), w);
+                        break;
+                    }
+                }
             }
         }
 
-        private void CrushHand(GameManager gm, HandSide side, Transform hand)
+        private void CrushArm(GameManager gm, HandSide side, float keep, Vector3 pos)
         {
-            Vector3 pos = hand.position;
+            float lost = 1f - keep;      // the more arm was in the door, the more blood
             Vector3 across = transform.right * (transform.InverseTransformPoint(pos).x >= 0f ? -1f : 1f);
-            Gore.Burst(pos, across + Vector3.up * 0.6f, 90, 5f);
-            Gore.Burst(pos, -across + Vector3.up * 0.6f, 40, 4f);
+            Gore.Burst(pos, across + Vector3.up * 0.6f, Mathf.RoundToInt(60 + 160 * lost), 5f);
+            Gore.Burst(pos, -across + Vector3.up * 0.6f, Mathf.RoundToInt(30 + 80 * lost), 4f);
+            Gore.Burst(pos, Vector3.up, 40, 3f);
+            Gore.Pool(new Vector3(pos.x, transform.position.y, pos.z), 0.5f + 0.7f * lost);
             SplatSlabs(pos);
             AudioSource.PlayClipAtPoint(_crunch, pos, 1f);
             Haptics.Pulse(side == HandSide.Left ? UnityEngine.XR.XRNode.LeftHand : UnityEngine.XR.XRNode.RightHand, 1f, 1f);
-            CrushedArm.Attach(hand, 60f);
+            gm.avatar.LoseArm(side, keep);
+            if (gm.avatar.BothArmsLost) gm.ForceDown("Bled out", 2.5f);
         }
 
         private void Split(GameManager gm, Vector3 pos)

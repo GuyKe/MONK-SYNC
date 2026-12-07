@@ -78,5 +78,28 @@ namespace Monk.World
                 Object.Destroy(root, 90f);
             }
         }
+
+        /// <summary>The bleeding end of a crushed-off arm (built 0.2 m wide, pointing along +Z): torn flesh, a bone tip, and dripping blood.</summary>
+        public static Transform MakeStump(Transform parent)
+        {
+            var root = new GameObject("Arm Stump") { layer = 2 }.transform;
+            root.SetParent(parent, false);
+            var sph = Shapes.Sphere(8, 6); var cyl = Shapes.Cylinder(6);
+            Shapes.Part(root, sph, Blood, new Vector3(0f, 0f, -0.005f), new Vector3(0.25f, 0.25f, 0.08f), null, 2, "Blood Ring");
+            Shapes.Part(root, sph, Meat, new Vector3(0f, 0f, 0.012f), new Vector3(0.19f, 0.19f, 0.06f), null, 2, "Torn Flesh");
+            Shapes.Part(root, sph, Meat, new Vector3(0.05f, -0.03f, 0.03f), new Vector3(0.07f, 0.05f, 0.05f), null, 2, "Flesh Shred");
+            Shapes.Part(root, cyl, Bone, new Vector3(0.01f, 0.01f, 0.05f), new Vector3(0.05f, 0.06f, 0.05f), new Vector3(90f, 0f, 0f), 2, "Bone");
+            Shapes.Part(root, cyl, Bone, new Vector3(-0.045f, -0.02f, 0.035f), new Vector3(0.028f, 0.04f, 0.028f), new Vector3(90f, 0f, 12f), 2, "Bone Splinter");
+            var drip = new GameObject("Blood Drip"); drip.transform.SetParent(root, false);
+            var ps = drip.AddComponent<ParticleSystem>();
+            var main = ps.main; main.loop = true; main.startLifetime = 1.4f; main.startSpeed = 0.2f; main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.07f);
+            main.gravityModifier = 1.5f; main.simulationSpace = ParticleSystemSimulationSpace.World; main.maxParticles = 150;
+            main.startColor = new Color(0.6f, 0.03f, 0.04f);
+            var emi = ps.emission; emi.rateOverTime = 22f;
+            var sh = ps.shape; sh.shapeType = ParticleSystemShapeType.Sphere; sh.radius = 0.06f;
+            var col = ps.collision; col.enabled = true; col.type = ParticleSystemCollisionType.World; col.lifetimeLoss = 1f;
+            drip.GetComponent<ParticleSystemRenderer>().sharedMaterial = Mats.Particle(new Color(0.6f, 0.03f, 0.04f, 1f));
+            return root;
+        }
     }
 }

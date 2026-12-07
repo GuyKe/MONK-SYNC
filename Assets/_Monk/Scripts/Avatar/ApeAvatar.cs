@@ -1,5 +1,6 @@
 using Monk.Core;
 using Monk.Locomotion;
+using Monk.World;
 using UnityEngine;
 
 namespace Monk.Avatar
@@ -19,6 +20,8 @@ namespace Monk.Avatar
         public Transform HandR => Rig.handR;
 
         private Quaternion _tilt = Quaternion.identity;
+        private readonly float[] _keep = { 1f, 1f };            // how much of each arm is left (1 = all of it)
+        private readonly Transform[] _stump = new Transform[2];
         private GameObject _container;
 
         private void Awake()
@@ -49,6 +52,35 @@ namespace Monk.Avatar
             {
                 Materials.fur.DisableKeyword("_EMISSION");
                 if (Materials.fur.HasProperty("_Metallic")) { Materials.fur.SetFloat("_Metallic", 0f); Materials.fur.SetFloat("_Smoothness", 0.12f); }
+            }
+        }
+
+        public bool IsArmLost(HandSide s) => _keep[(int)s] < 1f;
+        public bool BothArmsLost => IsArmLost(HandSide.Left) && IsArmLost(HandSide.Right);
+
+        /// <summary>The arm is crushed off at 'keep' (fraction of its length that remains): what is left ends in a bleeding stump, and the hand is useless.</summary>
+        public void LoseArm(HandSide side, float keep)
+        {
+            int i = (int)side;
+            if (IsArmLost(side)) return;
+            _keep[i] = Mathf.Clamp(keep, 0.05f, 0.97f);
+            (side == HandSide.Left ? Rig.handL : Rig.handR).gameObject.SetActive(false);
+            if (_stump[i] == null) _stump[i] = Gore.MakeStump(_container.transform);
+            _stump[i].gameObject.SetActive(true);
+            if (locomotion != null) locomotion.SetHandDisabled(side, true);
+        }
+
+        /// <summary>Arms grow back (when you respawn).</summary>
+        public void HealArms()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                if (!IsArmLost((HandSide)i)) continue;
+                _keep[i] = 1f;
+                (i == 0 ? Rig.handL : Rig.handR).gameObject.SetActive(true);
+                if (_stump[i] != null) _stump[i].gameObject.SetActive(false);
+                (i == 0 ? Rig.armL : Rig.armR).RestoreElbow();
+                if (locomotion != null) locomotion.SetHandDisabled((HandSide)i, false);
             }
         }
 
@@ -92,8 +124,16 @@ namespace Monk.Avatar
             Vector3 hl = locomotion.leftVisual.position, hr = locomotion.rightVisual.position;
             Rig.armL.Pose(sl, hl, b.rotation * new Vector3(-0.4f, -1f, -0.5f));
             Rig.armR.Pose(sr, hr, b.rotation * new Vector3(0.4f, -1f, -0.5f));
+            if (IsArmLost(HandSide.Left)) CutArm(0, Rig.armL, sl, hl);
+            if (IsArmLost(HandSide.Right)) CutArm(1, Rig.armR, sr, hr);
             Rig.handL.SetPositionAndRotation(hl, locomotion.leftVisual.rotation);
             Rig.handR.SetPositionAndRotation(hr, locomotion.rightVisual.rotation);
+        }
+
+        private void CutArm(int i, ArmRig arm, Vector3 shoulder, Vector3 hand)
+        {
+            arm.Truncate(shoulder, hand, _keep[i], out Vector3 cut, out Vector3 dir, out float width);
+            if (_stump[i] != null) { _stump[i].SetPositionAndRotation(cut, Quaternion.LookRotation(dir)); _stump[i].localScale = Vector3.one * (width / 0.2f); }
         }
     }
 }

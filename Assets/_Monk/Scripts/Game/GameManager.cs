@@ -133,6 +133,7 @@ namespace Monk.Game
             if (fade != null) yield return fade.To(1f, 0.5f);
             Inventory.Instance?.Drop();
             locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f);
+            if (avatar != null) avatar.HealArms();
             _grace = 3f;
             yield return new WaitForSeconds(0.6f);
             Notify(cause.ToUpperInvariant() + "  -  LOOT LOST");
@@ -147,6 +148,7 @@ namespace Monk.Game
             if (fade != null) yield return fade.To(1f, 0.4f);
             Inventory.Instance?.Drop();
             locomotion.Teleport(outpostSpawn.position + Vector3.up * 1.3f);
+            if (avatar != null) avatar.HealArms();
             _grace = 3f;
             yield return new WaitForSeconds(0.6f);
             Notify(cause.ToUpperInvariant() + "  -  LOOT LOST");
