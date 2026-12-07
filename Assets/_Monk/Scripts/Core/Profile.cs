@@ -26,12 +26,12 @@ namespace Monk.Core
         public static readonly Color[] FurColours =
         {
             // muted, worn and desaturated: dusty concrete, faded rubber, pale mannequin vinyl
-            new Color(0.52f, 0.53f, 0.52f), new Color(0.55f, 0.5f, 0.42f), new Color(0.78f, 0.76f, 0.7f), new Color(0.36f, 0.4f, 0.36f),
-            new Color(0.5f, 0.38f, 0.33f), new Color(0.34f, 0.38f, 0.44f), new Color(0.25f, 0.25f, 0.26f), new Color(0.42f, 0.46f, 0.38f),
+            new Color(0.3f, 0.26f, 0.27f), new Color(0.55f, 0.5f, 0.42f), new Color(0.78f, 0.76f, 0.7f), new Color(0.36f, 0.4f, 0.36f),
+            new Color(0.5f, 0.38f, 0.33f), new Color(0.34f, 0.38f, 0.44f), new Color(0.52f, 0.53f, 0.52f), new Color(0.42f, 0.46f, 0.38f),
             // special fur shaders (animated or glowing, see ApeAvatar): rainbow, glow, gold, shadow
             new Color(0.8f, 0.3f, 0.3f), new Color(0.2f, 0.9f, 0.7f), new Color(0.9f, 0.7f, 0.2f), new Color(0.06f, 0.04f, 0.1f),
         };
-        public static readonly string[] FurNames = { "CONCRETE", "DUST", "VINYL", "RUBBER", "FADED RUST", "SLATE", "ASH", "MOLD", "RAINBOW", "GLOW", "GOLD", "SHADOW" };
+        public static readonly string[] FurNames = { "CHARCOAL", "DUST", "VINYL", "RUBBER", "FADED RUST", "SLATE", "CONCRETE", "MOLD", "RAINBOW", "GLOW", "GOLD", "SHADOW" };
         public static bool FurIsSpecial => FurIndex >= 8;
         public static int FurIndex => Mathf.Clamp(PlayerPrefs.GetInt("monk.fur", 0), 0, FurColours.Length - 1);
         public static void SetFur(int i) { PlayerPrefs.SetInt("monk.fur", i); Save(); }

@@ -8,7 +8,7 @@ namespace Monk.Avatar
     {
         public Transform upper, fore, elbow;
         public float upperLen = 0.46f, foreLen = 0.5f;
-        public float upperW = 0.2f, foreW = 0.27f, elbowSize = 0.22f;
+        public float upperW = 0.22f, foreW = 0.26f, elbowSize = 0.23f;
         public bool local;
 
         public void Pose(Vector3 shoulder, Vector3 hand, Vector3 bendHint)
@@ -78,15 +78,15 @@ namespace Monk.Avatar
                 fur = Ps1.Make(fur, 3, 0.3f, null, true),
                 skin = Ps1.Make(SkinOf(fur), 5, 0.22f, null, true),
                 white = Ps1.Make(new Color(0.78f, 0.78f, 0.72f), 2, 0.2f, "ape_white"),
-                pupil = Ps1.Make(new Color(0.01f, 0.01f, 0.015f), 0, 0f, "ape_pupil"),
+                pupil = Ps1.Make(new Color(0.005f, 0.005f, 0.008f), 0, 0f, "ape_pupil"),
                 dark = Ps1.Make(new Color(0.06f, 0.06f, 0.065f), 0, 0.1f, "ape_dark"),
-                pad = Ps1.Make(new Color(0.42f, 0.4f, 0.36f), 4, 0.35f, "ape_pad"),
-                eye = Ps1.Make(new Color(0.6f, 0.62f, 0.58f), 0, 0.05f, null, true),
+                pad = Ps1.Make(new Color(0.5f, 0.5f, 0.54f), 4, 0.3f, "ape_pad"),
+                eye = Ps1.Make(new Color(0.82f, 0.82f, 0.84f), 0, 0.05f, null, true),
             };
             return m;
         }
 
-        private static Color SkinOf(Color fur) => Color.Lerp(fur, new Color(0.6f, 0.58f, 0.54f), 0.45f) * 0.92f;
+        private static Color SkinOf(Color fur) => Color.Lerp(fur, new Color(0.74f, 0.74f, 0.78f), 0.7f);   // the pale grey of the face, chest patch and ears
 
         public void SetFur(Color c)
         {
@@ -103,7 +103,7 @@ namespace Monk.Avatar
         public Transform socketHead, socketFace, socketChest, socketTorso, socketWristL, socketWristR;
         public Transform jaw;                                  // pivots open and closed when you speak
         public Renderer[] eyeLenses;                           // the big retro eyes (they catch flashlight glare)
-        public Vector3 shoulderL = new Vector3(-0.4f, 0.12f, 0f), shoulderR = new Vector3(0.4f, 0.12f, 0f);
+        public Vector3 shoulderL = new Vector3(-0.42f, 0.16f, 0f), shoulderR = new Vector3(0.42f, 0.16f, 0f);
     }
 
     /// <summary>
@@ -123,44 +123,54 @@ namespace Monk.Avatar
             var cyl = Shapes.Cylinder(8);
             var rig = new ApeRig();
 
-            // Body: a wide, hunched chest and shoulders that taper down to a narrow waist, which just ends (no lower body).
+            // Body (after the reference picture): a broad, barrel-shaped dark-furred torso with a big pale grey rounded-rectangle chest patch,
+            // heavy shoulders, and a rounded belly that simply ends (no legs). Changes from the picture: a hunch, shaggy fur tufts.
             rig.bodyRoot = new GameObject("Ape Body") { layer = BodyLayer }.transform;
             rig.bodyRoot.SetParent(parent, false);
             var b = rig.bodyRoot;
-            Shapes.Part(b, sph, m.fur, new Vector3(0f, 0.04f, 0.02f), new Vector3(0.74f, 0.5f, 0.46f), null, BodyLayer, "Chest");
-            Shapes.Part(b, sph, m.fur, new Vector3(0f, 0.2f, -0.12f), new Vector3(0.66f, 0.34f, 0.4f), null, BodyLayer, "Hunched Back");   // the hunch
-            Shapes.Part(b, sph, m.skin, new Vector3(0f, 0.0f, 0.16f), new Vector3(0.42f, 0.3f, 0.2f), null, BodyLayer, "Chest Patch");
-            Shapes.Part(b, sph, m.fur, new Vector3(0f, -0.24f, 0f), new Vector3(0.46f, 0.34f, 0.34f), null, BodyLayer, "Ribs");
-            Shapes.Part(b, cyl, m.fur, new Vector3(0f, -0.4f, 0f), new Vector3(0.28f, 0.2f, 0.26f), null, BodyLayer, "Waist");
-            Shapes.Part(b, cyl, m.dark, new Vector3(0f, -0.505f, 0f), new Vector3(0.24f, 0.01f, 0.22f), null, BodyLayer, "Hollow Waist");   // the empty end
+            Shapes.Part(b, sph, m.fur, new Vector3(0f, 0.06f, 0.0f), new Vector3(0.78f, 0.6f, 0.46f), null, BodyLayer, "Chest");
+            Shapes.Part(b, sph, m.fur, new Vector3(0f, 0.22f, -0.12f), new Vector3(0.7f, 0.36f, 0.4f), null, BodyLayer, "Hunched Back");
+            Shapes.Part(b, sph, m.fur, new Vector3(0f, -0.26f, 0.0f), new Vector3(0.62f, 0.46f, 0.4f), null, BodyLayer, "Belly");           // rounded end, no waist cut
+            // the pale chest patch: a flattened oval overlapped by a block so it reads as a rounded rectangle
+            Shapes.Part(b, sph, m.skin, new Vector3(0f, -0.02f, 0.17f), new Vector3(0.4f, 0.48f, 0.12f), null, BodyLayer, "Chest Patch");
+            Shapes.Part(b, box, m.skin, new Vector3(0f, -0.02f, 0.175f), new Vector3(0.3f, 0.4f, 0.1f), null, BodyLayer, "Chest Patch Block");
             foreach (float sx in new[] { -1f, 1f })
-                Shapes.Part(b, sph, m.fur, new Vector3(0.4f * sx, 0.14f, 0f), new Vector3(0.3f, 0.3f, 0.3f), null, BodyLayer, "Shoulder");
+            {
+                Shapes.Part(b, sph, m.fur, new Vector3(0.42f * sx, 0.16f, 0f), new Vector3(0.34f, 0.34f, 0.34f), null, BodyLayer, "Shoulder");
+                for (int k = 0; k < 3; k++)    // shaggy tufts
+                    Shapes.Part(b, Shapes.Cone(4), m.fur, new Vector3((0.33f + 0.05f * k) * sx, 0.3f - 0.03f * k, -0.12f), new Vector3(0.07f, 0.16f, 0.07f), new Vector3(0f, 0f, -35f * sx), BodyLayer, "Fur Tuft");
+            }
             rig.socketChest = Socket(b, "Socket Chest", new Vector3(0f, 0.02f, 0.25f), BodyLayer);
             rig.socketTorso = Socket(b, "Socket Torso", new Vector3(0f, -0.05f, 0f), BodyLayer);
 
             // Head (its own root: the avatar parents it to your head, on a layer your camera does not draw).
+            // Dark hairy cap and skull, a big pale grey face mask, huge round eyes with a thin pale ring, pale round ears.
             rig.headRoot = new GameObject("Ape Head") { layer = HiddenLayer }.transform;
             rig.headRoot.SetParent(parent, false);
             var h = rig.headRoot;
             int L = HiddenLayer;
-            Shapes.Part(h, sph, m.fur, new Vector3(0f, 0.01f, -0.02f), new Vector3(0.32f, 0.3f, 0.32f), null, L, "Skull");
-            Shapes.Part(h, box, m.dark, new Vector3(0f, 0.095f, 0.12f), new Vector3(0.3f, 0.05f, 0.1f), null, L, "Brow Ridge");
-            Shapes.Part(h, box, m.skin, new Vector3(0f, -0.06f, 0.17f), new Vector3(0.2f, 0.1f, 0.2f), null, L, "Flat Snout");                // flat, blunt snout
-            Shapes.Part(h, box, m.dark, new Vector3(0f, -0.035f, 0.275f), new Vector3(0.1f, 0.025f, 0.012f), null, L, "Nostrils");
-            Shapes.Part(h, box, m.dark, new Vector3(0f, -0.115f, 0.15f), new Vector3(0.18f, 0.02f, 0.16f), null, L, "Mouth");                 // dark inside, seen when the jaw opens
+            Shapes.Part(h, sph, m.fur, new Vector3(0f, 0.02f, -0.02f), new Vector3(0.36f, 0.34f, 0.35f), null, L, "Skull");
+            for (int k = 0; k < 4; k++)
+                Shapes.Part(h, Shapes.Cone(4), m.fur, new Vector3(-0.09f + k * 0.06f, 0.17f, 0.0f), new Vector3(0.06f, 0.1f + 0.03f * (k % 2), 0.06f), new Vector3(-15f, 0f, (k - 1.5f) * 12f), L, "Hair Tuft");
+            Shapes.Part(h, sph, m.skin, new Vector3(0f, -0.03f, 0.1f), new Vector3(0.29f, 0.27f, 0.16f), null, L, "Face Mask");
+            Shapes.Part(h, sph, m.skin, new Vector3(0f, 0.08f, 0.12f), new Vector3(0.28f, 0.07f, 0.12f), null, L, "Brow Ridge");
+            Shapes.Part(h, sph, m.skin, new Vector3(0f, -0.08f, 0.19f), new Vector3(0.17f, 0.12f, 0.1f), null, L, "Snout");
+            Shapes.Part(h, sph, m.dark, new Vector3(0f, -0.055f, 0.245f), new Vector3(0.09f, 0.03f, 0.02f), null, L, "Nostrils");
+            Shapes.Part(h, box, m.dark, new Vector3(0f, -0.125f, 0.17f), new Vector3(0.14f, 0.012f, 0.12f), null, L, "Mouth");
             var jawPivot = new GameObject("Jaw Pivot") { layer = L }.transform;
-            jawPivot.SetParent(h, false); jawPivot.localPosition = new Vector3(0f, -0.1f, 0.02f);
-            Shapes.Part(jawPivot, box, m.skin, new Vector3(0f, -0.03f, 0.14f), new Vector3(0.19f, 0.05f, 0.2f), null, L, "Jaw");
-            Shapes.Part(jawPivot, box, m.white, new Vector3(0f, 0.0f, 0.2f), new Vector3(0.14f, 0.015f, 0.02f), null, L, "Teeth");
+            jawPivot.SetParent(h, false); jawPivot.localPosition = new Vector3(0f, -0.115f, 0.06f);
+            Shapes.Part(jawPivot, sph, m.skin, new Vector3(0f, -0.03f, 0.1f), new Vector3(0.16f, 0.06f, 0.15f), null, L, "Jaw");
             rig.jaw = jawPivot;
             var lenses = new System.Collections.Generic.List<Renderer>();
             foreach (float s in new[] { -1f, 1f })
             {
-                Shapes.Part(h, sph, m.dark, new Vector3(0.085f * s, 0.04f, 0.1f), new Vector3(0.16f, 0.17f, 0.1f), null, L, "Eye Socket");        // large hollow sockets
-                var lens = Shapes.Part(h, sph, m.eye, new Vector3(0.085f * s, 0.04f, 0.145f), new Vector3(0.115f, 0.125f, 0.04f), null, L, "Eye");
+                Shapes.Part(h, sph, m.dark, new Vector3(0.082f * s, 0.035f, 0.165f), new Vector3(0.14f, 0.14f, 0.05f), null, L, "Eye Socket");
+                var lens = Shapes.Part(h, sph, m.eye, new Vector3(0.082f * s, 0.035f, 0.19f), new Vector3(0.125f, 0.125f, 0.03f), null, L, "Eye");                 // the thin pale ring
                 lenses.Add(lens.GetComponent<Renderer>());
-                Shapes.Part(h, sph, m.pupil, new Vector3(0.085f * s, 0.04f, 0.168f), new Vector3(0.05f, 0.06f, 0.02f), null, L, "Hollow Pupil");
-                Shapes.Part(h, box, m.skin, new Vector3(0.17f * s, 0.0f, -0.03f), new Vector3(0.05f, 0.09f, 0.07f), null, L, "Ear");
+                Shapes.Part(h, sph, m.pupil, new Vector3(0.082f * s, 0.035f, 0.205f), new Vector3(0.1f, 0.105f, 0.025f), null, L, "Big Pupil");
+                Shapes.Part(h, sph, m.white, new Vector3(0.062f * s, 0.058f, 0.222f), new Vector3(0.025f, 0.025f, 0.01f), null, L, "Eye Highlight");
+                Shapes.Part(h, sph, m.skin, new Vector3(0.2f * s, 0.01f, -0.04f), new Vector3(0.14f, 0.15f, 0.05f), null, L, "Ear");
+                Shapes.Part(h, sph, m.dark, new Vector3(0.2f * s, 0.01f, -0.015f), new Vector3(0.08f, 0.09f, 0.03f), null, L, "Inner Ear");
             }
             rig.eyeLenses = lenses.ToArray();
             rig.socketHead = Socket(h, "Socket Head", new Vector3(0f, 0.15f, -0.02f), L);
@@ -191,21 +201,24 @@ namespace Monk.Avatar
             return a;
         }
 
-        /// <summary>An oversized, boxy hand built for slapping and gripping: a thick block palm, four blunt block fingers and a block thumb. +Z along the fingers, palm facing down (-Y).</summary>
+        /// <summary>A big dark-furred hand with a small pale palm pad and four long, slightly splayed fingers and a thumb. +Z along the fingers, palm facing down (-Y).</summary>
         private static Transform Hand(Transform parent, ApeMaterials m, bool left, out Transform wrist)
         {
             var box = Shapes.Box();
             var root = new GameObject(left ? "Hand L" : "Hand R") { layer = BodyLayer }.transform;
             root.SetParent(parent, false);
-            Shapes.Part(root, box, m.skin, Vector3.zero, new Vector3(0.24f, 0.1f, 0.22f), null, BodyLayer, "Palm");
-            Shapes.Part(root, box, m.pad, new Vector3(0f, -0.052f, -0.01f), new Vector3(0.18f, 0.012f, 0.16f), null, BodyLayer, "Contact Pad");
+            Shapes.Part(root, box, m.fur, Vector3.zero, new Vector3(0.2f, 0.09f, 0.18f), null, BodyLayer, "Palm");
+            Shapes.Part(root, box, m.pad, new Vector3(0f, -0.048f, 0.0f), new Vector3(0.15f, 0.012f, 0.13f), null, BodyLayer, "Contact Pad");
             for (int i = 0; i < 4; i++)
-                Shapes.Part(root, box, m.skin, new Vector3(-0.09f + i * 0.06f, -0.005f, 0.17f), new Vector3(0.055f, 0.085f, 0.14f), null, BodyLayer, "Finger");
+            {
+                float a = (i - 1.5f) * 9f;     // splayed a little
+                Shapes.Part(root, box, m.fur, new Vector3(-0.075f + i * 0.05f, -0.005f, 0.17f), new Vector3(0.042f, 0.05f, 0.2f), new Vector3(0f, a, 0f), BodyLayer, "Finger");
+            }
             float t = left ? 1f : -1f;
-            Shapes.Part(root, box, m.skin, new Vector3(0.14f * t, -0.005f, 0.04f), new Vector3(0.1f, 0.08f, 0.075f), new Vector3(0f, -28f * t, 0f), BodyLayer, "Thumb");
+            Shapes.Part(root, box, m.fur, new Vector3(0.12f * t, -0.005f, 0.05f), new Vector3(0.04f, 0.045f, 0.14f), new Vector3(0f, -35f * t, 0f), BodyLayer, "Thumb");
             wrist = new GameObject(left ? "Socket Wrist L" : "Socket Wrist R") { layer = BodyLayer }.transform;
             wrist.SetParent(root, false);
-            wrist.localPosition = new Vector3(0f, 0.06f, -0.12f);
+            wrist.localPosition = new Vector3(0f, 0.06f, -0.11f);
             return root;
         }
 
