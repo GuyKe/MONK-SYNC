@@ -1,0 +1,186 @@
+using System.Collections.Generic;
+using Monk.Core;
+using UnityEngine;
+
+namespace Monk.Avatar
+{
+    /// <summary>
+    /// Builds the player's body from the imported gorilla model (Resources/PlayerModel/ape.fbx, one skinned mesh with an arm and finger skeleton).
+    /// Everything is fitted at run time from the model itself, so it does not depend on the FBX's units or axes: the model is scaled so its arm
+    /// (shoulder to wrist) matches the player's reach, turned to face forward, and set so its head sits on the headset. The arms are driven by the
+    /// same two-bone IK as the procedural ape; the head follows the body, which hangs from the headset.
+    /// </summary>
+    public static class ApeSkin
+    {
+        public const float ArmReach = 0.96f;                   // shoulder to wrist, metres (the old ape's upper arm + forearm)
+        private static readonly Vector3 FaceTarget = new Vector3(0f, 0.47f, 0.12f);      // where the middle of the face ends up, in body space
+
+        /// <summary>Returns the rig, or null when the model does not have the bones we need (the caller then builds the procedural ape).</summary>
+        public static ApeRig Build(Transform parent, ApeMaterials m, GameObject prefab)
+        {
+            var rig = new ApeRig();
+            var body = new GameObject("Ape Body") { layer = ApeModel.BodyLayer }.transform;
+            body.SetParent(parent, false);
+            var holder = new GameObject("Player Model") { layer = ApeModel.BodyLayer }.transform;
+            holder.SetParent(body, false);
+            var model = Object.Instantiate(prefab, holder, false);
+            model.name = "Gorilla";
+            foreach (var a in model.GetComponentsInChildren<Animator>(true)) a.enabled = false;      // we pose the bones ourselves
+
+            var smr = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            Transform Bone(string n) => Find(model.transform, n);
+            Transform u0 = Bone("Bone.005.L"), f0 = Bone("Bone.006.L"), h0 = Bone("Bone.007.L");
+            Transform u1 = Bone("Bone.005.R"), f1 = Bone("Bone.006.R"), h1 = Bone("Bone.007.R");
+            if (smr == null || smr.sharedMesh == null || u0 == null || f0 == null || h0 == null || u1 == null || f1 == null || h1 == null)
+            {
+                Object.DestroyImmediate(body.gameObject);
+                return null;
+            }
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = ApeModel.BodyLayer;
+
+            // 1. size: scale so shoulder-to-wrist is the player's reach
+            float raw = (body.InverseTransformPoint(f0.position) - body.InverseTransformPoint(u0.position)).magnitude
+                      + (body.InverseTransformPoint(h0.position) - body.InverseTransformPoint(f0.position)).magnitude;
+            if (raw < 1e-5f) { Object.DestroyImmediate(body.gameObject); return null; }
+            holder.localScale = Vector3.one * (ArmReach / raw);
+
+            // 2. materials, and finding the face (the textured patch on the head)
+            var mesh = smr.sharedMesh;
+            var verts = mesh.vertices;
+            int subs = Mathf.Max(1, mesh.subMeshCount);
+            var centre = new Vector3[subs];
+            var count = new int[subs];
+            Vector3 all = Vector3.zero;
+            foreach (var v in verts) all += v;
+            all /= Mathf.Max(1, verts.Length);
+            for (int i = 0; i < subs; i++)
+            {
+                var tri = mesh.GetTriangles(i);
+                count[i] = tri.Length;
+                Vector3 c = Vector3.zero;
+                foreach (int ix in tri) c += verts[ix];
+                centre[i] = tri.Length > 0 ? c / tri.Length : all;
+            }
+            int furSub = 0;
+            for (int i = 1; i < subs; i++) if (count[i] > count[furSub]) furSub = i;
+            int faceSub = -1, chestSub = -1;
+            for (int i = 0; i < subs; i++)
+            {
+                if (i == furSub) continue;
+                float y = body.InverseTransformPoint(smr.transform.TransformPoint(centre[i])).y;
+                if (faceSub < 0 || y > body.InverseTransformPoint(smr.transform.TransformPoint(centre[faceSub])).y) { chestSub = faceSub; faceSub = i; }
+                else chestSub = i;
+            }
+            BuildMaterials(m);
+            var mats = new Material[subs];
+            for (int i = 0; i < subs; i++) mats[i] = i == faceSub ? m.face : i == chestSub ? m.chest : m.fur;
+            smr.sharedMaterials = mats;
+            smr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            smr.receiveShadows = false;
+            smr.updateWhenOffscreen = true;                    // the arms reach far outside the bind-pose bounds
+
+            // 3. turn the face to +Z, then put the face where the headset is
+            Vector3 faceDir = Vector3.forward;
+            if (faceSub >= 0)
+            {
+                Vector3 d = body.InverseTransformPoint(smr.transform.TransformPoint(centre[faceSub])) - body.InverseTransformPoint(smr.transform.TransformPoint(all));
+                d.y = 0f;
+                if (d.sqrMagnitude > 1e-8f) faceDir = d.normalized;
+            }
+            holder.localRotation = Quaternion.FromToRotation(faceDir, Vector3.forward);
+            if (faceSub >= 0)
+            {
+                Vector3 faceNow = body.InverseTransformPoint(smr.transform.TransformPoint(centre[faceSub]));
+                holder.localPosition += FaceTarget - faceNow;
+            }
+
+            // 4. skeleton: which arm is on which side is read from where the bones are, not from their names
+            bool swap = body.InverseTransformPoint(u0.position).x > body.InverseTransformPoint(u1.position).x;
+            Transform ul = swap ? u1 : u0, fl = swap ? f1 : f0, hl = swap ? h1 : h0;
+            Transform ur = swap ? u0 : u1, fr = swap ? f0 : f1, hr = swap ? h0 : h1;
+            rig.bodyRoot = body;
+            rig.shoulderL = body.InverseTransformPoint(ul.position);
+            rig.shoulderR = body.InverseTransformPoint(ur.position);
+            rig.armL = MakeArm(body, ul, fl, hl);
+            rig.armR = MakeArm(body, ur, fr, hr);
+
+            // 5. the head: its own (empty) root that rides the headset, carrying the hat and face sockets
+            rig.headRoot = new GameObject("Ape Head") { layer = ApeModel.HiddenLayer }.transform;
+            rig.headRoot.SetParent(parent, false);
+            rig.socketHead = Socket(rig.headRoot, "Socket Head", new Vector3(0f, 0.13f, -0.01f), ApeModel.HiddenLayer);
+            rig.socketFace = Socket(rig.headRoot, "Socket Face", new Vector3(0f, 0.0f, 0.12f), ApeModel.HiddenLayer);
+            rig.eyeLenses = new Renderer[0];
+            rig.jaw = null;
+            rig.socketChest = Socket(body, "Socket Chest", new Vector3(0f, 0.2f, 0.1f), ApeModel.BodyLayer);
+            rig.socketTorso = Socket(body, "Socket Torso", new Vector3(0f, 0.15f, 0f), ApeModel.BodyLayer);
+
+            // 6. hands: the controllers drive these; the model's hand bones follow them
+            rig.handL = Hand(parent, true, out rig.socketWristL);
+            rig.handR = Hand(parent, false, out rig.socketWristR);
+            rig.socketFingerL = Socket(rig.handL, "Socket Fingertip L", new Vector3(0.025f, 0f, 0.2f), ApeModel.BodyLayer);
+            rig.socketFingerR = Socket(rig.handR, "Socket Fingertip R", new Vector3(-0.025f, 0f, 0.2f), ApeModel.BodyLayer);
+            return rig;
+        }
+
+        private static ArmRig MakeArm(Transform body, Transform up, Transform fore, Transform hand)
+        {
+            var a = new ArmRig();
+            a.upperLen = (body.InverseTransformPoint(fore.position) - body.InverseTransformPoint(up.position)).magnitude;
+            a.foreLen = (body.InverseTransformPoint(hand.position) - body.InverseTransformPoint(fore.position)).magnitude;
+            a.upperW = 0.2f; a.foreW = 0.24f;
+            var fingers = new List<Transform>();
+            foreach (Transform c in hand) if (!c.name.EndsWith("_end")) fingers.Add(c);
+            float toFingers = 0.12f;
+            if (fingers.Count > 0)
+            {
+                Vector3 c = Vector3.zero; foreach (var f in fingers) c += body.InverseTransformPoint(f.position);
+                toFingers = (c / fingers.Count - body.InverseTransformPoint(hand.position)).magnitude;
+            }
+            a.wristBack = Mathf.Clamp(toFingers * 0.8f, 0.03f, 0.2f);       // the controller sits at the middle of the palm
+            a.SetBones(up, fore, hand, fingers.ToArray(), body);
+            return a;
+        }
+
+        private static void BuildMaterials(ApeMaterials m)
+        {
+            var furTex = Resources.Load<Texture2D>("PlayerModel/fur");
+            var chestTex = Resources.Load<Texture2D>("PlayerModel/chest");
+            var faceTex = Resources.Load<Texture2D>("PlayerModel/face");
+            Color furColour = m.fur.color;                      // the plain fur colour, before the texture boost
+            m.texBoost = 1.55f;
+            if (furTex != null) m.fur.mainTexture = furTex;
+            m.chest = Ps1.Make(Color.white, 5, 0.2f, null, true);
+            if (chestTex != null) m.chest.mainTexture = chestTex;
+            m.face = Ps1.Make(Color.white, 5, 0.2f, null, true);
+            if (faceTex != null) m.face.mainTexture = faceTex;
+            m.SetFur(furColour);
+        }
+
+        private static Transform Socket(Transform parent, string name, Vector3 pos, int layer)
+        {
+            var t = new GameObject(name) { layer = layer }.transform;
+            t.SetParent(parent, false);
+            t.localPosition = pos;
+            return t;
+        }
+
+        private static Transform Hand(Transform parent, bool left, out Transform wrist)
+        {
+            var root = new GameObject(left ? "Hand L" : "Hand R") { layer = ApeModel.BodyLayer }.transform;
+            root.SetParent(parent, false);
+            wrist = Socket(root, left ? "Socket Wrist L" : "Socket Wrist R", new Vector3(0f, 0.06f, -0.11f), ApeModel.BodyLayer);
+            return root;
+        }
+
+        private static Transform Find(Transform root, string name)
+        {
+            if (root.name == name) return root;
+            foreach (Transform c in root)
+            {
+                var r = Find(c, name);
+                if (r != null) return r;
+            }
+            return null;
+        }
+    }
+}

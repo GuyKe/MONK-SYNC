@@ -11,8 +11,62 @@ namespace Monk.Avatar
         public float upperW = 0.22f, foreW = 0.26f, elbowSize = 0.23f;
         public bool local;
 
+        // Skinned-model mode (the imported player model): the arm is three bones (upper arm, forearm, wrist) aimed by the same two-bone IK.
+        public Transform bUp, bFore, bHand, space;
+        public Transform[] fingerBases;                        // where the fingers start: they give the hand its pointing direction
+        public float wristBack = 0.06f;                        // wrist to palm centre (the controller position)
+        public Quaternion handRot = Quaternion.identity;       // the controller's rotation (in 'space' when local)
+        private Quaternion _rUp, _rFore, _rHand;
+        private Vector3 _sFore = Vector3.one, _sHand = Vector3.one;
+        public bool Skinned => bUp != null;
+
+        public void SetBones(Transform up, Transform fore, Transform hand, Transform[] fingers, Transform bodySpace)
+        {
+            bUp = up; bFore = fore; bHand = hand; fingerBases = fingers; space = bodySpace; elbow = fore;
+            _rUp = up.localRotation; _rFore = fore.localRotation; _rHand = hand.localRotation;
+            _sFore = fore.localScale; _sHand = hand.localScale;
+        }
+
+        private static void Aim(Transform b, Transform child, Vector3 target)
+        {
+            Vector3 cur = child.position - b.position, want = target - b.position;
+            if (cur.sqrMagnitude < 1e-10f || want.sqrMagnitude < 1e-10f) return;
+            b.rotation = Quaternion.FromToRotation(cur, want) * b.rotation;
+        }
+
+        private void PoseBones(Vector3 shoulder, Vector3 hand, Vector3 bendHint)
+        {
+            Quaternion hr = handRot;
+            if (local && space != null) { shoulder = space.TransformPoint(shoulder); hand = space.TransformPoint(hand); bendHint = space.TransformDirection(bendHint); hr = space.rotation * hr; }
+            Vector3 wrist = hand - hr * Vector3.forward * wristBack;
+            Vector3 d = wrist - shoulder;
+            float len = d.magnitude;
+            if (len < 0.001f) return;
+            Vector3 dir = d / len, e;
+            float reach = upperLen + foreLen;
+            if (len >= reach * 0.995f) e = shoulder + d * (upperLen / reach);
+            else
+            {
+                float a = (upperLen * upperLen - foreLen * foreLen + len * len) / (2f * len);
+                float h = Mathf.Sqrt(Mathf.Max(0f, upperLen * upperLen - a * a));
+                Vector3 side = Vector3.ProjectOnPlane(bendHint, dir);
+                if (side.sqrMagnitude < 1e-4f) side = Vector3.ProjectOnPlane(Vector3.down, dir);
+                e = shoulder + dir * a + side.normalized * h;
+            }
+            bUp.localRotation = _rUp; bFore.localRotation = _rFore; bHand.localRotation = _rHand;
+            Aim(bUp, bFore, e);
+            Aim(bFore, bHand, wrist);
+            if (fingerBases != null && fingerBases.Length > 0)
+            {
+                Vector3 c = Vector3.zero; foreach (var f in fingerBases) c += f.position;
+                Vector3 cur = c / fingerBases.Length - bHand.position;
+                if (cur.sqrMagnitude > 1e-10f) bHand.rotation = Quaternion.FromToRotation(cur, hr * Vector3.forward) * bHand.rotation;
+            }
+        }
+
         public void Pose(Vector3 shoulder, Vector3 hand, Vector3 bendHint)
         {
+            if (Skinned) { PoseBones(shoulder, hand, bendHint); return; }
             Vector3 d = hand - shoulder;
             float len = d.magnitude;
             if (len < 0.001f) return;
@@ -36,6 +90,19 @@ namespace Monk.Avatar
         /// <summary>Cuts the posed arm off at 'keep' (0..1 of its length from the shoulder): hides what is beyond it.</summary>
         public void Truncate(Vector3 shoulder, Vector3 hand, float keep, out Vector3 cut, out Vector3 dir, out float width)
         {
+            if (Skinned)
+            {
+                Vector3 eb = bFore.position, hb = bHand.position;
+                float b1 = (eb - shoulder).magnitude, b2 = Mathf.Max(0.001f, (hb - eb).magnitude);
+                float db = Mathf.Clamp01(keep) * (b1 + b2);
+                if (db <= b1) { dir = b1 > 0.001f ? (eb - shoulder) / b1 : Vector3.down; cut = shoulder + dir * db; width = upperW; bFore.localScale = Vector3.zero; }
+                else
+                {
+                    dir = (hb - eb) / b2; cut = eb + dir * (db - b1); width = foreW;
+                    if ((db - b1) < b2 * 0.5f) bFore.localScale = Vector3.zero; else bHand.localScale = Vector3.zero;
+                }
+                return;
+            }
             Vector3 e = local ? elbow.localPosition : elbow.position;
             float l1 = (e - shoulder).magnitude, l2 = (hand - e).magnitude;
             float d = Mathf.Clamp01(keep) * (l1 + l2);
@@ -52,7 +119,11 @@ namespace Monk.Avatar
             }
         }
 
-        public void RestoreElbow() { if (elbow != null) elbow.localScale = Vector3.one * elbowSize; }
+        public void RestoreElbow()
+        {
+            if (Skinned) { bFore.localScale = _sFore; bHand.localScale = _sHand; return; }
+            if (elbow != null) elbow.localScale = Vector3.one * elbowSize;
+        }
 
         private void Seg(Transform t, Vector3 a, Vector3 b, float width)
         {
@@ -69,6 +140,8 @@ namespace Monk.Avatar
     public sealed class ApeMaterials
     {
         public Material fur, skin, white, pupil, dark, pad, eye;
+        public Material chest, face;                           // only the imported player model has these (textured chest and face)
+        public float texBoost = 1f;                            // the model's fur texture is mid-grey: tint it brighter so the fur colour reads true
 
         /// <summary>Muted, worn PS1-flat materials: the fur colour is the main body (concrete grey, dusty rubber, pale vinyl...), the skin a paler worn version.</summary>
         public static ApeMaterials Create(Color fur)
@@ -86,12 +159,14 @@ namespace Monk.Avatar
             return m;
         }
 
-        private static Color SkinOf(Color fur) => Color.Lerp(fur, new Color(0.74f, 0.74f, 0.78f), 0.7f);   // the pale grey of the face, chest patch and ears
+        public static Color SkinOf(Color fur) => Color.Lerp(fur, new Color(0.74f, 0.74f, 0.78f), 0.7f);   // the pale grey of the face, chest patch and ears
 
         public void SetFur(Color c)
         {
-            fur.color = c;
+            fur.color = new Color(c.r * texBoost, c.g * texBoost, c.b * texBoost, 1f);
             skin.color = SkinOf(c);
+            if (chest != null) chest.color = new Color(c.r * 1.25f, c.g * 1.25f, c.b * 1.25f, 1f);
+            if (face != null) face.color = SkinOf(c) * 1.35f;
         }
     }
 
@@ -116,7 +191,21 @@ namespace Monk.Avatar
         public const int HiddenLayer = 30;     // your own head, hidden from your own camera (still visible in the mirror)
         public const int BodyLayer = 2;        // Ignore Raycast: the ape's body never blocks its own hands
 
+        /// <summary>The imported player model (Resources/PlayerModel/ape.fbx). When it is missing the procedural ape below is used instead.</summary>
+        public static GameObject ModelPrefab => Resources.Load<GameObject>("PlayerModel/ape");
+
         public static ApeRig Build(Transform parent, ApeMaterials m)
+        {
+            var prefab = ModelPrefab;
+            if (prefab != null)
+            {
+                var skinned = ApeSkin.Build(parent, m, prefab);
+                if (skinned != null) return skinned;
+            }
+            return BuildProcedural(parent, m);
+        }
+
+        private static ApeRig BuildProcedural(Transform parent, ApeMaterials m)
         {
             var sph = Shapes.Sphere(8, 6);          // deliberately low-poly: PS1-era
             var box = Shapes.Box();
@@ -233,6 +322,7 @@ namespace Monk.Avatar
             rig.headRoot.SetParent(rig.bodyRoot, false);
             rig.headRoot.localPosition = new Vector3(0f, 0.5f, 0.04f);
             rig.armL.local = rig.armR.local = true;
+            rig.armL.handRot = rig.armR.handRot = Quaternion.Euler(70f, 0f, 0f);      // the hands hang forward and down (skinned model)
             Vector3 hl = new Vector3(-0.5f, -0.62f, 0.14f), hr = new Vector3(0.5f, -0.62f, 0.14f);
             rig.armL.Pose(rig.shoulderL, hl, new Vector3(-0.3f, -0.2f, -0.6f));
             rig.armR.Pose(rig.shoulderR, hr, new Vector3(0.3f, -0.2f, -0.6f));

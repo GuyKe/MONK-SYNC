@@ -148,6 +148,7 @@ namespace Monk.Avatar
             Vector3 sl = b.TransformPoint(Rig.shoulderL), sr = b.TransformPoint(Rig.shoulderR);
             _hintL = Vector3.Lerp(_hintL, b.rotation * new Vector3(-0.4f, -1f, -0.5f), 1f - Mathf.Exp(-12f * dt));
             _hintR = Vector3.Lerp(_hintR, b.rotation * new Vector3(0.4f, -1f, -0.5f), 1f - Mathf.Exp(-12f * dt));
+            Rig.armL.handRot = locomotion.leftVisual.rotation; Rig.armR.handRot = locomotion.rightVisual.rotation;
             Rig.armL.Pose(sl, hl, _hintL);
             Rig.armR.Pose(sr, hr, _hintR);
             if (IsArmLost(HandSide.Left)) CutArm(0, Rig.armL, sl, hl);

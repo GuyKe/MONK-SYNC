@@ -135,6 +135,8 @@ namespace Monk.Core
             int total = 0;
             foreach (var f in root.GetComponentsInChildren<MeshFilter>(true))
                 if (f.sharedMesh != null) total += f.sharedMesh.triangles.Length / 3;
+            foreach (var f in root.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+                if (f.sharedMesh != null) total += f.sharedMesh.triangles.Length / 3;
             return total;
         }
 

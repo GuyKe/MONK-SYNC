@@ -15,7 +15,7 @@ namespace Monk.Tests
             ApeModel.Build(go.transform, ApeMaterials.Create(Color.gray));
             int tris = Shapes.Triangles(go);
             Object.DestroyImmediate(go);
-            Assert.Less(tris, 8000, "the ape has " + tris + " triangles");
+            Assert.Less(tris, 12000, "the ape has " + tris + " triangles");
         }
 
         [Test]
