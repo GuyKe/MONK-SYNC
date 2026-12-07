@@ -139,7 +139,9 @@ namespace Monk.Avatar
 
             Transform b = Rig.bodyRoot;
             b.rotation = yaw * _tilt;
-            Vector3 wantPos = head.position + yaw * new Vector3(0f, -0.4f, -0.1f);
+            // hang the body from the neck: the top of the chest sits just under the head however the torso tilts, so the head never sinks into it
+            Vector3 neckTarget = head.position + yaw * new Vector3(0f, -0.27f, -0.05f);
+            Vector3 wantPos = neckTarget - b.rotation * new Vector3(0f, 0.34f, -0.02f);
             _bodyPos = _ikInit && (_bodyPos - wantPos).sqrMagnitude < 4f ? Vector3.SmoothDamp(_bodyPos, wantPos, ref _bodyVel, 0.04f) : wantPos;
             b.position = _bodyPos;
 
