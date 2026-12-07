@@ -9,7 +9,7 @@ A VR horror-platformer and extraction game for Meta Quest, built on **Gorilla Ta
 
 **Getting out is the elevator** in the east wall: slap GO inside, the doors close, it rumbles, and you arrive in the matching elevator on the courtyard's east wall. Slap GO there to come back.
 
-**The courtyard** is the map from your two pictures: tall plaster walls with a grid of small square windows (some lit warm or blue), grass between diagonal paved paths with a medallion in the middle, a plain light-grey ceiling, pale cyan-grey fog, benches, planters and tall pillars. Two stalkers patrol it.
+**The courtyard** is the map from your two pictures: tall plaster walls with a grid of small square windows (some lit warm or blue), grass between diagonal paved paths with a medallion in the middle, a plain light-grey ceiling, pale cyan-grey fog, benches, planters and tall pillars. Stalkers are switched off for now (`SpawnStalkers` in `MapBuilder.Backrooms.cs`). Most windows are openings you can climb into.
 
 **Physical UI in the safe room**
 - *CRT TV and VHS rack* (level select): slap a tape and it slides into the VCR. Only the COURTYARD tape has a map; the other tapes show NO SIGNAL. The TV shows static, or, with the courtyard tape, a live security-camera feed of the courtyard. The tape you choose is stored in `GameSettings.Level`.

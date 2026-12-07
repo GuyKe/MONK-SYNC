@@ -90,7 +90,7 @@ namespace Monk.EditorTools
         /// <summary>A tangent-space normal map generated from a height function.</summary>
         private static Texture2D NormalMap(string name, int size, Func<float, float, float> height, float strength)
         {
-            string path = $"{Dir}/{name}.png";
+            string path = $"{Dir}/{name}_v2.png";
             if (!File.Exists(path))
             {
                 var t = new Texture2D(size, size, TextureFormat.RGBA32, false);
@@ -100,7 +100,7 @@ namespace Monk.EditorTools
                 {
                     float u = (x + 0.5f) / size, v = (y + 0.5f) / size;
                     float dx = height(u + e, v) - height(u - e, v), dy = height(u, v + e) - height(u, v - e);
-                    var n = new Vector3(-dx * strength * size * 0.1f, -dy * strength * size * 0.1f, 1f).normalized;
+                    var n = new Vector3(-dx * strength * 3f, -dy * strength * 3f, 1f).normalized;
                     px[y * size + x] = new Color(n.x * 0.5f + 0.5f, n.y * 0.5f + 0.5f, n.z * 0.5f + 0.5f, 1f);
                 }
                 t.SetPixels(px);
@@ -117,7 +117,7 @@ namespace Monk.EditorTools
         /// <summary>A roughness map, stored as the alpha of a metallic-gloss texture (smoothness = 1 - roughness).</summary>
         private static Texture2D SmoothMap(string name, int size, Func<float, float, float> roughness)
         {
-            string path = $"{Dir}/{name}.png";
+            string path = $"{Dir}/{name}_v2.png";
             if (!File.Exists(path))
             {
                 var t = new Texture2D(size, size, TextureFormat.RGBA32, false);

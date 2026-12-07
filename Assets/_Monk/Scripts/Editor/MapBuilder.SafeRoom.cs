@@ -39,6 +39,8 @@ namespace Monk.EditorTools
             WallWithHoles(gym, true, 7.25f, -25f, -10f, 0f, 8f, 0.5f, none);
             WallWithHoles(gym, true, -7.5f, -25f, -10f, 0f, 8f, 1f, none);
             WallWithHoles(gym, false, -24.5f, -7f, 7f, 0f, 8f, 1f, new List<(float, float, float, float)> { (-1.5f, 1.5f, 0f, 2.6f) });
+            // the gym is taller than the breakroom: close its east side above the breakroom roof
+            gym.Add((new Vector3(-9.5f, 5.85f, -0.25f), new Vector3(1f, 4.3f, 15.5f), Quaternion.identity));
             Merged(g, "Gym Walls", gym, A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);
             Box(g, "Gym Ceiling", new Vector3(-17.5f, 7.75f, -0.25f), new Vector3(15f, 0.5f, 15.5f), A.ConcreteDark, 4f, true, SurfaceKind.Concrete, 0.05f);
             Box(g, "Gym Floor", new Vector3(-17f, -0.5f, -0.25f), new Vector3(16f, 1f, 15.5f), A.Concrete, 3f, true, SurfaceKind.Concrete, 0.05f);

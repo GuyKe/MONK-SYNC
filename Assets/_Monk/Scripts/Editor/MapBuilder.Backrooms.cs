@@ -16,6 +16,9 @@ namespace Monk.EditorTools
 {
     public static partial class MapBuilder
     {
+        /// <summary>Stalkers are switched off for now (set true to bring the two courtyard patrols back).</summary>
+        private const bool SpawnStalkers = false;
+
         private static VhsDeck _vhs;
         private static Elevator _elevA, _elevB;
         private static Vector3 _standA, _standB;
@@ -102,12 +105,6 @@ namespace Monk.EditorTools
             for (int i = 0; i < 4; i++) RBox(g, "Medallion Spoke", new Vector3(0f, 0.135f, 38f), new Vector3(0.35f, 0.04f, 13f), Quaternion.Euler(0f, 45f + i * 45f, 0f), A.PaintWhite, 1f, false);
 
             // walls, ceiling
-            var walls = new List<(Vector3, Vector3, Quaternion)>();
-            WallWithHoles(walls, true, 7.75f, -31f, 31f, 0f, 14f, 0.5f, new List<(float, float, float, float)> { (-7f, -2f, 0.9f, 2.7f) });      // south: the observation window
-            WallWithHoles(walls, true, 68.5f, -31f, 31f, 0f, 14f, 1f, new List<(float, float, float, float)>());
-            WallWithHoles(walls, false, -30.5f, 7.5f, 69f, 0f, 14f, 1f, new List<(float, float, float, float)>());
-            WallWithHoles(walls, false, 30.5f, 7.5f, 69f, 0f, 14f, 1f, new List<(float, float, float, float)> { (37f, 39f, 0f, 2.6f) });          // east: the elevator
-            Merged(g, "Courtyard Walls", walls, A.Plaster, 3f, true, SurfaceKind.Concrete, 0.05f);
             Box(g, "Courtyard Ceiling", new Vector3(0f, 14.25f, 38.25f), new Vector3(62f, 0.5f, 62f), A.Ceiling, 6f, true, SurfaceKind.Concrete, 0.05f);
 
             CourtyardWindows(g);
@@ -142,45 +139,102 @@ namespace Monk.EditorTools
             blocked.Add(new Rect(31f, 37f, 6f, 2f));
             var nav = MakeHallNav(g, "Courtyard Nav", new Vector3(-30f, 0f, 8f), 30, 30, 2f, blocked);
             var wps = new[] { new Vector3(-22f, 0f, 20f), new Vector3(22f, 0f, 20f), new Vector3(22f, 0f, 58f), new Vector3(-22f, 0f, 58f), new Vector3(0f, 0f, 38f), new Vector3(-8f, 0f, 14f) };
-            NewMonster(g, nav, new Vector3(-22f, 0f, 20f), wps);
-            NewMonster(g, nav, new Vector3(22f, 0f, 58f), new[] { wps[2], wps[3], wps[0], wps[1], wps[4] });
+            if (SpawnStalkers)
+            {
+                NewMonster(g, nav, new Vector3(-22f, 0f, 20f), wps);
+                NewMonster(g, nav, new Vector3(22f, 0f, 58f), new[] { wps[2], wps[3], wps[0], wps[1], wps[4] });
+            }
         }
 
+        private struct WRect { public float a, b, y0, y1; }
+
+        /// <summary>A wall as boxes with any number of rectangular openings (several can share a column, one above another).</summary>
+        private static void WallWithRects(List<(Vector3, Vector3, Quaternion)> list, bool alongX, float fixedC, float from, float to, float yTop, float thick, List<WRect> holes)
+        {
+            var cuts = new SortedSet<float> { from, to };
+            foreach (var h in holes) { cuts.Add(Mathf.Clamp(h.a, from, to)); cuts.Add(Mathf.Clamp(h.b, from, to)); }
+            var pts = new List<float>(cuts);
+            for (int i = 0; i + 1 < pts.Count; i++)
+            {
+                float a = pts[i], b = pts[i + 1], mid = (a + b) * 0.5f, len = b - a;
+                if (len < 0.01f) continue;
+                var ys = new List<WRect>();
+                foreach (var h in holes) if (mid > h.a && mid < h.b) ys.Add(h);
+                ys.Sort((x, y) => x.y0.CompareTo(y.y0));
+                float cur = 0f;
+                void Add(float ya, float yb)
+                {
+                    if (yb - ya < 0.01f) return;
+                    Vector3 c = alongX ? new Vector3(mid, (ya + yb) * 0.5f, fixedC) : new Vector3(fixedC, (ya + yb) * 0.5f, mid);
+                    Vector3 sz = alongX ? new Vector3(len, yb - ya, thick) : new Vector3(thick, yb - ya, len);
+                    list.Add((c, sz, Quaternion.identity));
+                }
+                foreach (var h in ys) { Add(cur, h.y0); cur = Mathf.Max(cur, h.y1); }
+                Add(cur, yTop);
+            }
+        }
+
+        /// <summary>
+        /// The courtyard walls with their windows. Most windows are real openings you can climb into: a niche that runs back through the wall
+        /// (and a little beyond) with a glowing back panel. Windows that would open onto the safe complex stay as flat panes.
+        /// </summary>
         private static void CourtyardWindows(Transform g)
         {
+            var shell = new List<(Vector3, Vector3, Quaternion)>();                 // walls and niche shells (solid)
             var dark = new List<(Vector3, Vector3, Quaternion)>(); var warm = new List<(Vector3, Vector3, Quaternion)>(); var blue = new List<(Vector3, Vector3, Quaternion)>();
             var rng = new System.Random(77);
             float[] rows = { 2.8f, 5.8f, 8.8f, 11.8f };
-            // origin on the wall face, tangent along the wall, normal into the courtyard
-            var wallsDef = new (Vector3 o, Vector3 tan, Vector3 n, float from, float to)[]
+            const float Half = 0.7f, Deep = 1.5f;
+            // o: wall plane (inner face) coordinate, n: into the courtyard, tan: along the wall, thick/centre set the wall box
+            var defs = new (bool alongX, float inner, float n, float centre, float thick, float from, float to, float tFrom, float tTo, int id)[]
             {
-                (new Vector3(0f, 0f, 8f), Vector3.right, Vector3.forward, -28.5f, 28.5f),
-                (new Vector3(0f, 0f, 68f), Vector3.right, Vector3.back, -28.5f, 28.5f),
-                (new Vector3(-30f, 0f, 0f), Vector3.forward, Vector3.right, 10.5f, 66f),
-                (new Vector3(30f, 0f, 0f), Vector3.forward, Vector3.left, 10.5f, 66f),
+                (true, 8f, 1f, 7.75f, 0.5f, -31f, 31f, -28.5f, 28.5f, 0),      // south (shared with the buildings)
+                (true, 68f, -1f, 68.5f, 1f, -31f, 31f, -28.5f, 28.5f, 1),      // north
+                (false, -30f, 1f, -30.5f, 1f, 7.5f, 69f, 10.5f, 66f, 2),       // west
+                (false, 30f, -1f, 30.5f, 1f, 7.5f, 69f, 10.5f, 66f, 3),        // east
             };
-            int wi = 0;
-            foreach (var w in wallsDef)
+            var glow = new List<(Vector3 pos, bool warmCol)>();
+            foreach (var d in defs)
             {
-                for (float t = w.from; t <= w.to + 0.01f; t += 3f)
+                var holes = new List<WRect>();
+                if (d.id == 0) holes.Add(new WRect { a = -7f, b = -2f, y0 = 0.9f, y1 = 2.7f });                // the observation window
+                if (d.id == 3) holes.Add(new WRect { a = 37f, b = 39f, y0 = 0f, y1 = 2.6f });                    // the elevator
+                for (float t = d.tFrom; t <= d.tTo + 0.01f; t += 3f)
                     foreach (float y in rows)
                     {
-                        Vector3 pos = w.tan == Vector3.right ? new Vector3(t, y, w.o.z) : new Vector3(w.o.x, y, t);
-                        if (wi == 0 && y < 4f && t > -8f && t < -1f) continue;                  // the observation window
-                        if (wi == 3 && y < 4f && Mathf.Abs(t - 38f) < 2.6f) continue;           // the elevator
-                        pos += w.n * 0.025f;
-                        Vector3 size = w.tan == Vector3.right ? new Vector3(1.1f, 1.1f, 0.06f) : new Vector3(0.06f, 1.1f, 1.1f);
+                        if (d.id == 0 && y < 4f && t > -8f && t < -1f) continue;
+                        if (d.id == 3 && Mathf.Abs(t - 38f) < 4.6f) continue;
                         double r = rng.NextDouble();
-                        (r < 0.1 ? warm : r < 0.2 ? blue : dark).Add((pos, size, Quaternion.identity));
+                        var list = r < 0.1 ? warm : r < 0.2 ? blue : dark;
+                        bool enter = d.id != 0 || t > 12f;
+                        Vector3 Pos(float tt, float yy, float depth) =>      // depth: along the wall inwards (positive = into the wall and beyond)
+                            d.alongX ? new Vector3(tt, yy, d.inner - d.n * depth) : new Vector3(d.inner - d.n * depth, yy, tt);
+                        if (!enter)
+                        {
+                            Vector3 sz = d.alongX ? new Vector3(1.1f, 1.1f, 0.06f) : new Vector3(0.06f, 1.1f, 1.1f);
+                            list.Add((Pos(t, y, -0.025f), sz, Quaternion.identity));
+                            continue;
+                        }
+                        holes.Add(new WRect { a = t - Half, b = t + Half, y0 = y - Half, y1 = y + Half });
+                        float wallDepth = d.thick + (d.centre - d.inner) * d.n * 0f;      // depth of the wall itself from the inner face
+                        float start = d.id == 0 ? 0.5f : 1f;
+                        // niche: floor, ceiling, two sides and a back beyond the wall's outer face
+                        Vector3 Sz(float w, float h, float dp) => d.alongX ? new Vector3(w, h, dp) : new Vector3(dp, h, w);
+                        float mid = start + Deep * 0.5f;
+                        shell.Add((Pos(t, y - Half - 0.1f, mid), Sz(2f * Half + 0.4f, 0.2f, Deep), Quaternion.identity));
+                        shell.Add((Pos(t, y + Half + 0.1f, mid), Sz(2f * Half + 0.4f, 0.2f, Deep), Quaternion.identity));
+                        foreach (float sdt in new[] { -1f, 1f }) shell.Add((Pos(t + sdt * (Half + 0.1f), y, mid), Sz(0.2f, 2f * Half + 0.4f, Deep), Quaternion.identity));
+                        shell.Add((Pos(t, y, start + Deep + 0.1f), Sz(2f * Half + 0.4f, 2f * Half + 0.4f, 0.2f), Quaternion.identity));
+                        list.Add((Pos(t, y, start + Deep - 0.01f), Sz(2f * Half, 2f * Half, 0.02f), Quaternion.identity));
+                        if (list != dark) glow.Add((Pos(t, y, -1.2f), list == warm));
                     }
-                wi++;
+                WallWithRects(shell, d.alongX, d.centre, d.from, d.to, 14f, d.thick, holes);
             }
+            Merged(g, "Courtyard Walls and Window Niches", shell, A.Plaster, 3f, true, SurfaceKind.Concrete, 0.05f);
             Merged(g, "Windows (dark)", dark, A.WindowDark, 1f, false);
             Merged(g, "Windows (warm)", warm, A.WindowWarm, 1f, false);
             Merged(g, "Windows (blue)", blue, A.WindowBlue, 1f, false);
-            // the lit windows spill a little colour onto the paving
-            for (int i = 0; i < warm.Count; i += 3) Spot(g, "Window Glow", warm[i].Item1 + new Vector3(0f, 0f, 0f) + (warm[i].Item1.x < -29f ? Vector3.right : warm[i].Item1.x > 29f ? Vector3.left : warm[i].Item1.z < 9f ? Vector3.forward : Vector3.back) * 1.2f, new Color(1f, 0.7f, 0.4f), 0.8f, 7f);
-            for (int i = 0; i < blue.Count; i += 4) Spot(g, "Window Glow", blue[i].Item1 + (blue[i].Item1.x < -29f ? Vector3.right : blue[i].Item1.x > 29f ? Vector3.left : blue[i].Item1.z < 9f ? Vector3.forward : Vector3.back) * 1.2f, new Color(0.45f, 0.65f, 1f), 0.7f, 7f);
+            for (int i = 0; i < glow.Count; i += 2) Spot(g, "Window Glow", glow[i].pos, glow[i].warmCol ? new Color(1f, 0.7f, 0.4f) : new Color(0.45f, 0.65f, 1f), 0.8f, 7f);
         }
 
         // ------------------------------------------------------------------------------------------ elevators
