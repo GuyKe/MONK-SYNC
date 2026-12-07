@@ -24,10 +24,16 @@ namespace Monk.EditorTools
         private static int Seed;
         private static readonly List<(Vector3, Vector3, Quaternion)> _none = new List<(Vector3, Vector3, Quaternion)>();
 
-        [MenuItem("Monk/Build Overgrown Sub-Level")]
-        public static void BuildDefault() => Build(20261208);
+        /// <summary>The current map: a flat baseplate with the monster models (see MapBuilder.Baseplate.cs).</summary>
+        [MenuItem("Monk/Build Baseplate")]
+        public static void BuildDefault() => BuildBaseplate();
 
-        [MenuItem("Monk/Build Overgrown Sub-Level (new random layout)")]
+        // The Overgrown Sub-Level (five-zone facility, lobby, Map Room, Monster Room) is stored for later: still buildable from here,
+        // and tagged in git as 'archive/overgrown-sub-level-map'.
+        [MenuItem("Monk/Stored Maps/Build Overgrown Sub-Level")]
+        public static void BuildOvergrown() => Build(20261208);
+
+        [MenuItem("Monk/Stored Maps/Build Overgrown Sub-Level (new random layout)")]
         public static void BuildRandomLayout() => Build(System.Environment.TickCount & 0x7fffffff);
 
         public static void Build(int seed)

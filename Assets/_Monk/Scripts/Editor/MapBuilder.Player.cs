@@ -91,7 +91,7 @@ namespace Monk.EditorTools
             var gm = rig.AddComponent<GameManager>();
             gm.locomotion = loco; gm.avatar = avatar; gm.fade = fade;
             gm.outpostSpawn = _outpostSpawn; gm.atriumSpawn = _atriumSpawn; gm.labsSpawn = _labsSpawn; gm.coolingSpawn = _coolingSpawn; gm.excavationSpawn = _excSpawn;
-            gm.labsNav = _labs.nav; gm.excavationNav = _exc.nav;
+            gm.labsNav = _labs?.nav; gm.excavationNav = _exc?.nav;
             gm.sonarMaterial = A.Sonar;
             gm.outpostKillY = OutY - 8f;
             var pm = rig.AddComponent<PlayerMonster>();
@@ -103,9 +103,9 @@ namespace Monk.EditorTools
             var zd = rig.AddComponent<ZoneDriver>();
             zd.head = head.transform; zd.sun = _sun;
 
-            _labs.culler.target = head.transform; _labs.culler.radius = 60f;
-            _vents.culler.target = head.transform; _vents.culler.radius = 45f;
-            _exc.culler.target = head.transform; _exc.culler.radius = 55f;
+            if (_labs != null) { _labs.culler.target = head.transform; _labs.culler.radius = 60f; }
+            if (_vents != null) { _vents.culler.target = head.transform; _vents.culler.radius = 45f; }
+            if (_exc != null) { _exc.culler.target = head.transform; _exc.culler.radius = 55f; }
             if (_wardrobe != null) _wardrobe.loadout = loadout;
 
             RenderSettings.fog = true;

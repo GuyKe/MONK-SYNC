@@ -2,6 +2,9 @@
 
 A VR horror-platformer and extraction game for Meta Quest, built on **Gorilla Tag-style arm locomotion** (no joystick walking: you push off surfaces, climb, wall-run and leap with your hands). Single-player for now; the code is laid out so multiplayer can be added later (see [docs/PLAN.md](docs/PLAN.md)).
 
+## Current map: baseplate
+`Monk > Build Baseplate` builds a flat baseplate with the three monster models (Stalker, Deep Predator, Infected) on pedestals, each with a NEXT MOVE button. The full Overgrown Sub-Level (five-zone facility, sunset balcony, holiday lobby, Map Room, Monster Room) is stored for later: it is still in the project under `Monk > Stored Maps > Build Overgrown Sub-Level`, and the repo state when it was finished is commit `c6791d8`.
+
 ## Open the project
 1. Unity Hub > Add project from disk > this folder. Use Unity 6 (6000.6.x); it generates `ProjectSettings` and `.meta` files. Commit the `.meta` files.
 2. Project Settings > Graphics: a URP asset (Quest: Mobile URP). Player > Android: Vulkan, ARM64, IL2CPP. XR Plug-in Management > OpenXR (Oculus Touch Controller Profile). Physics > Fixed Timestep `0.01111`.
