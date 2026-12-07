@@ -109,7 +109,6 @@ namespace Monk.World
             AudioSource.PlayClipAtPoint(_crunch, pos, 1f);
             Haptics.Pulse(side == HandSide.Left ? UnityEngine.XR.XRNode.LeftHand : UnityEngine.XR.XRNode.RightHand, 1f, 1f);
             CrushedArm.Attach(hand, 60f);
-            gm.Notify("ARM CRUSHED");
         }
 
         private void Split(GameManager gm, Vector3 pos)

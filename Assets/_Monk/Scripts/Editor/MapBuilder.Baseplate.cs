@@ -119,6 +119,13 @@ namespace Monk.EditorTools
                 leaf[i] = slab.transform;
             }
 
+            // so it is easy to find from the spawn: a tall glowing beacon over the door, an orange path on the floor, and a sign
+            var beaconMat = Mats.Emissive(new Color(1f, 0.45f, 0.1f), 2.5f);
+            Box(g, "Door Beacon", new Vector3(X, 12f, 0f), new Vector3(0.5f, 14f, 0.5f), beaconMat, 1f, false);
+            Box(g, "Path To Door", new Vector3(15f, 0.02f, 0f), new Vector3(26f, 0.02f, 0.5f), beaconMat, 1f, false);
+            Box(g, "Path From Spawn", new Vector3(2f, 0.02f, -3f), new Vector3(0.5f, 0.02f, 6f), beaconMat, 1f, false);
+            Text(g, "CRUSH DOOR  >>>", new Vector3(4f, 2.2f, -5.5f), 0.4f, new Color(1f, 0.55f, 0.15f), Quaternion.identity);
+
             // warning lamps on both faces of the lintel, and signs
             var lamps = new List<Renderer>();
             foreach (float fx in new[] { -0.34f, 0.34f })
