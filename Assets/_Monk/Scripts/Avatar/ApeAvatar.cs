@@ -129,7 +129,7 @@ namespace Monk.Avatar
                 targetYaw = Quaternion.Slerp(headYaw, Quaternion.LookRotation(toHands.normalized, Vector3.up), 0.3f);
             if (!_ikInit) { _yawSmooth = targetYaw; _ikInit = true; }
             _yawSmooth = Quaternion.Slerp(_yawSmooth, targetYaw, 1f - Mathf.Exp(-9f * dt));
-            Quaternion yaw = _yawSmooth;
+            Quaternion yaw = Rig.upright ? headYaw : _yawSmooth;      // the imported body turns exactly with the head, so the head never lags behind the headset
 
             // The torso tilts with your head pitch and leans into the way you are moving.
             Vector3 v = Quaternion.Inverse(yaw) * locomotion.Velocity;
@@ -144,7 +144,9 @@ namespace Monk.Avatar
             Vector3 neckTarget = head.position + yaw * Rig.neckOffset;
             Vector3 wantPos = neckTarget - b.rotation * new Vector3(0f, 0.3f, -0.02f);
             _bodyPos = _ikInit && (_bodyPos - wantPos).sqrMagnitude < 4f ? Vector3.SmoothDamp(_bodyPos, wantPos, ref _bodyVel, 0.04f) : wantPos;
+            if (Rig.upright) _bodyPos = wantPos;
             b.position = _bodyPos;
+            if (Rig.eyeMarker != null) { _bodyPos += head.position - Rig.eyeMarker.position; b.position = _bodyPos; }      // pin the model's eyes exactly on the headset
 
             Vector3 sl = b.TransformPoint(Rig.shoulderL), sr = b.TransformPoint(Rig.shoulderR);
             _hintL = Vector3.Lerp(_hintL, b.rotation * new Vector3(-0.4f, -1f, -0.5f), 1f - Mathf.Exp(-12f * dt));

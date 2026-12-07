@@ -135,6 +135,7 @@ namespace Monk.Avatar
             Transform ul = swap ? u1 : u0, fl = swap ? f1 : f0, hl = swap ? h1 : h0;
             Transform ur = swap ? u0 : u1, fr = swap ? f0 : f1, hr = swap ? h0 : h1;
             rig.bodyRoot = body;
+            rig.eyeMarker = Socket(body, "Eye Marker", FaceTarget + new Vector3(0f, 0.02f, -0.09f), ApeModel.BodyLayer);   // a little inside the face, at eye height
             rig.upright = true;                                 // this body does not hunch or lean
             rig.neckOffset = new Vector3(0f, -0.17f, -0.14f);   // the eyes (middle of the face) sit exactly on the headset
             rig.shoulderL = body.InverseTransformPoint(ul.position);
