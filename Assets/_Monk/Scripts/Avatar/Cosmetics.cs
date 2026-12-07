@@ -5,13 +5,14 @@ using UnityEngine;
 
 namespace Monk.Avatar
 {
-    public enum CosSlot { Head, Face, Chest, Wrist, Tool, Torso }
+    public enum CosSlot { Head, Face, Chest, Wrist, Tool, Torso, Fingers }
 
     public sealed class CosDef
     {
         public string id, name;
         public CosSlot slot;
         public int price, level;
+        public bool collectible;           // can't be bought: found in the Backrooms
         public Action<Transform> build;
     }
 
@@ -161,6 +162,46 @@ namespace Monk.Avatar
             });
             Add("none_torso", "NONE", CosSlot.Torso, 0, 1, t => { });
 
+            // ---- collectibles (found around the map; see the Collectibles Room)
+            Material coneYellow = Ps1.Make(new Color(0.9f, 0.76f, 0.1f), 18, 0.35f, "g_cone");
+            Material coneOrange = Ps1.Make(new Color(0.85f, 0.4f, 0.1f), 19, 0.35f, "g_cone2");
+            Material whiteBand = Ps1.Make(new Color(0.85f, 0.85f, 0.8f), 20, 0.3f, "g_band");
+            Material phoneGrey = Ps1.Make(new Color(0.42f, 0.43f, 0.42f), 21, 0.4f, "g_phone");
+            Material phoneScreen = Ps1.Make(new Color(0.45f, 0.52f, 0.4f), 0, 0.1f, "g_phonescr");
+            Material eyeWhite = Ps1.Make(new Color(0.9f, 0.9f, 0.88f), 0, 0.1f, "g_eyewhite");
+            AddFind("conehat", "WET FLOOR CONE HAT", CosSlot.Head, t =>
+            {
+                Shapes.Part(t, Shapes.Cone(4), coneYellow, new Vector3(0.03f, 0.13f, 0f), new Vector3(0.2f, 0.28f, 0.2f), new Vector3(0f, 45f, -14f));
+                Shapes.Part(t, box, coneYellow, new Vector3(0.02f, 0.0f, 0f), new Vector3(0.26f, 0.025f, 0.26f), new Vector3(0f, 0f, -14f));
+                Shapes.Part(t, box, whiteBand, new Vector3(0.035f, 0.09f, 0.0f), new Vector3(0.14f, 0.03f, 0.14f), new Vector3(0f, 45f, -14f));
+                Shapes.Part(t, box, black, new Vector3(0.05f, 0.14f, -0.075f), new Vector3(0.05f, 0.05f, 0.005f), new Vector3(0f, 0f, 45f));       // the tiny warning icon
+            });
+            AddFind("brickphone", "BRICK PHONE", CosSlot.Tool, t =>
+            {
+                Shapes.Part(t, box, phoneGrey, new Vector3(0f, 0.05f, 0.08f), new Vector3(0.07f, 0.04f, 0.2f));
+                Shapes.Part(t, box, phoneScreen, new Vector3(0f, 0.073f, 0.11f), new Vector3(0.045f, 0.006f, 0.05f));
+                for (int i = 0; i < 3; i++) Shapes.Part(t, box, black, new Vector3(0f, 0.073f, 0.04f - i * 0.0f), new Vector3(0.04f, 0.005f, 0.012f));
+                Shapes.Part(t, cyl, black, new Vector3(0.025f, 0.05f, 0.2f), new Vector3(0.012f, 0.1f, 0.012f), new Vector3(90f, 0f, 0f));        // the stubby antenna
+                t.gameObject.AddComponent<BrickPhone>();
+            });
+            AddFind("googly", "GOOGLY EYES", CosSlot.Face, t =>
+            {
+                var pup = new Transform[2];
+                int i = 0;
+                foreach (float s in new[] { -1f, 1f })
+                {
+                    var e = Shapes.Part(t, sph, eyeWhite, new Vector3(0.095f * s, 0.075f, 0.03f), Vector3.one * 0.2f);
+                    pup[i++] = Shapes.Part(e.transform, sph, black, new Vector3(0f, -0.1f, 0.34f), Vector3.one * 0.5f).transform;
+                }
+                t.gameObject.AddComponent<GooglyEyes>().pupils = pup;
+            });
+            AddFind("fingercones", "TINY CONE FINGERS", CosSlot.Fingers, t =>
+            {
+                Shapes.Part(t, Shapes.Cone(6), coneOrange, new Vector3(0f, 0f, 0.04f), new Vector3(0.05f, 0.08f, 0.05f), new Vector3(90f, 0f, 0f));
+                Shapes.Part(t, cyl, whiteBand, new Vector3(0f, 0f, 0.035f), new Vector3(0.042f, 0.008f, 0.042f), new Vector3(90f, 0f, 0f));
+            });
+            Add("none_fingers", "NONE", CosSlot.Fingers, 0, 1, t => { });
+
             Add("none_wrist", "NONE", CosSlot.Wrist, 0, 1, t => { });
             Add("monitor", "WRIST MONITOR", CosSlot.Wrist, 0, 1, t =>
             {
@@ -187,6 +228,9 @@ namespace Monk.Avatar
             });
         }
 
+        private static void AddFind(string id, string name, CosSlot slot, Action<Transform> build) =>
+            All.Add(new CosDef { id = id, name = name, slot = slot, price = 0, level = 1, collectible = true, build = build });
+
         private static void Add(string id, string name, CosSlot slot, int price, int level, Action<Transform> build) =>
             All.Add(new CosDef { id = id, name = name, slot = slot, price = price, level = level, build = build });
 
@@ -194,7 +238,7 @@ namespace Monk.Avatar
         public static CosDef Find(string id) => All.Find(c => c.id == id);
         public static string NoneId(CosSlot s) => "none_" + s.ToString().ToLowerInvariant();
 
-        public static bool Owned(CosDef d) => d.price == 0 || Profile.Owns(d.id);
+        public static bool Owned(CosDef d) => d.collectible ? Profile.Owns(d.id) : (d.price == 0 || Profile.Owns(d.id));
     }
 
 

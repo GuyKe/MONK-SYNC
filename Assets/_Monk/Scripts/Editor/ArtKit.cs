@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Monk.EditorTools
 {
     /// <summary>Generates the world's textures and materials (saved as assets under Assets/_Monk/Art/Generated).</summary>
-    public static class ArtKit
+    public static partial class ArtKit
     {
         public const string Dir = "Assets/_Monk/Art/Generated";
 
@@ -15,7 +15,8 @@ namespace Monk.EditorTools
             public Material Bark, Planks, Leaves, Concrete, ConcreteDark, Rust, Metal, Rock, Beam, Glass, Water, PanelOn, PanelOff, Screen, Plastic, Hazard, Rope, Gold, Diamond, Relic,
                 CrystalCyan, CrystalMagenta, CrystalAmber, Keycard, Sign, Cloud, Mirror, Fabric, Sonar, Fade, Green,
                 Moss, Root, Slime, Grate, PaintWhite, PaintYellow, ExitGreen, ExitRed, Dust, LightBeam, Steel, Spark,
-                Meadow, GrassBlades, Snow, Brick, ExitBlue, ExitGold, ExitPink, Pine, Plaid, WarmBeam;
+                Meadow, GrassBlades, Snow, Brick, ExitBlue, ExitGold, ExitPink, Pine, Plaid, WarmBeam,
+                Plaster, Paving, GrassCourt, Carpet, WoodPanel, Cardboard, MetalPanel, VendingBody, VendingGlow, WindowDark, WindowWarm, WindowBlue, Fluoro, Ceiling, TungstenBulb, CarpetMetal, ChalkWhite;
         }
 
         [MenuItem("Monk/Delete Generated Art")]
@@ -121,6 +122,7 @@ namespace Monk.EditorTools
             s.Fade = MatShader("Fade", Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color"), new Color(0, 0, 0, 0), null); Transparent(s.Fade);
             var sonarShader = Shader.Find("Monk/SonarGhost");
             s.Sonar = MatShader("Sonar", sonarShader ?? Shader.Find("Unlit/Color"), new Color(0.3f, 1f, 0.85f, 0.55f), null);
+            BackroomsArt(s);
             AssetDatabase.SaveAssets();
             return s;
         }

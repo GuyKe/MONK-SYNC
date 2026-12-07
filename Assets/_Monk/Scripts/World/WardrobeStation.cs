@@ -17,7 +17,7 @@ namespace Monk.World
         private int _cat, _idx;
         private string _note = "";
         private float _noteUntil;
-        private static readonly CosSlot[] Slots = { CosSlot.Head, CosSlot.Face, CosSlot.Chest, CosSlot.Torso, CosSlot.Wrist, CosSlot.Tool };
+        private static readonly CosSlot[] Slots = { CosSlot.Head, CosSlot.Face, CosSlot.Chest, CosSlot.Torso, CosSlot.Wrist, CosSlot.Tool, CosSlot.Fingers };
 
         private void Start()
         {
@@ -39,6 +39,7 @@ namespace Monk.World
             var d = Current;
             if (Profile.Level < d.level) _note = "NEEDS LEVEL " + d.level;
             else if (Cosmetics.Owned(d)) { Profile.Equip(d.slot.ToString(), d.id); _note = "EQUIPPED"; }
+            else if (d.collectible) _note = "FIND IT IN THE BACKROOMS";
             else if (Profile.Spend(d.price)) { Profile.Grant(d.id); Profile.Equip(d.slot.ToString(), d.id); _note = "BOUGHT"; }
             else _note = "NOT ENOUGH COINS";
             _noteUntil = Time.time + 2.5f;
@@ -51,7 +52,7 @@ namespace Monk.World
         {
             if (screen == null) return;
             var d = Current;
-            string status = Cosmetics.Owned(d) ? (Profile.Equipped(d.slot.ToString()) == d.id ? "EQUIPPED" : "OWNED") : d.price + " COINS";
+            string status = Cosmetics.Owned(d) ? (Profile.Equipped(d.slot.ToString()) == d.id ? "EQUIPPED" : "OWNED") : d.collectible ? "FIND IT" : d.price + " COINS";
             screen.Text = "LOCKER\nCOINS " + Profile.Coins + "  LV " + Profile.Level + "\n\n" + d.slot.ToString().ToUpperInvariant() + "\n" + d.name + "\n" + status +
                           (d.level > 1 ? "  (LV " + d.level + ")" : "") + (_note.Length > 0 ? "\n\n" + _note : "");
         }

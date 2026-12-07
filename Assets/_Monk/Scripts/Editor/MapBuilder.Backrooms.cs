@@ -1,0 +1,318 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using Monk.Core;
+using Monk.Game;
+using Monk.Locomotion;
+using Monk.Monsters;
+using Monk.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+namespace Monk.EditorTools
+{
+    public static partial class MapBuilder
+    {
+        private static VhsDeck _vhs;
+        private static Elevator _elevA, _elevB;
+        private static Vector3 _standA, _standB;
+
+        /// <summary>
+        /// The current map: the Backrooms. A warm, humming maintenance breakroom (the safe room) with a gym, a window onto the courtyard,
+        /// a collectibles room, and an elevator out to an endless pale courtyard patrolled by two stalkers.
+        /// </summary>
+        [MenuItem("Monk/Build Backrooms")]
+        public static void BuildBackrooms()
+        {
+            try
+            {
+                Seed = 7;
+                A = ArtKit.Build();
+                foreach (var n in new[] { "Overgrown Sub-Level", "Baseplate", "Backrooms" }) { var old = GameObject.Find(n); if (old != null) Object.DestroyImmediate(old); }
+                _root = new GameObject("Backrooms").transform;
+                Undo.RegisterCreatedObjectUndo(_root.gameObject, "Build Backrooms");
+                _allMonsters.Clear();
+                _labs = null; _vents = null; _exc = null; _wardrobe = null; _vhs = null;
+
+                var sunGo = new GameObject("Sun (off)"); sunGo.transform.SetParent(_root, false);
+                sunGo.transform.rotation = Quaternion.Euler(70f, 20f, 0f);
+                _sun = sunGo.AddComponent<Light>(); _sun.type = LightType.Directional; _sun.intensity = 0f; _sun.shadows = LightShadows.None;
+
+                Progress("Safe room", 0.2f);
+                BuildSafeComplex(_root);
+                Progress("Courtyard", 0.5f);
+                BuildCourtyard(_root);
+                Progress("Elevators", 0.7f);
+                BuildElevators(_root);
+
+                var sp = new GameObject("Spawn").transform; sp.SetParent(_root, false); sp.position = new Vector3(0f, 0.05f, -1.5f);
+                _outpostSpawn = sp; _atriumSpawn = sp; _labsSpawn = sp; _coolingSpawn = sp; _excSpawn = sp;
+
+                // atmosphere: warm yellow-grey haze in the safe complex, pale cyan-grey in the courtyard
+                AddZone(_root, "Safe Room Atmosphere", Zone.Outpost, new Bounds(new Vector3(-12f, 3f, 0f), new Vector3(52f, 10f, 18f)),
+                    new Color(0.42f, 0.38f, 0.27f), 0.022f, new Color(0.36f, 0.3f, 0.22f), 0f, false, Sfx.RoomTone(), 0.4f);
+                AddZone(_root, "Courtyard Atmosphere", Zone.Atrium, new Bounds(new Vector3(2f, 7f, 38f), new Vector3(70f, 16f, 62f)),
+                    new Color(0.66f, 0.76f, 0.78f), 0.011f, new Color(0.64f, 0.7f, 0.72f), 0f, false, null, 0f);
+
+                BuildPlayerAndSystems();
+
+                var head = GameObject.Find("Head");
+                if (head != null)
+                {
+                    head.AddComponent<VhsFilter>().head = head.transform;
+                    var cam = head.GetComponent<Camera>();
+                    if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.66f, 0.76f, 0.78f); }
+                    EnablePostProcessing(head);
+                }
+                RenderSettings.skybox = null;
+                RenderSettings.fog = true; RenderSettings.fogMode = FogMode.ExponentialSquared;
+                RenderSettings.fogColor = new Color(0.42f, 0.38f, 0.27f); RenderSettings.fogDensity = 0.022f;
+                RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat; RenderSettings.ambientLight = new Color(0.36f, 0.3f, 0.22f);
+
+                AddPostVolume(_root);
+                AddLightProbes(_root);
+
+                Selection.activeGameObject = _root.gameObject;
+                EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
+                Debug.Log("Backrooms built. Save the scene (Ctrl+S). Optional: Monk > Bake Lighting.");
+            }
+            finally { EditorUtility.ClearProgressBar(); }
+        }
+
+        // ------------------------------------------------------------------------------------------ the courtyard
+
+        private static void BuildCourtyard(Transform root)
+        {
+            var g = Group(root, "Courtyard");
+            // floor: grass with paved diagonals, a paved ring and a central medallion
+            Box(g, "Courtyard Ground", new Vector3(0f, -0.5f, 38.25f), new Vector3(62f, 1f, 62f), A.GrassCourt, 4f, true, SurfaceKind.Grass, 0.03f);
+            RBox(g, "Diagonal Path", new Vector3(0f, 0.03f, 38f), new Vector3(4f, 0.06f, 84f), Quaternion.Euler(0f, 45f, 0f), A.Paving, 3f, true, SurfaceKind.Concrete, 0.04f);
+            RBox(g, "Diagonal Path", new Vector3(0f, 0.03f, 38f), new Vector3(4f, 0.06f, 84f), Quaternion.Euler(0f, -45f, 0f), A.Paving, 3f, true, SurfaceKind.Concrete, 0.04f);
+            Box(g, "Path To Elevator", new Vector3(22f, 0.03f, 38f), new Vector3(16f, 0.06f, 2.6f), A.Paving, 3f, true, SurfaceKind.Concrete, 0.04f);
+            Box(g, "Ring Path", new Vector3(0f, 0.03f, 9.6f), new Vector3(58f, 0.06f, 3f), A.Paving, 3f, true, SurfaceKind.Concrete, 0.04f);
+            Box(g, "Ring Path", new Vector3(0f, 0.03f, 66.4f), new Vector3(58f, 0.06f, 3f), A.Paving, 3f, true, SurfaceKind.Concrete, 0.04f);
+            Box(g, "Ring Path", new Vector3(-28.4f, 0.03f, 38f), new Vector3(3f, 0.06f, 58f), A.Paving, 3f, true, SurfaceKind.Concrete, 0.04f);
+            Box(g, "Ring Path", new Vector3(28.4f, 0.03f, 38f), new Vector3(3f, 0.06f, 58f), A.Paving, 3f, true, SurfaceKind.Concrete, 0.04f);
+            Shape(g, "Medallion", Shapes.Cylinder(24), A.Paving, new Vector3(0f, 0.045f, 38f), new Vector3(14f, 0.09f, 14f), null, true, SurfaceKind.Concrete, 0.04f);
+            Shape(g, "Medallion Ring", Shapes.Cylinder(24), Tint(A.Paving, new Color(0.62f, 0.64f, 0.66f)), new Vector3(0f, 0.1f, 38f), new Vector3(9.5f, 0.1f, 9.5f), null, false);
+            Shape(g, "Medallion Core", Shapes.Cylinder(24), A.PaintWhite, new Vector3(0f, 0.16f, 38f), new Vector3(3.4f, 0.1f, 3.4f), null, false);
+            for (int i = 0; i < 4; i++) RBox(g, "Medallion Spoke", new Vector3(0f, 0.135f, 38f), new Vector3(0.35f, 0.04f, 13f), Quaternion.Euler(0f, 45f + i * 45f, 0f), A.PaintWhite, 1f, false);
+
+            // walls, ceiling
+            var walls = new List<(Vector3, Vector3, Quaternion)>();
+            WallWithHoles(walls, true, 7.75f, -31f, 31f, 0f, 14f, 0.5f, new List<(float, float, float, float)> { (-7f, -2f, 0.9f, 2.7f) });      // south: the observation window
+            WallWithHoles(walls, true, 68.5f, -31f, 31f, 0f, 14f, 1f, new List<(float, float, float, float)>());
+            WallWithHoles(walls, false, -30.5f, 7.5f, 69f, 0f, 14f, 1f, new List<(float, float, float, float)>());
+            WallWithHoles(walls, false, 30.5f, 7.5f, 69f, 0f, 14f, 1f, new List<(float, float, float, float)> { (37f, 39f, 0f, 2.6f) });          // east: the elevator
+            Merged(g, "Courtyard Walls", walls, A.Plaster, 3f, true, SurfaceKind.Concrete, 0.05f);
+            Box(g, "Courtyard Ceiling", new Vector3(0f, 14.25f, 38.25f), new Vector3(62f, 0.5f, 62f), A.Ceiling, 6f, true, SurfaceKind.Concrete, 0.05f);
+
+            CourtyardWindows(g);
+
+            // benches, planters and tall pillars: cover, and something to climb
+            for (int i = 0; i < 4; i++)
+            {
+                float a = i * 90f * Mathf.Deg2Rad;
+                RBox(g, "Bench", new Vector3(Mathf.Cos(a) * 9f, 0.25f, 38f + Mathf.Sin(a) * 9f), new Vector3(3.2f, 0.5f, 0.8f), Quaternion.Euler(0f, 90f - i * 90f, 0f), A.Concrete, 2f, true, SurfaceKind.Concrete, 0.05f);
+            }
+            foreach (var p in new[] { new Vector2(-15f, 23f), new Vector2(15f, 23f), new Vector2(-15f, 53f), new Vector2(15f, 53f) })
+                Box(g, "Pillar", new Vector3(p.x, 7f, p.y), new Vector3(1.6f, 14f, 1.6f), A.Plaster, 3f, true, SurfaceKind.Concrete, 0.05f);
+            foreach (var p in new[] { new Vector2(-24f, 15f), new Vector2(24f, 15f), new Vector2(-24f, 62f), new Vector2(24f, 62f) })
+                Box(g, "Planter", new Vector3(p.x, 0.5f, p.y), new Vector3(3.4f, 1f, 3.4f), A.Concrete, 2f, true, SurfaceKind.Concrete, 0.05f);
+
+            // the brick phone waits on the north-east planter
+            AddCollectible(g, "brickphone", new Vector3(24f, 1.55f, 62f), 1.6f);
+
+            // a signal: the security camera that feeds the TV in the safe room
+            var camGo = new GameObject("Security Camera"); camGo.transform.SetParent(g, false);
+            camGo.transform.position = new Vector3(-28.5f, 12.2f, 10.5f);
+            camGo.transform.rotation = Quaternion.LookRotation(new Vector3(2f, 0.5f, 38f) - camGo.transform.position);
+            var cam = camGo.AddComponent<Camera>();
+            cam.fieldOfView = 80f; cam.nearClipPlane = 0.2f; cam.farClipPlane = 120f; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.6f, 0.7f, 0.72f); cam.enabled = false;
+            Box(g, "Camera Housing", camGo.transform.position + new Vector3(0f, 0.3f, 0f), new Vector3(0.4f, 0.3f, 0.6f), A.Steel, 1f, false);
+            if (_vhs != null) _vhs.feedCam = cam;
+
+            // stalkers
+            var blocked = new List<Rect>();
+            foreach (var p in new[] { new Vector2(-15f, 23f), new Vector2(15f, 23f), new Vector2(-15f, 53f), new Vector2(15f, 53f), new Vector2(-24f, 15f), new Vector2(24f, 15f), new Vector2(-24f, 62f), new Vector2(24f, 62f) })
+                blocked.Add(new Rect(p.x - 2.4f, p.y - 2.4f, 4.8f, 4.8f));
+            blocked.Add(new Rect(31f, 37f, 6f, 2f));
+            var nav = MakeHallNav(g, "Courtyard Nav", new Vector3(-30f, 0f, 8f), 30, 30, 2f, blocked);
+            var wps = new[] { new Vector3(-22f, 0f, 20f), new Vector3(22f, 0f, 20f), new Vector3(22f, 0f, 58f), new Vector3(-22f, 0f, 58f), new Vector3(0f, 0f, 38f), new Vector3(-8f, 0f, 14f) };
+            NewMonster(g, nav, new Vector3(-22f, 0f, 20f), wps);
+            NewMonster(g, nav, new Vector3(22f, 0f, 58f), new[] { wps[2], wps[3], wps[0], wps[1], wps[4] });
+        }
+
+        private static void CourtyardWindows(Transform g)
+        {
+            var dark = new List<(Vector3, Vector3, Quaternion)>(); var warm = new List<(Vector3, Vector3, Quaternion)>(); var blue = new List<(Vector3, Vector3, Quaternion)>();
+            var rng = new System.Random(77);
+            float[] rows = { 2.8f, 5.8f, 8.8f, 11.8f };
+            // origin on the wall face, tangent along the wall, normal into the courtyard
+            var wallsDef = new (Vector3 o, Vector3 tan, Vector3 n, float from, float to)[]
+            {
+                (new Vector3(0f, 0f, 8f), Vector3.right, Vector3.forward, -28.5f, 28.5f),
+                (new Vector3(0f, 0f, 68f), Vector3.right, Vector3.back, -28.5f, 28.5f),
+                (new Vector3(-30f, 0f, 0f), Vector3.forward, Vector3.right, 10.5f, 66f),
+                (new Vector3(30f, 0f, 0f), Vector3.forward, Vector3.left, 10.5f, 66f),
+            };
+            int wi = 0;
+            foreach (var w in wallsDef)
+            {
+                for (float t = w.from; t <= w.to + 0.01f; t += 3f)
+                    foreach (float y in rows)
+                    {
+                        Vector3 pos = w.tan == Vector3.right ? new Vector3(t, y, w.o.z) : new Vector3(w.o.x, y, t);
+                        if (wi == 0 && y < 4f && t > -8f && t < -1f) continue;                  // the observation window
+                        if (wi == 3 && y < 4f && Mathf.Abs(t - 38f) < 2.6f) continue;           // the elevator
+                        pos += w.n * 0.025f;
+                        Vector3 size = w.tan == Vector3.right ? new Vector3(1.1f, 1.1f, 0.06f) : new Vector3(0.06f, 1.1f, 1.1f);
+                        double r = rng.NextDouble();
+                        (r < 0.1 ? warm : r < 0.2 ? blue : dark).Add((pos, size, Quaternion.identity));
+                    }
+                wi++;
+            }
+            Merged(g, "Windows (dark)", dark, A.WindowDark, 1f, false);
+            Merged(g, "Windows (warm)", warm, A.WindowWarm, 1f, false);
+            Merged(g, "Windows (blue)", blue, A.WindowBlue, 1f, false);
+            // the lit windows spill a little colour onto the paving
+            for (int i = 0; i < warm.Count; i += 3) Spot(g, "Window Glow", warm[i].Item1 + new Vector3(0f, 0f, 0f) + (warm[i].Item1.x < -29f ? Vector3.right : warm[i].Item1.x > 29f ? Vector3.left : warm[i].Item1.z < 9f ? Vector3.forward : Vector3.back) * 1.2f, new Color(1f, 0.7f, 0.4f), 0.8f, 7f);
+            for (int i = 0; i < blue.Count; i += 4) Spot(g, "Window Glow", blue[i].Item1 + (blue[i].Item1.x < -29f ? Vector3.right : blue[i].Item1.x > 29f ? Vector3.left : blue[i].Item1.z < 9f ? Vector3.forward : Vector3.back) * 1.2f, new Color(0.45f, 0.65f, 1f), 0.7f, 7f);
+        }
+
+        // ------------------------------------------------------------------------------------------ elevators
+
+        private static void BuildElevators(Transform root)
+        {
+            var g = Group(root, "Elevators");
+            // A: east wall of the breakroom (inner face x = 9, z = -3); B: east wall of the courtyard (x = 30, z = 38). Both cars point +X.
+            _elevA = BuildElevator(g, "Elevator (Safe Room)", new Vector3(9f, 0f, -3f), Vector3.right, "BREAKROOM", out _standA);
+            _elevB = BuildElevator(g, "Elevator (Courtyard)", new Vector3(30f, 0f, 38f), Vector3.right, "COURTYARD", out _standB);
+            _elevA.twin = _elevB; _elevB.twin = _elevA;
+            _elevA.destination = StandMarker(_elevB.transform, _standB);
+            _elevB.destination = StandMarker(_elevA.transform, _standA);
+            Sign(g, "ELEVATOR\nTO THE COURTYARD", new Vector3(9f, 3.0f, -3f), Vector3.left, 0.1f, true, new Color(0.35f, 1f, 0.55f));
+            Sign(g, "ELEVATOR\nBACK TO THE BREAKROOM", new Vector3(30f, 3.2f, 38f), Vector3.left, 0.16f, true, new Color(1f, 0.8f, 0.4f));
+        }
+
+        private static Transform StandMarker(Transform parent, Vector3 world)
+        {
+            var t = new GameObject("Stand Here").transform; t.SetParent(parent, false); t.position = world; return t;
+        }
+
+        private static Elevator BuildElevator(Transform parent, string name, Vector3 doorCenter, Vector3 into, string floorName, out Vector3 stand)
+        {
+            Quaternion rot = Quaternion.LookRotation(into);
+            Vector3 W(float x, float y, float z) => doorCenter + rot * new Vector3(x, y, z);
+            var root = new GameObject(name); root.transform.SetParent(parent, false); root.transform.SetPositionAndRotation(doorCenter, rot);
+            void Part(string n, Vector3 c, Vector3 s, Material m, bool col = true) => RBox(root.transform, n, W(c.x, c.y, c.z), s, rot, m, 1.5f, col, SurfaceKind.Metal, 0.05f);
+            Part("Car Left", new Vector3(-1.8f, 1.6f, 2.9f), new Vector3(1f, 3.2f, 3.8f), A.MetalPanel);
+            Part("Car Right", new Vector3(1.8f, 1.6f, 2.9f), new Vector3(1f, 3.2f, 3.8f), A.MetalPanel);
+            Part("Car Back", new Vector3(0f, 1.6f, 4.3f), new Vector3(4.6f, 3.2f, 1f), A.MetalPanel);
+            Part("Car Roof", new Vector3(0f, 2.9f, 2.9f), new Vector3(4.6f, 0.6f, 3.8f), A.MetalPanel);
+            Part("Car Floor", new Vector3(0f, -0.5f, 2.9f), new Vector3(4.6f, 1f, 3.8f), A.Steel);
+            Part("Car Strip", new Vector3(0f, 2.57f, 2.4f), new Vector3(1.4f, 0.04f, 0.3f), A.Fluoro, false);
+            Part("Handrail", new Vector3(-1.26f, 0.95f, 2.9f), new Vector3(0.06f, 0.06f, 2.4f), A.Gold, false);
+            Part("Handrail", new Vector3(1.26f, 0.95f, 2.9f), new Vector3(0.06f, 0.06f, 2.4f), A.Gold, false);
+            Spot(root.transform, "Car Light", W(0f, 2.2f, 2.4f), new Color(0.95f, 0.95f, 0.85f), 1.2f, 6f);
+
+            var l = RBox(root.transform, "Door Left", W(-1.55f, 1.25f, 0.1f), new Vector3(1.05f, 2.5f, 0.1f), rot, A.Steel, 1.5f, true, SurfaceKind.Metal, 0.05f);
+            var r = RBox(root.transform, "Door Right", W(1.55f, 1.25f, 0.1f), new Vector3(1.05f, 2.5f, 0.1f), rot, A.Steel, 1.5f, true, SurfaceKind.Metal, 0.05f);
+            RBox(l.transform, "Door Edge", l.transform.position + rot * new Vector3(0.5f, 0f, 0f), new Vector3(0.05f, 2.5f, 0.12f), rot, A.Hazard, 1f, false);
+            RBox(r.transform, "Door Edge", r.transform.position + rot * new Vector3(-0.5f, 0f, 0f), new Vector3(0.05f, 2.5f, 0.12f), rot, A.Hazard, 1f, false);
+
+            // panel inside: one big button and the floor sign
+            Vector3 back = W(0f, 1.3f, 3.77f);
+            var pad = MakePad(root.transform, "GO", back, -into, new Vector2(0.9f, 0.5f), new Color(0.85f, 0.8f, 0.45f));
+            var sign = Text(root.transform, floorName, W(0f, 2.3f, 1.1f), 0.12f, new Color(1f, 0.55f, 0.2f), Quaternion.LookRotation(-into));
+            Text(root.transform, "SLAP  GO", W(0f, 1.75f, 3.77f), 0.07f, new Color(0.9f, 0.9f, 0.7f), Quaternion.LookRotation(-into));
+
+            var e = root.AddComponent<Elevator>();
+            e.doorL = l.transform; e.doorR = r.transform; e.openOffset = 1.05f; e.ridePad = pad; e.sign = sign;
+            stand = W(0f, 0.05f, 2.4f);
+            return e;
+        }
+
+        // ------------------------------------------------------------------------------------------ look and feel
+
+        private static void EnablePostProcessing(GameObject head)
+        {
+            try
+            {
+                var t = Type.GetType("UnityEngine.Rendering.Universal.UniversalAdditionalCameraData, Unity.RenderPipelines.Universal.Runtime");
+                if (t == null) return;
+                var d = head.GetComponent(t) ?? head.AddComponent(t);
+                t.GetProperty("renderPostProcessing")?.SetValue(d, true);
+            }
+            catch (Exception ex) { Debug.LogWarning("Post-processing flag not set: " + ex.Message); }
+        }
+
+        /// <summary>A restrained global volume: mild grading, a little bloom, a light vignette (done by reflection so it never breaks the build on other pipelines).</summary>
+        private static void AddPostVolume(Transform root)
+        {
+            try
+            {
+                var volT = Type.GetType("UnityEngine.Rendering.Volume, Unity.RenderPipelines.Core.Runtime");
+                var profT = Type.GetType("UnityEngine.Rendering.VolumeProfile, Unity.RenderPipelines.Core.Runtime");
+                var bloomT = Type.GetType("UnityEngine.Rendering.Universal.Bloom, Unity.RenderPipelines.Universal.Runtime");
+                var vigT = Type.GetType("UnityEngine.Rendering.Universal.Vignette, Unity.RenderPipelines.Universal.Runtime");
+                var colT = Type.GetType("UnityEngine.Rendering.Universal.ColorAdjustments, Unity.RenderPipelines.Universal.Runtime");
+                if (volT == null || profT == null) { Debug.LogWarning("Not a URP project: post-processing volume skipped."); return; }
+                var go = new GameObject("Post Processing"); go.transform.SetParent(root, false);
+                var vol = go.AddComponent(volT);
+                volT.GetProperty("isGlobal").SetValue(vol, true);
+                var profile = ScriptableObject.CreateInstance(profT);
+                string path = ArtKit.Dir + "/BackroomsVolume.asset";
+                AssetDatabase.CreateAsset(profile, path);
+                object Add(Type c)
+                {
+                    var comp = profT.GetMethod("Add", new[] { typeof(Type), typeof(bool) }).Invoke(profile, new object[] { c, true });
+                    AssetDatabase.AddObjectToAsset((Object)comp, profile);
+                    return comp;
+                }
+                void P(object comp, string field, object val)
+                {
+                    var f = comp.GetType().GetField(field); if (f == null) return;
+                    var p = f.GetValue(comp);
+                    p.GetType().GetProperty("value").SetValue(p, val);
+                    p.GetType().GetProperty("overrideState").SetValue(p, true);
+                }
+                if (bloomT != null) { var b = Add(bloomT); P(b, "intensity", 0.35f); P(b, "threshold", 1.0f); P(b, "scatter", 0.6f); }
+                if (vigT != null) { var v = Add(vigT); P(v, "intensity", 0.22f); P(v, "smoothness", 0.5f); }
+                if (colT != null) { var c = Add(colT); P(c, "saturation", -12f); P(c, "contrast", 8f); P(c, "colorFilter", new Color(1f, 0.97f, 0.9f)); }
+                EditorUtility.SetDirty(profile);
+                volT.GetProperty("sharedProfile").SetValue(vol, profile);
+                AssetDatabase.SaveAssets();
+            }
+            catch (Exception ex) { Debug.LogWarning("Post-processing volume skipped: " + ex.Message); }
+        }
+
+        private static void AddLightProbes(Transform root)
+        {
+            var go = new GameObject("Light Probes"); go.transform.SetParent(root, false);
+            var lpg = go.AddComponent<LightProbeGroup>();
+            var pts = new List<Vector3>();
+            for (float x = -32f; x <= 10f; x += 5f) for (float z = -6f; z <= 6f; z += 6f) { pts.Add(new Vector3(x, 1.3f, z)); pts.Add(new Vector3(x, 3.0f, z)); }
+            for (float x = -24f; x <= 24f; x += 12f) for (float z = 14f; z <= 62f; z += 12f) { pts.Add(new Vector3(x, 1.3f, z)); pts.Add(new Vector3(x, 6f, z)); }
+            lpg.probePositions = pts.ToArray();
+        }
+
+        [MenuItem("Monk/Bake Lighting")]
+        public static void BakeLighting()
+        {
+            var root = GameObject.Find("Backrooms");
+            if (root == null) { Debug.LogWarning("Build the Backrooms first (Monk > Build Backrooms)."); return; }
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>())
+            {
+                if (mf.GetComponent<Rigidbody>() != null || mf.GetComponentInParent<Rigidbody>() != null) continue;
+                GameObjectUtility.SetStaticEditorFlags(mf.gameObject, StaticEditorFlags.ContributeGI | StaticEditorFlags.OccluderStatic | StaticEditorFlags.OccludeeStatic | StaticEditorFlags.ReflectionProbeStatic);
+                if (mf.sharedMesh != null && mf.sharedMesh.uv2.Length == 0 && !AssetDatabase.Contains(mf.sharedMesh)) Unwrapping.GenerateSecondaryUVSet(mf.sharedMesh);
+            }
+            foreach (var l in root.GetComponentsInChildren<Light>()) if (l.type != LightType.Directional && l.GetComponent<LampFlicker>() == null) l.lightmapBakeType = LightmapBakeType.Mixed;
+            Lightmapping.BakeAsync();
+        }
+    }
+}

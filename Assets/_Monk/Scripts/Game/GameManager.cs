@@ -142,6 +142,20 @@ namespace Monk.Game
             InGame = true;
         }
 
+        /// <summary>Fades out, moves you to 'dest' (an elevator car, say) and fades back in. You can't be hurt for a couple of seconds after.</summary>
+        public void TeleportTo(Transform dest, float fadeSeconds = 0.4f) { StartCoroutine(TeleportRoutine(dest, fadeSeconds)); }
+
+        private IEnumerator TeleportRoutine(Transform dest, float fadeSeconds)
+        {
+            InGame = false;
+            if (fade != null) yield return fade.To(1f, fadeSeconds);
+            locomotion.Teleport(dest.position + Vector3.up * 1.3f);
+            _grace = 3f;
+            yield return null;
+            if (fade != null) yield return fade.To(0f, fadeSeconds);
+            InGame = true;
+        }
+
         /// <summary>Your body crumples into a ragdoll where you stood.</summary>
         private void DropRagdoll()
         {

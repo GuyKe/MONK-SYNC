@@ -24,9 +24,11 @@ namespace Monk.EditorTools
         private static int Seed;
         private static readonly List<(Vector3, Vector3, Quaternion)> _none = new List<(Vector3, Vector3, Quaternion)>();
 
-        /// <summary>The current map: a flat baseplate with the monster models (see MapBuilder.Baseplate.cs).</summary>
-        [MenuItem("Monk/Build Baseplate")]
-        public static void BuildDefault() => BuildBaseplate();
+        /// <summary>The current map: the Backrooms safe room, courtyard and elevator (see MapBuilder.Backrooms.cs).</summary>
+        public static void BuildDefault() => BuildBackrooms();
+
+        [MenuItem("Monk/Stored Maps/Build Baseplate")]
+        public static void BuildBaseplateMenu() => BuildBaseplate();
 
         // The Overgrown Sub-Level (five-zone facility, lobby, Map Room, Monster Room) is stored for later: still buildable from here,
         // and tagged in git as 'archive/overgrown-sub-level-map'.

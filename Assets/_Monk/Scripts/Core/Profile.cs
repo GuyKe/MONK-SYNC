@@ -20,6 +20,9 @@ namespace Monk.Core
         public static bool Owns(string id) => PlayerPrefs.GetInt("monk.own." + id, 0) == 1;
         public static void Grant(string id) { PlayerPrefs.SetInt("monk.own." + id, 1); Save(); }
 
+        public static bool Flag(string name) => PlayerPrefs.GetInt("monk.flag." + name, 0) == 1;
+        public static void SetFlag(string name) { if (Flag(name)) return; PlayerPrefs.SetInt("monk.flag." + name, 1); Save(); }
+
         public static string Equipped(string slot) => PlayerPrefs.GetString("monk.eq." + slot, "");
         public static void Equip(string slot, string id) { PlayerPrefs.SetString("monk.eq." + slot, id); Save(); }
 

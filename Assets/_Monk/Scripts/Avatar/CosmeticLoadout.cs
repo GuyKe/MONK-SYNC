@@ -10,6 +10,7 @@ namespace Monk.Avatar
     {
         public ApeAvatar avatar;
         private readonly Dictionary<CosSlot, GameObject> _spawned = new Dictionary<CosSlot, GameObject>();
+        private readonly Dictionary<CosSlot, GameObject> _extra = new Dictionary<CosSlot, GameObject>();
 
         private void Start()
         {
@@ -27,6 +28,7 @@ namespace Monk.Avatar
                 case CosSlot.Face: return r.socketFace;
                 case CosSlot.Chest: return r.socketChest;
                 case CosSlot.Torso: return r.socketTorso;
+                case CosSlot.Fingers: return r.socketFingerL;
                 case CosSlot.Wrist: return r.socketWristL;
                 default: return r.socketWristR;
             }
@@ -42,6 +44,17 @@ namespace Monk.Avatar
         private void Build(CosSlot s, CosDef def, bool light)
         {
             if (_spawned.TryGetValue(s, out var old) && old != null) Destroy(old);
+            if (_extra.TryGetValue(s, out var oldExtra) && oldExtra != null) Destroy(oldExtra);
+            _extra.Remove(s);
+            if (s == CosSlot.Fingers && def != null)
+            {
+                // tiny cones on the index fingertips of both hands
+                var hostR = new GameObject("Cosmetic Fingers R") { layer = ApeModel.BodyLayer };
+                hostR.transform.SetParent(avatar.Rig.socketFingerR, false);
+                def.build(hostR.transform);
+                foreach (var t in hostR.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = ApeModel.BodyLayer;
+                _extra[s] = hostR;
+            }
             var host = new GameObject("Cosmetic " + s) { layer = s == CosSlot.Head || s == CosSlot.Face ? ApeModel.HiddenLayer : ApeModel.BodyLayer };
             host.transform.SetParent(SocketFor(avatar.Rig, s), false);
             def?.build(host.transform);

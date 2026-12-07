@@ -57,6 +57,37 @@ namespace Monk.Core
         public static AudioClip Crackle() { var r = Rng(41); float lp = 0f; return Make("crackle", 3f, (i, t) => { lp += (Nz(r) - lp) * 0.3f; float pop = r.NextDouble() < 0.0015 ? 1f : 0f; return lp * 0.25f + pop * Nz(r); }); }
         public static AudioClip Crunch() { var r = Rng(51); float lp = 0f; return Make("crunch", 0.9f, (i, t) => { lp += (Nz(r) - lp) * 0.15f; float snap = t < 0.5f ? Mathf.Exp(-(t % 0.11f) * 60f) : 0f; return lp * 2f * Mathf.Exp(-t * 5f) + Nz(r) * snap * 0.7f + S(45, t) * Mathf.Exp(-t * 7f); }); }
         public static AudioClip Alarm() => Make("alarm", 0.4f, (i, t) => (S(t % 0.2f < 0.1f ? 620 : 480, t) > 0 ? 0.5f : -0.5f) * Mathf.Exp(-t * 3f));
+        public static AudioClip Squeak() => Make("squeak", 0.3f, (i, t) => (S(760 + 900 * Mathf.Min(t, 0.12f) / 0.12f - 500 * Mathf.Max(0f, t - 0.12f), t) + 0.4f * S(1520 + 1800 * Mathf.Min(t, 0.12f), t)) * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.3f)));
+        /// <summary>A cheesy mid-90s polyphonic ringtone: square-wave notes.</summary>
+        public static AudioClip Ringtone() => Make("ringtone", 1.9f, (i, t) =>
+        {
+            float[] notes = { 659, 587, 370, 415, 554, 494, 294, 330, 494, 440, 277, 330, 440 };
+            float[] len = { 0.12f, 0.12f, 0.2f, 0.2f, 0.12f, 0.12f, 0.2f, 0.2f, 0.12f, 0.12f, 0.2f, 0.2f, 0.4f };
+            float at = 0f;
+            for (int k = 0; k < notes.Length; k++) { if (t < at + len[k]) return (S(notes[k], t) > 0f ? 0.5f : -0.5f) * Mathf.Exp(-(t - at) * 4f); at += len[k]; }
+            return 0f;
+        });
+        /// <summary>A dial-up modem screech.</summary>
+        public static AudioClip DialUp() { var r = Rng(61); return Make("dialup", 2.6f, (i, t) =>
+        {
+            float dtmf = t < 0.7f ? 0.4f * (S(697 + 100 * Mathf.Floor(t * 12f % 4f), t) + S(1209 + 90 * Mathf.Floor(t * 7f % 3f), t)) : 0f;
+            float screech = t > 0.8f ? 0.35f * S(1200 + 900 * Mathf.Sin(t * 3f) + 300 * Mathf.Sin(t * 41f), t) + 0.3f * Nz(r) * (0.5f + 0.5f * S(11f, t)) : 0f;
+            return (dtmf + screech) * Mathf.Clamp01(Mathf.Min(t / 0.05f, (2.6f - t) / 0.2f));
+        }); }
+        public static AudioClip Ding() => Make("ding", 1.4f, (i, t) => (S(1175, t) + 0.5f * S(1760, t) + 0.2f * S(2349, t)) * Mathf.Exp(-t * 3.2f));
+        public static AudioClip ElevatorRumble() { var r = Rng(62); float lp = 0f; return Make("elevrumble", 4f, (i, t) => { lp += (Nz(r) - lp) * 0.02f; return (lp * 3f + 0.5f * S(48 + 3 * Mathf.Sin(t * 2f), t) + 0.2f * S(96, t)) * Mathf.Clamp01(Mathf.Min(t / 0.4f, (4f - t) / 0.5f)); }); }
+        /// <summary>The safe room's tone: a fridge hum, faint lo-fi radio static, the odd tick of a wall clock. Looping.</summary>
+        public static AudioClip RoomTone() { var r = Rng(63); float lp = 0f, lp2 = 0f; return Make("roomtone", 4f, (i, t) =>
+        {
+            lp += (Nz(r) - lp) * 0.04f; lp2 += (Nz(r) - lp2) * 0.5f;
+            float hum = 0.45f * S(60, t) + 0.25f * S(120, t) + 0.1f * S(180, t);
+            float radio = 0.12f * lp2 * (0.6f + 0.4f * S(0.7f, t)) + 0.05f * lp * 8f * S(0.3f, t);
+            float tick = (t % 1f) < 0.012f ? 0.5f * Nz(r) : 0f;
+            return hum + radio + tick;
+        }, true); }
+        /// <summary>The wall-clock tick.</summary>
+        public static AudioClip Tick() { var r = Rng(64); return Make("tick", 0.05f, (i, t) => (Nz(r) * 0.6f + S(2400, t)) * Mathf.Exp(-t * 120f)); }
+        public static AudioClip Clank() { var r = Rng(65); return Make("clank", 0.35f, (i, t) => (S(310, t) + 0.5f * S(587, t) + 0.3f * S(1130, t) + 0.15f * Nz(r)) * Mathf.Exp(-t * 11f)); }
         public static AudioClip Beep() => Make("beep", 0.12f, (i, t) => S(880, t) * Mathf.Exp(-t * 20f));
         public static AudioClip Whoosh() { var r = Rng(11); float lp = 0f; return Make("whoosh", 0.5f, (i, t) => { lp += (Nz(r) - lp) * 0.1f; return lp * Mathf.Sin(Mathf.PI * Mathf.Clamp01(t / 0.5f)); }); }
 

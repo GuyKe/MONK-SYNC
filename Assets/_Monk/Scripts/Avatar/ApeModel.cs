@@ -100,7 +100,7 @@ namespace Monk.Avatar
     {
         public Transform bodyRoot, headRoot, handL, handR;
         public ArmRig armL, armR;
-        public Transform socketHead, socketFace, socketChest, socketTorso, socketWristL, socketWristR;
+        public Transform socketHead, socketFace, socketChest, socketTorso, socketWristL, socketWristR, socketFingerL, socketFingerR;
         public Transform jaw;                                  // pivots open and closed when you speak
         public Renderer[] eyeLenses;                           // the big retro eyes (they catch flashlight glare)
         public Vector3 shoulderL = new Vector3(-0.42f, 0.16f, 0f), shoulderR = new Vector3(0.42f, 0.16f, 0f);
@@ -180,6 +180,8 @@ namespace Monk.Avatar
             rig.armL = Arm(parent, m); rig.armR = Arm(parent, m);
             rig.handL = Hand(parent, m, true, out rig.socketWristL);
             rig.handR = Hand(parent, m, false, out rig.socketWristR);
+            rig.socketFingerL = Socket(rig.handL, "Socket Fingertip L", new Vector3(0.025f, 0f, 0.28f), BodyLayer);
+            rig.socketFingerR = Socket(rig.handR, "Socket Fingertip R", new Vector3(-0.025f, 0f, 0.28f), BodyLayer);
             return rig;
         }
 

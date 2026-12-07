@@ -112,12 +112,12 @@ namespace Monk.Monsters
             switch (Current)
             {
                 case State.Chase:
-                    speed = chaseSpeed;
+                    speed = chaseSpeed * GameSettings.AiSpeed;
                     target = sees ? head.position : _lastKnown;
-                    if (!sees && (Flat(me, _lastKnown) < 1.5f || Time.time > _chaseUntil)) { Current = State.Search; _timer = 4f; }
+                    if (!sees && (Flat(me, _lastKnown) < 1.5f || Time.time > _chaseUntil)) { Current = State.Search; _timer = 4f; Profile.SetFlag("survivedChase"); }
                     break;
                 case State.Investigate:
-                    speed = investigateSpeed;
+                    speed = investigateSpeed * GameSettings.AiSpeed;
                     target = _lastKnown;
                     if (Flat(me, _lastKnown) < 1.5f) { Current = State.Search; _timer = 3f; }
                     break;
@@ -127,7 +127,7 @@ namespace Monk.Monsters
                     if (_timer <= 0f) { Current = State.Patrol; nav.RandomFree(out _goal); }
                     break;
                 default:
-                    speed = patrolSpeed;
+                    speed = patrolSpeed * GameSettings.AiSpeed;
                     if (Flat(me, _goal) < 1.5f || _timer <= 0f)
                     {
                         if (waypoints != null && waypoints.Length > 0) { _wp = (_wp + 1 + Random.Range(0, 2)) % waypoints.Length; _goal = waypoints[_wp]; }

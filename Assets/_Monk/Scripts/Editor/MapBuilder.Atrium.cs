@@ -209,7 +209,7 @@ namespace Monk.EditorTools
             for (int i = 0; i < 4; i++)
             {
                 var ring = Shape(core, "Core Ring", Shapes.Cylinder(16), A.Rust, new Vector3(-12f, 2.5f + i * 2.2f, 0f), new Vector3(4.4f, 0.18f, 4.4f));
-                var sp = ring.AddComponent<Spinner>(); sp.axis = Vector3.up; sp.degreesPerSecond = (i % 2 == 0 ? 1f : -1f) * (25f + i * 12f);
+                var spin = ring.AddComponent<Spinner>(); spin.axis = Vector3.up; spin.degreesPerSecond = (i % 2 == 0 ? 1f : -1f) * (25f + i * 12f);
                 Box(ring.transform, "Ring Nub", new Vector3(-12f + 2.3f, 2.5f + i * 2.2f, 0f), new Vector3(0.5f, 0.3f, 0.5f), A.PaintYellow, 1f, false);
             }
             var coreLight = new GameObject("Core Light"); coreLight.transform.SetParent(core, false); coreLight.transform.position = new Vector3(-12f, 5f, 0f);

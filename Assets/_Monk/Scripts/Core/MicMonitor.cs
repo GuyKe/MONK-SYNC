@@ -38,6 +38,7 @@ namespace Monk.Core
 
         private void Update()
         {
+            if (!GameSettings.VoiceChat) { Level = 0f; return; }
             if (!Available || _clip == null) return;
             int pos = Microphone.GetPosition(_device) - Window;
             if (pos < 0) return;
