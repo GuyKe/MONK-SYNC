@@ -27,7 +27,7 @@ namespace Monk.EditorTools
 
             // ---------------- shells
             var wood = new List<(Vector3, Vector3, Quaternion)>();
-            WallWithHoles(wood, true, 7.25f, -10f, 10f, 0f, 3.7f, 0.5f, new List<(float, float, float, float)> { (-7f, -2f, 0.9f, 2.7f) });        // north (window)
+            WallWithHoles(wood, true, 7.25f, -10f, 10f, 0f, 3.7f, 0.5f, none);                                                                                               // north
             WallWithHoles(wood, true, -7.5f, -10f, 10f, 0f, 3.7f, 1f, none);                                                                     // south
             WallWithHoles(wood, false, 9.5f, -7f, 7f, 0f, 3.7f, 1f, new List<(float, float, float, float)> { (-4f, -2f, 0f, 2.6f) });            // east (elevator)
             WallWithHoles(wood, false, -9.5f, -7f, 7f, 0f, 3.7f, 1f, new List<(float, float, float, float)> { (-1.5f, 1.5f, 0f, 2.6f) });        // west (to the gym)
@@ -53,127 +53,36 @@ namespace Monk.EditorTools
             Box(g, "Collectibles Ceiling", new Vector3(-29.5f, 3.25f, 0f), new Vector3(11f, 0.5f, 11f), A.MetalPanel, 2f, true, SurfaceKind.Metal, 0.05f);
             Box(g, "Collectibles Carpet", new Vector3(-29.5f, -0.5f, 0f), new Vector3(11f, 1f, 11f), A.Carpet, 2f, true, SurfaceKind.Carpet, 0.01f);
 
-            // ---------------- the window to the void
-            Box(g, "Observation Glass", new Vector3(-4.5f, 1.8f, 7.6f), new Vector3(5f, 1.8f, 0.08f), A.Glass, 1f, true, SurfaceKind.Glass, 0.02f);
-            foreach (float y in new[] { 0.88f, 2.72f }) Box(g, "Window Frame", new Vector3(-4.5f, y, 7.5f), new Vector3(5.2f, 0.08f, 1f), A.Steel, 1f, false);
-            foreach (float x in new[] { -7.04f, -1.96f }) Box(g, "Window Frame", new Vector3(x, 1.8f, 7.5f), new Vector3(0.08f, 1.9f, 1f), A.Steel, 1f, false);
-            foreach (float x in new[] { -6.2f, -5.4f, -4.6f, -3.8f, -3.0f }) Box(g, "Glass Wire", new Vector3(x, 1.8f, 7.6f), new Vector3(0.015f, 1.8f, 0.09f), A.Steel, 1f, false);
-            Sign(g, "OBSERVATION  -  DO NOT TAP THE GLASS", new Vector3(-4.5f, 0.45f, 7.0f), Vector3.back, 0.07f, false, new Color(1f, 0.85f, 0.5f));
-
             BuildBreakroom(g);
-            BuildGym(g);
+            BuildPassage(g);
             BuildCollectiblesRoom(g);
         }
 
         // ============================================================================================ breakroom
 
+        /// <summary>The breakroom keeps only the MONK.MAC computer and the equip station (lockers, wardrobe screen, fur terminal, mirror). The rest (vending machine, clock, switchboard, TV and tapes, chairs, gym) is stored: see the unused builders below.</summary>
         private static void BuildBreakroom(Transform g)
         {
             var b = Group(g, "Breakroom");
-            // warm tungsten bulbs that waver, in the ceiling
             foreach (var p in new[] { new Vector3(-5f, 0f, -3f), new Vector3(3f, 0f, -3f), new Vector3(-4f, 0f, 3.5f), new Vector3(4f, 0f, 3.5f) })
             {
                 var bulb = Box(b, "Tungsten Bulb", new Vector3(p.x, 3.12f, p.z), new Vector3(0.3f, 0.08f, 0.3f), A.TungstenBulb, 1f, false);
                 var lamp = Spot(b, "Tungsten Light", new Vector3(p.x, 2.8f, p.z), new Color(1f, 0.68f, 0.34f), 1.7f, 9f);
                 var f = lamp.AddComponent<LampFlicker>(); f.lamp = lamp.GetComponent<Light>(); f.bulb = bulb.GetComponent<Renderer>(); f.baseIntensity = 1.7f; f.wobble = 0.12f;
             }
-
-            // wall clock frozen at 3:33, second hand ticking backwards
-            {
-                var clock = new GameObject("Wall Clock"); clock.transform.SetParent(b, false); clock.transform.position = new Vector3(0f, 2.5f, 6.96f);
-                Shape(clock.transform, "Face", Shapes.Cylinder(20), A.PaintWhite, clock.transform.position, new Vector3(0.5f, 0.04f, 0.5f), new Vector3(90f, 0f, 0f));
-                Shape(clock.transform, "Rim", Shapes.Cylinder(20), A.Rust, clock.transform.position + new Vector3(0f, 0f, 0.012f), new Vector3(0.56f, 0.04f, 0.56f), new Vector3(90f, 0f, 0f));
-                for (int i = 0; i < 12; i++)
-                {
-                    float a = i * 30f * Mathf.Deg2Rad;
-                    Box(clock.transform, "Tick", clock.transform.position + new Vector3(Mathf.Sin(a), Mathf.Cos(a), 0f) * 0.21f + Vector3.back * 0.03f, new Vector3(0.015f, 0.04f, 0.01f), A.Screen, 1f, false).transform.rotation = Quaternion.Euler(0f, 0f, -i * 30f);
-                }
-                Transform Hand(string n, float len, float w, Material m, float z)
-                {
-                    var pivot = new GameObject(n).transform; pivot.SetParent(clock.transform, false); pivot.position = clock.transform.position + new Vector3(0f, 0f, z);
-                    var bx = Box(pivot, n + " Bar", pivot.position + new Vector3(0f, len * 0.5f, 0f), new Vector3(w, len, 0.01f), m, 1f, false);
-                    return pivot;
-                }
-                var wc = clock.AddComponent<WallClock>();
-                wc.hourHand = Hand("Hour Hand", 0.12f, 0.02f, A.Screen, -0.03f);
-                wc.minuteHand = Hand("Minute Hand", 0.18f, 0.014f, A.Screen, -0.035f);
-                wc.secondHand = Hand("Second Hand", 0.2f, 0.006f, A.ExitRed, -0.04f);
-            }
-
-            // corkboard
-            {
-                Box(b, "Corkboard", new Vector3(4.6f, 1.75f, 6.97f), new Vector3(2.2f, 1.2f, 0.05f), Tint(A.Planks, new Color(0.85f, 0.62f, 0.4f)), 1f, false);
-                Box(b, "Corkboard Frame", new Vector3(4.6f, 1.75f, 6.99f), new Vector3(2.3f, 1.3f, 0.03f), A.Rust, 1f, false);
-                var notes = new[] { ("NO SMOKING\n(OR BREATHING)", -0.7f, 0.25f), ("LOST: 1 STAPLER\nREWARD: ???", 0.1f, 0.3f), ("SHIFT 3:33\nTHEY ARE LATE", 0.75f, 0.2f), ("DO NOT USE\nTHE ELEVATOR", -0.4f, -0.25f), ("HAVE YOU SEEN\nTHE WINDOW?", 0.5f, -0.25f) };
-                foreach (var n in notes)
-                {
-                    Box(b, "Note", new Vector3(4.6f + n.Item2, 1.75f + n.Item3, 6.94f), new Vector3(0.5f, 0.32f, 0.01f), A.PaintWhite, 1f, false);
-                    Text(b, n.Item1, new Vector3(4.6f + n.Item2, 1.75f + n.Item3, 6.925f), 0.03f, new Color(0.15f, 0.12f, 0.1f), FaceNorth);
-                }
-            }
-
-            BuildSwitchboard(b);
-
-            // vending machine (west wall): humming, warm orange glow, snacks with misspelled labels
-            {
-                float x = -8.55f, z = -5f;
-                Box(b, "Vending Machine", new Vector3(x, 0.95f, z), new Vector3(0.9f, 1.9f, 1.1f), A.VendingBody, 1f, true, SurfaceKind.Metal, 0.05f);
-                Box(b, "Vending Glow", new Vector3(-8.095f, 1.15f, z), new Vector3(0.02f, 1.2f, 0.8f), A.VendingGlow, 1f, false);
-                Box(b, "Vending Slot", new Vector3(-8.1f, 0.35f, z), new Vector3(0.04f, 0.18f, 0.5f), A.Screen, 1f, false);
-                string[] labels = { "CHPIS", "SNAKCS", "(NO LABEL)", "SODDA", "CANDDY" };
-                var rng = new System.Random(5);
-                for (int row = 0; row < 5; row++)
-                {
-                    float y = 0.78f + row * 0.22f + 0.1f;
-                    for (int i = 0; i < 4; i++)
-                        Box(b, "Snack", new Vector3(-8.13f, y, z - 0.3f + i * 0.2f), new Vector3(0.03f, 0.13f, 0.13f), Tint(A.Plastic, Color.HSVToRGB((float)rng.NextDouble(), 0.4f, 0.85f)), 1f, false);
-                    Text(b, labels[row], new Vector3(-8.085f, y - 0.1f, z), 0.025f, new Color(0.15f, 0.08f, 0.04f), FaceWest);
-                }
-                Text(b, "DRNIKS", new Vector3(-8.095f, 1.93f, z), 0.07f, new Color(1f, 0.95f, 0.8f), FaceWest);
-                var lamp = Spot(b, "Vending Light", new Vector3(-7.4f, 1.4f, z), new Color(1f, 0.55f, 0.2f), 2.2f, 7f);
-                var f = lamp.AddComponent<LampFlicker>(); f.lamp = lamp.GetComponent<Light>(); f.baseIntensity = 2.2f; f.wobble = 0.25f; f.stutterChance = 0.05f;
-                var hum = new GameObject("Vending Hum"); hum.transform.SetParent(b, false); hum.transform.position = new Vector3(x, 1f, z);
-                var hs = hum.AddComponent<HumSource>(); hs.kind = HumSource.Kind.Vending; hs.volume = 0.55f; hs.range = 10f;
-            }
-
-            // counter with a radio (static) and a fridge (hum), west wall north
-            {
-                Box(b, "Counter", new Vector3(-8.65f, 0.45f, 3.2f), new Vector3(0.7f, 0.9f, 2.4f), A.WoodPanel, 1f, true, SurfaceKind.Wood, 0.03f);
-                Box(b, "Radio", new Vector3(-8.6f, 1.0f, 3.2f), new Vector3(0.22f, 0.2f, 0.4f), A.Plastic, 1f, false);
-                Box(b, "Radio Dial", new Vector3(-8.49f, 1.02f, 3.2f), new Vector3(0.02f, 0.08f, 0.2f), A.TungstenBulb, 1f, false);
-                var radio = new GameObject("Radio Static"); radio.transform.SetParent(b, false); radio.transform.position = new Vector3(-8.6f, 1f, 3.2f);
-                var rs = radio.AddComponent<HumSource>(); rs.kind = HumSource.Kind.RadioStatic; rs.volume = 0.18f; rs.range = 7f;
-                Box(b, "Fridge", new Vector3(-8.55f, 0.55f, 5.9f), new Vector3(0.9f, 1.1f, 0.9f), A.PaintWhite, 1f, true, SurfaceKind.Metal, 0.05f);
-                var fr = new GameObject("Fridge Hum"); fr.transform.SetParent(b, false); fr.transform.position = new Vector3(-8.55f, 0.6f, 5.9f);
-                var fh = fr.AddComponent<HumSource>(); fh.kind = HumSource.Kind.Fridge; fh.volume = 0.45f; fh.range = 9f;
-                Text(b, "MAINTENANCE\nBREAKROOM", new Vector3(-8.99f, 2.6f, 0f), 0.14f, Warm, FaceWest);
-                Sign(b, "GYM  >>>", new Vector3(-9f, 2.95f, 0f), Vector3.right, 0.1f, false, new Color(1f, 0.8f, 0.4f));
-            }
-
-            // folding chairs and a table
-            {
-                var parts = new List<(Vector3, Vector3, Quaternion)>();
-                void Chair(Vector3 p, float yaw)
-                {
-                    var q = Quaternion.Euler(0f, yaw, 0f);
-                    void Add(Vector3 local, Vector3 size) => parts.Add((p + q * local, size, q));
-                    Add(new Vector3(0f, 0.45f, 0f), new Vector3(0.42f, 0.04f, 0.42f));
-                    Add(new Vector3(0f, 0.7f, -0.2f), new Vector3(0.42f, 0.34f, 0.03f));
-                    foreach (float sx in new[] { -0.18f, 0.18f }) foreach (float sz in new[] { -0.18f, 0.18f }) Add(new Vector3(sx, 0.225f, sz), new Vector3(0.03f, 0.45f, 0.03f));
-                }
-                Chair(new Vector3(3.2f, 0f, 1.2f), 110f); Chair(new Vector3(4.8f, 0f, 1.0f), -80f); Chair(new Vector3(4.0f, 0f, 3.0f), 190f); Chair(new Vector3(-2f, 0f, 0.5f), 40f); Chair(new Vector3(-6f, 0f, -1.5f), 85f);
-                Merged(b, "Folding Chairs", parts, A.Steel, 1f, true, SurfaceKind.Metal, 0.05f);
-                var table = new List<(Vector3, Vector3, Quaternion)> { (new Vector3(4f, 0.74f, 2f), new Vector3(1.7f, 0.05f, 0.9f), Quaternion.identity) };
-                foreach (float sx in new[] { -0.75f, 0.75f }) foreach (float sz in new[] { -0.38f, 0.38f }) table.Add((new Vector3(4f + sx, 0.36f, 2f + sz), new Vector3(0.05f, 0.72f, 0.05f), Quaternion.identity));
-                Merged(b, "Table", table, A.Planks, 1f, true, SurfaceKind.Wood, 0.03f);
-                Box(b, "Mug", new Vector3(3.6f, 0.82f, 2f), new Vector3(0.08f, 0.1f, 0.08f), A.PaintWhite, 1f, false);
-            }
-
+            Text(b, "BREAKROOM", new Vector3(-8.99f, 2.6f, 0f), 0.14f, Warm, FaceWest);
+            Sign(b, "COLLECTIBLES  >>>", new Vector3(-9f, 2.95f, 0f), Vector3.right, 0.1f, false, new Color(1f, 0.8f, 0.4f));
             BuildComputerDesk(b, new Vector3(7.5f, 0f, 4.5f), false);       // the MONK.MAC computer from the first map
-            BuildVhsCorner(b);
             BuildLockerWall(b);
-            // dark, empty rug in the middle: the only carpet pattern
-            Box(b, "Rug", new Vector3(-1f, 0.012f, -1.5f), new Vector3(4f, 0.02f, 3f), Tint(A.Carpet, new Color(0.45f, 0.5f, 0.55f)), 1f, false);
+        }
+
+        /// <summary>A plain passage between the breakroom and the collectibles room (the gym is stored: BuildGym is unused).</summary>
+        private static void BuildPassage(Transform g)
+        {
+            var p = Group(g, "Passage");
+            Box(p, "Passage Strip", new Vector3(-17f, 7.42f, 0f), new Vector3(0.25f, 0.05f, 3.2f), A.Fluoro, 1f, false);
+            Spot(p, "Passage Light", new Vector3(-17f, 6.5f, 0f), new Color(0.85f, 0.93f, 1f), 1.2f, 14f);
+            Text(p, "COLLECTIBLES", new Vector3(-23.95f, 2.9f, 0f), 0.2f, new Color(0.8f, 0.95f, 1f), FaceWest * Quaternion.Euler(0f, 180f, 0f));
         }
 
         /// <summary>The analog switchboard on the north wall: three levers (voice chat, VHS filter, AI difficulty) and four dials for the private room code.</summary>
@@ -399,7 +308,7 @@ namespace Monk.EditorTools
             Sign(c, "COLLECTIBLES", new Vector3(-25f, 2.9f, 0f), Vector3.left, 0.1f, false, new Color(0.7f, 0.9f, 1f));
 
             // pedestals with the two found cosmetics
-            foreach (var p in new[] { (-28f, 3.5f, "conehat"), (-31f, 3.5f, "googly") })
+            foreach (var p in new[] { (-28f, 3.5f, "conehat"), (-31f, 3.5f, "googly"), (-28f, -1.8f, "brickphone"), (-31f, -1.8f, "fingercones") })
             {
                 Box(c, "Pedestal", new Vector3(p.Item1, 0.5f, p.Item2), new Vector3(0.7f, 1f, 0.7f), A.Steel, 1f, true, SurfaceKind.Metal, 0.05f);
                 AddCollectible(c, p.Item3, new Vector3(p.Item1, 1.45f, p.Item2), 1.6f);

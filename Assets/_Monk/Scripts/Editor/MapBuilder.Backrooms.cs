@@ -126,9 +126,6 @@ namespace Monk.EditorTools
             foreach (var p in new[] { new Vector2(-24f, 15f), new Vector2(24f, 15f), new Vector2(-24f, 62f), new Vector2(24f, 62f) })
                 Box(g, "Planter", new Vector3(p.x, 0.5f, p.y), new Vector3(3.4f, 1f, 3.4f), A.Concrete, 2f, true, SurfaceKind.Concrete, 0.05f);
 
-            // the brick phone waits on the north-east planter
-            AddCollectible(g, "brickphone", new Vector3(24f, 1.55f, 62f), 1.6f);
-
             // a signal: the security camera that feeds the TV in the safe room
             var camGo = new GameObject("Security Camera"); camGo.transform.SetParent(g, false);
             camGo.transform.position = new Vector3(-28.5f, 12.2f, 10.5f);
@@ -203,12 +200,10 @@ namespace Monk.EditorTools
             foreach (var d in defs)
             {
                 var holes = new List<WRect>();
-                if (d.id == 0) holes.Add(new WRect { a = -7f, b = -2f, y0 = 0.9f, y1 = 2.7f });                // the observation window
                 if (d.id == 3) holes.Add(new WRect { a = 37f, b = 39f, y0 = 0f, y1 = 2.6f });                    // the elevator
                 for (float t = d.tFrom; t <= d.tTo + 0.01f; t += 3f)
                     foreach (float y in rows)
                     {
-                        if (d.id == 0 && y < 4f && t > -8f && t < -1f) continue;
                         if (d.id == 3 && Mathf.Abs(t - 38f) < 4.6f) continue;
                         double r = rng.NextDouble();
                         var list = r < 0.1 ? warm : r < 0.2 ? blue : dark;
