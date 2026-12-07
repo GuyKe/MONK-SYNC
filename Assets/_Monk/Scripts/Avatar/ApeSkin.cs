@@ -19,6 +19,7 @@ namespace Monk.Avatar
             new[] { "Bone_004_L", "Bone_005_L", "Bone_006_L", "Bone_004_R", "Bone_005_R", "Bone_006_R" },
             new[] { "Bone.005.L", "Bone.006.L", "Bone.007.L", "Bone.005.R", "Bone.006.R", "Bone.007.R" },
         };
+        [System.ThreadStatic] private static Renderer HeadRenderer;      // set by SplitHead for the rig being built
         private static readonly string[] HeadNames = { "Bone_002", "Head", "head", "Bone.002" };
         private static readonly Vector3 FaceTarget = new Vector3(0f, 0.47f, 0.12f);      // where the middle of the face ends up, in body space
 
@@ -135,6 +136,7 @@ namespace Monk.Avatar
                 holder.localPosition += FaceTarget - faceNow;
             }
 
+            HeadRenderer = null;
             bool haveEye = SplitHead(smr, body, FaceTarget.y - 0.1f, 0.2f, new[] { u0, u1 }, headBone, out Vector3 eyeAt);
 
             // 4. skeleton: which arm is on which side is read from where the bones are, not from their names
@@ -142,6 +144,7 @@ namespace Monk.Avatar
             Transform ul = swap ? u1 : u0, fl = swap ? f1 : f0, hl = swap ? h1 : h0;
             Transform ur = swap ? u0 : u1, fr = swap ? f0 : f1, hr = swap ? h0 : h1;
             rig.bodyRoot = body;
+            if (HeadRenderer != null) rig.headRenderers = new[] { HeadRenderer };
             if (headBone != null && haveEye)
             {
                 // the eyes: inside the head, a little in front of its centre. The marker rides the head bone, which the avatar turns with your headset.
@@ -256,6 +259,7 @@ namespace Monk.Avatar
             hr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             hr.receiveShadows = false;
             hr.updateWhenOffscreen = true;
+            HeadRenderer = hr;
             return true;
         }
 

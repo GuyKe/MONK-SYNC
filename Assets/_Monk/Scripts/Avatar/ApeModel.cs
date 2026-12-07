@@ -176,6 +176,7 @@ namespace Monk.Avatar
         public Transform bodyRoot, headRoot, handL, handR;
         public ArmRig armL, armR;
         public Transform socketHead, socketFace, socketChest, socketTorso, socketWristL, socketWristR, socketFingerL, socketFingerR;
+        public Renderer[] headRenderers;                       // the head mesh: hidden from your own eyes only
         public Transform headBone;                             // the model's head bone: turned with your headset (null on the procedural ape)
         public Quaternion headBoneOffset = Quaternion.identity;
         public Transform eyeMarker;                            // where the model's eyes are (body space): pinned to the headset

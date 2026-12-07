@@ -34,7 +34,13 @@ namespace Monk.Avatar
         private void Start()
         {
             var cam = locomotion.head.GetComponent<Camera>();
+            if (cam == null) cam = locomotion.head.GetComponentInChildren<Camera>();
+            if (cam == null) cam = Camera.main;
+            _eyes = cam;
             if (cam != null) cam.cullingMask &= ~(1 << ApeModel.HiddenLayer);
+            // belt and braces: the head mesh is also switched off just for the frames your own eyes render, so it never shows in your view
+            // (whatever the camera's layer mask) but still shows in the mirror and to everyone else
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering += OnCameraRender;
             Rig.headRoot.SetParent(locomotion.head, false);
             Rig.headRoot.localPosition = new Vector3(0f, 0f, -0.03f);
             Rig.headRoot.localRotation = Quaternion.identity;
@@ -44,7 +50,21 @@ namespace Monk.Avatar
             Profile.Changed += OnProfile;
         }
 
-        private void OnDestroy() { Profile.Changed -= OnProfile; if (_container != null) Destroy(_container); }
+        private Camera _eyes;
+
+        private void OnCameraRender(UnityEngine.Rendering.ScriptableRenderContext ctx, Camera cam)
+        {
+            if (Rig == null || Rig.headRenderers == null) return;
+            bool mine = cam == _eyes || (_eyes == null && cam == Camera.main);
+            foreach (var r in Rig.headRenderers) if (r != null) r.enabled = !mine;
+        }
+
+        private void OnDestroy()
+        {
+            UnityEngine.Rendering.RenderPipelineManager.beginCameraRendering -= OnCameraRender;
+            Profile.Changed -= OnProfile;
+            if (_container != null) Destroy(_container);
+        }
         private void OnProfile()
         {
             if (Materials == null) return;
