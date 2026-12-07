@@ -231,24 +231,23 @@ namespace Monk.EditorTools
             Box(b, "VCR Slot", new Vector3(-4.4f, 0.58f, -6.295f), new Vector3(0.4f, 0.03f, 0.02f), A.Screen, 1f, false);
             var slot = new GameObject("Tape Slot").transform; slot.SetParent(b, false); slot.position = new Vector3(-4.4f, 0.64f, -6.5f); slot.rotation = Quaternion.Euler(90f, 0f, 0f);
 
-            // tape rack
+            // tape rack: two shelves of five (one tape per map)
             foreach (float y in new[] { 1.45f, 1.95f }) Box(b, "Tape Shelf", new Vector3(-7.7f, y, -6.78f), new Vector3(2.1f, 0.05f, 0.4f), A.WoodPanel, 1f, true, SurfaceKind.Wood, 0.03f);
             var deck = b.gameObject.AddComponent<VhsDeck>();
-            string[] titles = { "COURTYARD", "POOLROOMS", "THE OFFICE", "PARKING", "TAPE ?" };
-            var tapes = new VhsTape[5];
-            for (int i = 0; i < 5; i++)
+            string[] titles = { "COURTYARD", "HOTEL HALL", "RED HOUSE", "NIGHT HILL", "PICKET HILLS", "STAIRWELL", "FOGGY CITY", "BLUEBELLS", "MONOLITH", "TUBE WORLD" };
+            var tapes = new VhsTape[10];
+            for (int i = 0; i < 10; i++)
             {
-                float y = i < 3 ? 1.45f : 1.95f; float x = i < 3 ? -8.45f + i * 0.5f : -8.2f + (i - 3) * 0.55f;
+                float y = i < 5 ? 1.45f : 1.95f; float x = -8.4f + (i % 5) * 0.4f;
                 var pos = new Vector3(x, y + 0.025f + 0.05f, -6.74f);
-                var tape = Box(b, "VHS Tape " + titles[i], pos, new Vector3(0.19f, 0.1f, 0.03f), Tint(A.Plastic, new Color(0.12f, 0.12f, 0.13f)), 1f, true, SurfaceKind.Crate, 0.05f);
+                var tape = Box(b, "VHS Tape " + titles[i], pos, new Vector3(0.19f, 0.1f, 0.03f), Tint(A.Plastic, Color.HSVToRGB(i / 10f, 0.25f, 0.2f)), 1f, true, SurfaceKind.Crate, 0.05f);
                 Box(tape.transform, "Tape Label", pos + new Vector3(0f, 0f, 0.017f), new Vector3(0.17f, 0.07f, 0.004f), A.PaintWhite, 1f, false);
-                Text(tape.transform, titles[i], pos + new Vector3(0f, 0f, 0.021f), 0.02f, new Color(0.1f, 0.05f, 0.05f), FaceSouth);
+                Text(tape.transform, titles[i], pos + new Vector3(0f, 0f, 0.021f), Mathf.Min(0.02f, 0.15f / (titles[i].Length * 0.86f)), new Color(0.1f, 0.05f, 0.05f), FaceSouth);
                 var vt = tape.AddComponent<VhsTape>(); vt.deck = deck; vt.index = i; vt.title = titles[i]; vt.shelfPos = pos; vt.shelfRot = tape.transform.rotation;
                 tapes[i] = vt;
             }
             deck.tapes = tapes; deck.slot = slot; deck.screen = sr;
             deck.caption = Text(b, "", new Vector3(-5.0f, 1.65f, -6.96f), 0.07f, new Color(0.7f, 1f, 0.8f), FaceSouth);
-            deck.mapTape = 0;
             _vhs = deck;
             Text(b, "SLAP A TAPE TO CHOOSE A LEVEL", new Vector3(-6.2f, 2.5f, -6.96f), 0.07f, Warm, FaceSouth);
         }

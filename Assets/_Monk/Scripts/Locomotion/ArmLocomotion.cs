@@ -52,6 +52,14 @@ namespace Monk.Locomotion
         /// <summary>World position of the body sphere's centre.</summary>
         public Vector3 BodyPosition => BodyCenter();
 
+        /// <summary>Moves the whole rig without losing momentum (used to loop endless maps).</summary>
+        public void ShiftRig(Vector3 delta)
+        {
+            transform.position += delta;
+            _history?.Clear();
+            _initialised = false;
+        }
+
         /// <summary>Moves the rig so the head is at headPosition and clears all momentum.</summary>
         public void Teleport(Vector3 headPosition)
         {

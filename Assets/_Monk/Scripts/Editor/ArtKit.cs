@@ -16,7 +16,8 @@ namespace Monk.EditorTools
                 CrystalCyan, CrystalMagenta, CrystalAmber, Keycard, Sign, Cloud, Mirror, Fabric, Sonar, Fade, Green,
                 Moss, Root, Slime, Grate, PaintWhite, PaintYellow, ExitGreen, ExitRed, Dust, LightBeam, Steel, Spark,
                 Meadow, GrassBlades, Snow, Brick, ExitBlue, ExitGold, ExitPink, Pine, Plaid, WarmBeam,
-                Plaster, Paving, GrassCourt, Carpet, WoodPanel, Cardboard, MetalPanel, VendingBody, VendingGlow, WindowDark, WindowWarm, WindowBlue, Fluoro, Ceiling, TungstenBulb, CarpetMetal, ChalkWhite;
+                Plaster, Paving, GrassCourt, Carpet, WoodPanel, Cardboard, MetalPanel, VendingBody, VendingGlow, WindowDark, WindowWarm, WindowBlue, Fluoro, Ceiling, TungstenBulb, CarpetMetal, ChalkWhite,
+                HallPaper, HallCarpet, DoorWood, Asphalt, Tower, Bluebell, StripeCarpet, FieldGrass, CreamPaint, SkyDay, SkyNight, SkyTeal, CloudPuff, RoofRed, RoofBrown, RoofDark, WhiteHouse, Sea, FrameOff, FrameOn;
         }
 
         [MenuItem("Monk/Delete Generated Art")]
@@ -123,6 +124,7 @@ namespace Monk.EditorTools
             var sonarShader = Shader.Find("Monk/SonarGhost");
             s.Sonar = MatShader("Sonar", sonarShader ?? Shader.Find("Unlit/Color"), new Color(0.3f, 1f, 0.85f, 0.55f), null);
             BackroomsArt(s);
+            MapsArt(s);
             AssetDatabase.SaveAssets();
             return s;
         }

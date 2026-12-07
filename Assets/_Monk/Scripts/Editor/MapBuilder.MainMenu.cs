@@ -68,8 +68,14 @@ namespace Monk.EditorTools
             var sp = new GameObject("Menu Spawn").transform; sp.SetParent(g, false); sp.position = o + new Vector3(0f, 0.05f, -10f);
             _menuSpawn = sp;
             var pb = pad.gameObject.AddComponent<PlayButton>();
-            pb.pad = pad;
-            pb.destination = _outpostSpawn;      // set again once the spawn exists (see BuildBackrooms)
+            pb.pad = pad;                        // its destination (the breakroom spawn) is filled in once that exists (see BuildBackrooms)
+
+            // the MAPS pedestal: to the pictures gallery
+            Box(g, "Maps Pedestal", o + new Vector3(4.5f, 0.55f, 0f), new Vector3(1.6f, 1.1f, 1.2f), A.Steel, 1f, true, SurfaceKind.Metal, 0.05f);
+            Box(g, "Maps Pedestal Cap", o + new Vector3(4.5f, 1.14f, 0f), new Vector3(1.8f, 0.08f, 1.4f), A.Rust, 1f, false);
+            var mapsPad = MakePad(g, "MAPS", o + new Vector3(4.5f, 0.7f, -0.64f), Vector3.back, new Vector2(1.3f, 0.5f), new Color(0.85f, 0.75f, 0.4f));
+            BuildMapGallery(g, o + new Vector3(0f, 0f, 60f));
+            var mb = mapsPad.gameObject.AddComponent<PlayButton>(); mb.pad = mapsPad; mb.destination = _gallerySpawn; mb.message = "MAPS";
             AddZone(g, "Menu Atmosphere", Zone.Outpost, new Bounds(o + new Vector3(0f, 7f, 0f), new Vector3(2 * R + 4f, 18f, 2 * R + 4f)),
                 new Color(0.18f, 0.22f, 0.34f), 0.014f, new Color(0.36f, 0.4f, 0.55f), 0f, false, null, 0f);
         }

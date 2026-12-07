@@ -19,6 +19,7 @@ namespace Monk.World
         public Color ambient = new Color(0.4f, 0.4f, 0.4f);
         public float sun = 1f;
         public bool sky;
+        public Material skybox;              // used when 'sky' is set
         public AudioClip loop;
         public float loopVolume = 0.25f;
 
@@ -49,6 +50,7 @@ namespace Monk.World
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Flat;
             RenderSettings.ambientLight = Color.Lerp(RenderSettings.ambientLight, a.ambient, k);
             if (_sun != null) _sun.intensity = Mathf.Lerp(_sun.intensity, a.sun, k);
+            if (a.sky && a.skybox != null && RenderSettings.skybox != a.skybox) RenderSettings.skybox = a.skybox;
             if (_cam != null) { _cam.clearFlags = a.sky ? CameraClearFlags.Skybox : CameraClearFlags.SolidColor; _cam.backgroundColor = a.fog; }
             if (a.loop != _clip)
             {

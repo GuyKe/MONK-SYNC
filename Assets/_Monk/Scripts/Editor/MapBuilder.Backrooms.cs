@@ -50,11 +50,13 @@ namespace Monk.EditorTools
                 BuildCourtyard(_root);
                 Progress("Elevators", 0.7f);
                 BuildElevators(_root);
+                BuildPictureMaps(_root);
+                if (_vhs != null) _vhs.feedCams = _mapCams;
                 BuildMainMenu(_root, new Vector3(200f, 0f, 0f));
 
                 var sp = new GameObject("Spawn").transform; sp.SetParent(_root, false); sp.position = new Vector3(0f, 0.05f, -1.5f);
                 _outpostSpawn = sp; _atriumSpawn = sp; _labsSpawn = sp; _coolingSpawn = sp; _excSpawn = sp;
-                var menuBtn = _root.GetComponentInChildren<PlayButton>(true); if (menuBtn != null) menuBtn.destination = sp;
+                foreach (var pbn in _root.GetComponentsInChildren<PlayButton>(true)) if (pbn.destination == null) pbn.destination = sp;
 
                 // atmosphere: warm yellow-grey haze in the safe complex, pale cyan-grey in the courtyard
                 AddZone(_root, "Safe Room Atmosphere", Zone.Outpost, new Bounds(new Vector3(-12f, 3f, 0f), new Vector3(52f, 10f, 18f)),
@@ -134,7 +136,7 @@ namespace Monk.EditorTools
             var cam = camGo.AddComponent<Camera>();
             cam.fieldOfView = 80f; cam.nearClipPlane = 0.2f; cam.farClipPlane = 120f; cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.6f, 0.7f, 0.72f); cam.enabled = false;
             Box(g, "Camera Housing", camGo.transform.position + new Vector3(0f, 0.3f, 0f), new Vector3(0.4f, 0.3f, 0.6f), A.Steel, 1f, false);
-            if (_vhs != null) _vhs.feedCam = cam;
+            _mapCams[0] = cam;
 
             // stalkers
             var blocked = new List<Rect>();
@@ -261,7 +263,7 @@ namespace Monk.EditorTools
             var t = new GameObject("Stand Here").transform; t.SetParent(parent, false); t.position = world; return t;
         }
 
-        private static Elevator BuildElevator(Transform parent, string name, Vector3 doorCenter, Vector3 into, string floorName, out Vector3 stand)
+        private static Elevator BuildElevator(Transform parent, string name, Vector3 doorCenter, Vector3 into, string floorName, out Vector3 stand, bool freestanding = false)
         {
             Quaternion rot = Quaternion.LookRotation(into);
             Vector3 W(float x, float y, float z) => doorCenter + rot * new Vector3(x, y, z);
@@ -275,6 +277,14 @@ namespace Monk.EditorTools
             Part("Car Strip", new Vector3(0f, 2.57f, 2.4f), new Vector3(1.4f, 0.04f, 0.3f), A.Fluoro, false);
             Part("Handrail", new Vector3(-1.26f, 0.95f, 2.9f), new Vector3(0.06f, 0.06f, 2.4f), A.Gold, false);
             Part("Handrail", new Vector3(1.26f, 0.95f, 2.9f), new Vector3(0.06f, 0.06f, 2.4f), A.Gold, false);
+            if (freestanding)
+            {
+                // no wall to sit in: frame the doorway ourselves
+                Part("Jamb Left", new Vector3(-1.55f, 1.6f, 0.5f), new Vector3(1.1f, 3.2f, 1f), A.MetalPanel);
+                Part("Jamb Right", new Vector3(1.55f, 1.6f, 0.5f), new Vector3(1.1f, 3.2f, 1f), A.MetalPanel);
+                Part("Lintel", new Vector3(0f, 2.9f, 0.5f), new Vector3(2f, 0.6f, 1f), A.MetalPanel);
+                Part("Lintel Light", new Vector3(0f, 2.62f, -0.02f), new Vector3(1.6f, 0.1f, 0.04f), A.Fluoro, false);
+            }
             Spot(root.transform, "Car Light", W(0f, 2.2f, 2.4f), new Color(0.95f, 0.95f, 0.85f), 1.2f, 6f);
 
             var l = RBox(root.transform, "Door Left", W(-1.55f, 1.25f, 0.1f), new Vector3(1.05f, 2.5f, 0.1f), rot, A.Steel, 1.5f, true, SurfaceKind.Metal, 0.05f);

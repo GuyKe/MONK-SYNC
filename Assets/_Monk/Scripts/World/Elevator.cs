@@ -16,6 +16,8 @@ namespace Monk.World
         public Pad ridePad;
         public Transform destination;      // where you stand in the twin car
         public Elevator twin;
+        public Elevator[] mapTwins;        // if set: the twin and destination for each map, chosen by GameSettings.Level
+        public Transform[] mapDests;
         public ShapeText sign;
 
         private float _open = 1f;          // 1 = open, 0 = closed
@@ -46,9 +48,20 @@ namespace Monk.World
             if (!Mathf.Approximately(_open, _target)) SetDoors(Mathf.MoveTowards(_open, _target, Time.deltaTime / 1.1f));
         }
 
+        private bool Pick(out Elevator tw, out Transform dest)
+        {
+            tw = twin; dest = destination;
+            if (mapTwins != null && mapTwins.Length > 0)
+            {
+                int i = Mathf.Clamp(GameSettings.Level, 0, mapTwins.Length - 1);
+                tw = mapTwins[i]; dest = mapDests[i];
+            }
+            return tw != null && dest != null;
+        }
+
         public void Ride()
         {
-            if (_busy || twin == null || destination == null) return;
+            if (_busy || !Pick(out _, out _)) return;
             StartCoroutine(RideRoutine());
         }
 
@@ -67,11 +80,12 @@ namespace Monk.World
             yield return new WaitForSeconds(1.3f);
             _audio.PlayOneShot(Sfx.ElevatorRumble(), 0.9f);
             yield return new WaitForSeconds(2.4f);
-            twin.Close();
+            Pick(out var tw, out var dest);
+            tw.Close();
             var gm = GameManager.Instance;
-            if (gm != null) gm.TeleportTo(destination, 0.5f);
+            if (gm != null) gm.TeleportTo(dest, 0.5f);
             yield return new WaitForSeconds(1.6f);
-            twin.Arrive();
+            tw.Arrive();
             _busy = false;
         }
 

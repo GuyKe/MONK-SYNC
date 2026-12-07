@@ -15,8 +15,7 @@ namespace Monk.World
         public Transform slot;               // where a tape sits when loaded
         public Renderer screen;
         public ShapeText caption;
-        public Camera feedCam;               // security camera in the map (disabled; rendered manually)
-        public int mapTape = 0;              // which tape has a map
+        public Camera[] feedCams;            // one security camera per tape (disabled; rendered manually); null = no signal
         public float activeDistance = 14f;
 
         private VhsTape _loaded;
@@ -31,7 +30,6 @@ namespace Monk.World
             _noise = new Texture2D(48, 36, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
             _px = new Color32[48 * 36];
             _rt = new RenderTexture(256, 192, 16) { name = "VhsFeed" };
-            if (feedCam != null) { feedCam.targetTexture = _rt; feedCam.enabled = false; }
             _mat = new Material(screen.sharedMaterial);
             screen.sharedMaterial = _mat;
             int idx = Mathf.Clamp(GameSettings.Level, 0, tapes.Length - 1);
@@ -47,9 +45,12 @@ namespace Monk.World
             if (_loaded != null) StartCoroutine(Slide(_loaded, _loaded.shelfPos, _loaded.shelfRot, instant));
             _loaded = t;
             GameSettings.Level = t.index;
+            if (feedCams != null) for (int i = 0; i < feedCams.Length; i++) if (feedCams[i] != null) { feedCams[i].enabled = false; feedCams[i].targetTexture = i == t.index ? _rt : null; }
             StartCoroutine(Slide(t, slot.position, slot.rotation, instant));
-            if (caption != null) caption.Text = t.index == mapTape ? t.title + "\nLIVE FEED" : t.title + "\nNO SIGNAL";
+            if (caption != null) caption.Text = Cam(t.index) != null ? t.title + "\nLIVE FEED" : t.title + "\nNO SIGNAL";
         }
+
+        private Camera Cam(int i) => feedCams != null && i >= 0 && i < feedCams.Length ? feedCams[i] : null;
 
         private IEnumerator Slide(VhsTape t, Vector3 pos, Quaternion rot, bool instant)
         {
@@ -68,7 +69,8 @@ namespace Monk.World
         {
             var cam = Camera.main;
             if (cam == null || (cam.transform.position - transform.position).sqrMagnitude > activeDistance * activeDistance) return;
-            bool live = _loaded != null && _loaded.index == mapTape && feedCam != null;
+            var feedCam = _loaded != null ? Cam(_loaded.index) : null;
+            bool live = feedCam != null;
             if (live)
             {
                 if (_mat.mainTexture != _rt) _mat.mainTexture = _rt;

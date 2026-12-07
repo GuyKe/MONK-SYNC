@@ -8,6 +8,7 @@ namespace Monk.World
     {
         public Pad pad;
         public Transform destination;
+        public string message = "MAINTENANCE BREAKROOM";
 
         private void Start() { if (pad != null) pad.onPress = Go; }
 
@@ -16,7 +17,7 @@ namespace Monk.World
             var gm = GameManager.Instance;
             if (gm == null || destination == null || !gm.InGame) return;
             gm.TeleportTo(destination, 0.7f);
-            gm.Notify("MAINTENANCE BREAKROOM");
+            gm.Notify(message);
         }
     }
 }
