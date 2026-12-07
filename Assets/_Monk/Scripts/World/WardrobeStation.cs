@@ -17,7 +17,7 @@ namespace Monk.World
         private int _cat, _idx;
         private string _note = "";
         private float _noteUntil;
-        private static readonly CosSlot[] Slots = { CosSlot.Head, CosSlot.Face, CosSlot.Chest, CosSlot.Wrist, CosSlot.Tool };
+        private static readonly CosSlot[] Slots = { CosSlot.Head, CosSlot.Face, CosSlot.Chest, CosSlot.Torso, CosSlot.Wrist, CosSlot.Tool };
 
         private void Start()
         {

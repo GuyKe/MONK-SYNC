@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Monk.Avatar
 {
-    public enum CosSlot { Head, Face, Chest, Wrist, Tool }
+    public enum CosSlot { Head, Face, Chest, Wrist, Tool, Torso }
 
     public sealed class CosDef
     {
@@ -96,6 +96,70 @@ namespace Monk.Avatar
                 Shapes.Part(t, cyl, black, new Vector3(-0.14f, 0.16f, 0f), new Vector3(0.012f, 0.1f, 0.012f));
                 Shapes.Part(t, sph, green, new Vector3(-0.14f, 0.1f, 0.025f), Vector3.one * 0.02f);
             });
+
+            // ---- worn, liminal-industrial gear (PS1-flat materials)
+            Material canvas = Ps1.Make(new Color(0.46f, 0.42f, 0.3f), 9, 0.45f, "g_canvas");
+            Material canvasDark = Ps1.Make(new Color(0.3f, 0.28f, 0.2f), 10, 0.4f, "g_canvas2");
+            Material pocket = Ps1.Make(new Color(0.04f, 0.04f, 0.04f), 0, 0f, "g_pocket");
+            Material scrapMetal = Ps1.Make(new Color(0.42f, 0.44f, 0.46f), 11, 0.4f, "g_scrap");
+            Material scrapRust = Ps1.Make(new Color(0.45f, 0.28f, 0.18f), 12, 0.4f, "g_scrap2");
+            Material board = Ps1.Make(new Color(0.18f, 0.35f, 0.22f), 13, 0.3f, "g_board");
+            Material hazmat = Ps1.Make(new Color(0.72f, 0.62f, 0.16f), 14, 0.4f, "g_hazmat");
+            Material visorGlass = Mats.Particle(new Color(0.85f, 0.75f, 0.2f, 0.38f));
+            Material crack = Ps1.Make(new Color(0.08f, 0.07f, 0.04f), 0, 0f, "g_crack");
+            Material cord = Ps1.Make(new Color(0.5f, 0.52f, 0.5f), 15, 0.4f, "g_cord");
+            Material card = Ps1.Make(new Color(0.8f, 0.78f, 0.7f), 16, 0.5f, "g_card");
+            Material stripe = Ps1.Make(new Color(0.3f, 0.38f, 0.5f), 17, 0.5f, "g_stripe");
+            Material clip = Ps1.Make(new Color(0.15f, 0.15f, 0.16f), 0, 0.2f, "g_clip");
+            Material torch = Ps1.Glow(new Color(1f, 0.95f, 0.75f), 2.5f);
+
+            Add("chestlight", "CHEST LIGHT", CosSlot.Chest, 90, 1, t =>
+            {
+                Shapes.Part(t, box, clip, new Vector3(0f, 0.02f, 0.015f), new Vector3(0.1f, 0.12f, 0.05f));
+                Shapes.Part(t, cyl, clip, new Vector3(0f, 0.02f, 0.05f), new Vector3(0.085f, 0.04f, 0.085f), new Vector3(90f, 0f, 0f));
+                Shapes.Part(t, cyl, torch, new Vector3(0f, 0.02f, 0.075f), new Vector3(0.065f, 0.006f, 0.065f), new Vector3(90f, 0f, 0f));
+                Shapes.Part(t, box, canvasDark, new Vector3(0f, 0.02f, -0.01f), new Vector3(0.2f, 0.04f, 0.02f));
+            });
+            Add("lanyard", "VISITOR LANYARD", CosSlot.Chest, 40, 1, t =>
+            {
+                foreach (float sx in new[] { -1f, 1f })
+                    Shapes.Part(t, box, cord, new Vector3(0.1f * sx, 0.17f, -0.01f), new Vector3(0.02f, 0.4f, 0.012f), new Vector3(0f, 0f, 14f * sx));
+                Shapes.Part(t, box, clip, new Vector3(0f, -0.05f, 0.005f), new Vector3(0.04f, 0.03f, 0.02f));
+                Shapes.Part(t, box, card, new Vector3(0f, -0.14f, 0.0f), new Vector3(0.13f, 0.17f, 0.012f));
+                Shapes.Part(t, box, stripe, new Vector3(0f, -0.09f, 0.008f), new Vector3(0.13f, 0.04f, 0.004f));
+                var txt = ShapeText.Create(t, "VISITOR", t.position, 0.02f, new Color(0.25f, 0.22f, 0.2f), null, ShapeText.Anchor.Center);
+                txt.transform.SetParent(t, false); txt.transform.localPosition = new Vector3(0f, -0.15f, 0.012f); txt.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            });
+            Add("hazmat", "CRACKED HAZMAT VISOR", CosSlot.Face, 120, 2, t =>
+            {
+                Shapes.Part(t, sph, visorGlass, new Vector3(0f, 0.05f, 0.0f), new Vector3(0.36f, 0.19f, 0.07f));
+                Shapes.Part(t, box, hazmat, new Vector3(0f, 0.15f, 0.0f), new Vector3(0.37f, 0.03f, 0.07f));
+                Shapes.Part(t, box, hazmat, new Vector3(0f, -0.05f, 0.0f), new Vector3(0.37f, 0.03f, 0.07f));
+                foreach (float sx in new[] { -1f, 1f }) Shapes.Part(t, box, hazmat, new Vector3(0.18f * sx, 0.05f, 0.0f), new Vector3(0.03f, 0.2f, 0.07f));
+                Shapes.Part(t, box, crack, new Vector3(0.05f, 0.07f, 0.04f), new Vector3(0.012f, 0.16f, 0.004f), new Vector3(0f, 0f, 25f));
+                Shapes.Part(t, box, crack, new Vector3(0.09f, 0.1f, 0.04f), new Vector3(0.008f, 0.08f, 0.004f), new Vector3(0f, 0f, -35f));
+                Shapes.Part(t, box, crack, new Vector3(0.0f, 0.02f, 0.04f), new Vector3(0.1f, 0.008f, 0.004f), new Vector3(0f, 0f, 10f));
+                Shapes.Part(t, box, crack, new Vector3(-0.08f, 0.0f, 0.04f), new Vector3(0.008f, 0.12f, 0.004f), new Vector3(0f, 0f, -15f));
+            });
+            Add("harness", "CANVAS HARNESS", CosSlot.Torso, 100, 2, t =>
+            {
+                // crossed shoulder straps, a belt, and three slots for scavenged scrap (two filled, one empty)
+                foreach (float sx in new[] { -1f, 1f })
+                    Shapes.Part(t, box, canvas, new Vector3(0.2f * sx, 0.12f, 0.19f), new Vector3(0.07f, 0.5f, 0.03f), new Vector3(0f, 0f, -22f * sx));
+                Shapes.Part(t, box, canvas, new Vector3(0f, -0.28f, 0.1f), new Vector3(0.5f, 0.07f, 0.28f));
+                Shapes.Part(t, box, canvasDark, new Vector3(0f, -0.1f, 0.2f), new Vector3(0.44f, 0.2f, 0.03f));
+                for (int i = 0; i < 3; i++)
+                {
+                    float x = -0.14f + i * 0.14f;
+                    Shapes.Part(t, box, pocket, new Vector3(x, -0.095f, 0.22f), new Vector3(0.1f, 0.15f, 0.02f));              // the open slot
+                    Shapes.Part(t, box, canvas, new Vector3(x, -0.165f, 0.235f), new Vector3(0.11f, 0.05f, 0.02f));           // its front flap
+                }
+                Shapes.Part(t, box, scrapMetal, new Vector3(-0.14f, -0.02f, 0.225f), new Vector3(0.02f, 0.13f, 0.02f), new Vector3(0f, 0f, 12f));     // a bent pipe
+                Shapes.Part(t, box, scrapRust, new Vector3(-0.12f, -0.03f, 0.232f), new Vector3(0.05f, 0.07f, 0.01f), new Vector3(0f, 0f, -20f));
+                Shapes.Part(t, box, board, new Vector3(0f, -0.03f, 0.228f), new Vector3(0.07f, 0.09f, 0.012f), new Vector3(0f, 0f, 8f));            // a circuit board
+                Shapes.Part(t, cyl, scrapMetal, new Vector3(-0.02f, 0.01f, 0.23f), new Vector3(0.012f, 0.05f, 0.012f), new Vector3(0f, 0f, 30f));
+            });
+            Add("none_torso", "NONE", CosSlot.Torso, 0, 1, t => { });
 
             Add("none_wrist", "NONE", CosSlot.Wrist, 0, 1, t => { });
             Add("monitor", "WRIST MONITOR", CosSlot.Wrist, 0, 1, t =>

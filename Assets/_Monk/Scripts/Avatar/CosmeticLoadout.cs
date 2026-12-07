@@ -26,6 +26,7 @@ namespace Monk.Avatar
                 case CosSlot.Head: return r.socketHead;
                 case CosSlot.Face: return r.socketFace;
                 case CosSlot.Chest: return r.socketChest;
+                case CosSlot.Torso: return r.socketTorso;
                 case CosSlot.Wrist: return r.socketWristL;
                 default: return r.socketWristR;
             }
@@ -46,7 +47,8 @@ namespace Monk.Avatar
             def?.build(host.transform);
             foreach (var t in host.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = host.layer;
             _spawned[s] = host;
-            if (def != null && def.id == "flashlight") AttachLight(host.transform);
+            if (def != null && def.id == "flashlight") AttachLight(host.transform, new Vector3(0f, 0.04f, 0.17f), false);
+            if (def != null && def.id == "chestlight") AttachLight(host.transform, new Vector3(0f, 0.02f, 0.09f), true);
             if (def != null && def.id == "monitor") WristMonitorBuilder.Attach(host.transform);
         }
 
@@ -63,11 +65,11 @@ namespace Monk.Avatar
             }
         }
 
-        private static void AttachLight(Transform host)
+        private static void AttachLight(Transform host, Vector3 pos, bool flicker)
         {
             var go = new GameObject("Flashlight Beam");
             go.transform.SetParent(host, false);
-            go.transform.localPosition = new Vector3(0f, 0.04f, 0.17f);
+            go.transform.localPosition = pos;
             var l = go.AddComponent<Light>();
             l.type = LightType.Spot;
             l.spotAngle = 55f;
@@ -75,6 +77,7 @@ namespace Monk.Avatar
             l.intensity = 2.5f;
             l.shadows = LightShadows.None;
             go.AddComponent<FlashlightSwitch>();
+            if (flicker) go.AddComponent<FlashlightFlicker>();
         }
     }
 }

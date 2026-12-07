@@ -69,6 +69,7 @@ namespace Monk.EditorTools
                 }
 
                 BuildCrushDoor(_root, new Vector3(30f, 0f, 0f));
+                BuildMirror(_root, new Vector3(9f, 0f, -6f));
 
                 // sky, sun, fog
                 var sunGo = new GameObject("Sun"); sunGo.transform.SetParent(_root, false);
@@ -146,6 +147,27 @@ namespace Monk.EditorTools
             Box(g, "Room Lamp", new Vector3(X + 7f, 4.95f, 0f), new Vector3(3f, 0.1f, 0.5f), A.PanelOn, 1f, false);
             Text(g, "YOU MADE IT", new Vector3(X + 13.78f, 3f, 0f), 0.4f, new Color(0.4f, 1f, 0.5f), Quaternion.Euler(0f, -90f, 0f));
             Spot(g, "Room Light", new Vector3(X + 7f, 4.4f, 0f), new Color(1f, 0.9f, 0.7f), 1.4f, 14f);
+        }
+
+        /// <summary>A free-standing full-length mirror facing the spawn (-X), to see your ape, your jaw flapping, and your gear.</summary>
+        private static void BuildMirror(Transform parent, Vector3 pos)
+        {
+            var g = Group(parent, "Mirror");
+            Box(g, "Mirror Back", pos + new Vector3(0.12f, 1.7f, 0f), new Vector3(0.1f, 3.3f, 3.7f), A.Steel, 1f, true, SurfaceKind.Metal, 0.05f);
+            Box(g, "Mirror Frame Top", pos + new Vector3(0.0f, 3.38f, 0f), new Vector3(0.18f, 0.16f, 3.8f), A.Rust, 1f, false);
+            Box(g, "Mirror Frame Bottom", pos + new Vector3(0.0f, 0.1f, 0f), new Vector3(0.18f, 0.16f, 3.8f), A.Rust, 1f, false);
+            foreach (float z in new[] { -1.9f, 1.9f }) Box(g, "Mirror Frame Side", pos + new Vector3(0.0f, 1.74f, z), new Vector3(0.18f, 3.3f, 0.16f), A.Rust, 1f, false);
+            foreach (float z in new[] { -1.6f, 1.6f }) Box(g, "Mirror Foot", pos + new Vector3(0.3f, 0.25f, z), new Vector3(0.9f, 0.5f, 0.18f), A.Steel, 1f, true, SurfaceKind.Metal, 0.05f);
+            var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            Object.DestroyImmediate(quad.GetComponent<Collider>());
+            quad.name = "Mirror";
+            quad.transform.SetParent(g, false);
+            quad.transform.SetPositionAndRotation(pos + new Vector3(0.05f, 1.74f, 0f), Quaternion.LookRotation(Vector3.right));   // a Quad faces -Z: its face looks toward -X, at the spawn
+            quad.transform.localScale = new Vector3(3.6f, 3.1f, 1f);
+            var mr = quad.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = A.Mirror; mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            var m = quad.AddComponent<MirrorSurface>(); m.surface = mr; m.mirrorMaterial = A.Mirror; m.activeDistance = 16f;
+            Text(g, "MIRROR", new Vector3(pos.x - 0.2f, 3.75f, pos.z), 0.3f, new Color(0.7f, 0.9f, 0.8f), Quaternion.Euler(0f, 90f, 0f));
         }
     }
 }

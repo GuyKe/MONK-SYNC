@@ -40,6 +40,7 @@ namespace Monk.Avatar
             Rig.headRoot.localRotation = Quaternion.identity;
             foreach (var v in new[] { locomotion.leftVisual, locomotion.rightVisual })
                 if (v != null && v.TryGetComponent<Renderer>(out var r)) r.enabled = false;
+            Rig.headRoot.gameObject.AddComponent<EyeShine>().lenses = Rig.eyeLenses;
             Profile.Changed += OnProfile;
         }
 
@@ -51,6 +52,7 @@ namespace Monk.Avatar
             if (!Profile.FurIsSpecial)
             {
                 Materials.fur.DisableKeyword("_EMISSION");
+                Materials.fur.SetColor("_EmissionColor", Color.black);
                 if (Materials.fur.HasProperty("_Metallic")) { Materials.fur.SetFloat("_Metallic", 0f); Materials.fur.SetFloat("_Smoothness", 0.12f); }
             }
         }
@@ -101,33 +103,64 @@ namespace Monk.Avatar
             }
         }
 
+        private MicMonitor _mic;
+        private Quaternion _yawSmooth = Quaternion.identity;
+        private Vector3 _bodyPos, _bodyVel;
+        private bool _ikInit;
+        private Vector3 _hintL = new Vector3(-0.4f, -1f, -0.5f), _hintR = new Vector3(0.4f, -1f, -0.5f);
+        private float _jaw;
+
         private void LateUpdate()
         {
             FurEffects();
             if (Rig == null || locomotion == null || locomotion.head == null) return;
+            if (_mic == null) _mic = GetComponent<MicMonitor>();
             Transform head = locomotion.head;
+            float dt = Time.deltaTime;
             Vector3 fwd = Vector3.ProjectOnPlane(head.forward, Vector3.up);
             if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.ProjectOnPlane(head.up, Vector3.up);
-            Quaternion yaw = Quaternion.LookRotation(fwd.normalized, Vector3.up);
+            Quaternion headYaw = Quaternion.LookRotation(fwd.normalized, Vector3.up);
+
+            // IK, smoothed: the chest turns toward where your head and your hands are pointing, a little behind them, and follows your head softly
+            Vector3 hl = locomotion.leftVisual.position, hr = locomotion.rightVisual.position;
+            Vector3 toHands = Vector3.ProjectOnPlane((hl + hr) * 0.5f - head.position, Vector3.up);
+            Quaternion targetYaw = headYaw;
+            if (toHands.sqrMagnitude > 0.04f && Vector3.Dot(toHands.normalized, fwd.normalized) > 0.2f)
+                targetYaw = Quaternion.Slerp(headYaw, Quaternion.LookRotation(toHands.normalized, Vector3.up), 0.3f);
+            if (!_ikInit) { _yawSmooth = targetYaw; _ikInit = true; }
+            _yawSmooth = Quaternion.Slerp(_yawSmooth, targetYaw, 1f - Mathf.Exp(-9f * dt));
+            Quaternion yaw = _yawSmooth;
 
             // The torso tilts with your head pitch and leans into the way you are moving.
             Vector3 v = Quaternion.Inverse(yaw) * locomotion.Velocity;
             float pitch = Mathf.Clamp(Vector3.SignedAngle(Vector3.ProjectOnPlane(head.forward, head.right), fwd.normalized, head.right) * -0.35f, -25f, 35f);
-            Quaternion target = Quaternion.Euler(pitch + Mathf.Clamp(v.z * 2.5f, -25f, 30f), 0f, Mathf.Clamp(-v.x * 2.5f, -20f, 20f));
-            _tilt = Quaternion.Slerp(_tilt, target, 1f - Mathf.Exp(-10f * Time.deltaTime));
+            Quaternion target = Quaternion.Euler(pitch + 12f + Mathf.Clamp(v.z * 2.5f, -25f, 30f), 0f, Mathf.Clamp(-v.x * 2.5f, -20f, 20f));      // +12: the hunch
+            _tilt = Quaternion.Slerp(_tilt, target, 1f - Mathf.Exp(-10f * dt));
 
             Transform b = Rig.bodyRoot;
             b.rotation = yaw * _tilt;
-            b.position = head.position + yaw * new Vector3(0f, -0.33f, -0.07f);
+            Vector3 wantPos = head.position + yaw * new Vector3(0f, -0.4f, -0.1f);
+            _bodyPos = _ikInit && (_bodyPos - wantPos).sqrMagnitude < 4f ? Vector3.SmoothDamp(_bodyPos, wantPos, ref _bodyVel, 0.04f) : wantPos;
+            b.position = _bodyPos;
 
             Vector3 sl = b.TransformPoint(Rig.shoulderL), sr = b.TransformPoint(Rig.shoulderR);
-            Vector3 hl = locomotion.leftVisual.position, hr = locomotion.rightVisual.position;
-            Rig.armL.Pose(sl, hl, b.rotation * new Vector3(-0.4f, -1f, -0.5f));
-            Rig.armR.Pose(sr, hr, b.rotation * new Vector3(0.4f, -1f, -0.5f));
+            _hintL = Vector3.Lerp(_hintL, b.rotation * new Vector3(-0.4f, -1f, -0.5f), 1f - Mathf.Exp(-12f * dt));
+            _hintR = Vector3.Lerp(_hintR, b.rotation * new Vector3(0.4f, -1f, -0.5f), 1f - Mathf.Exp(-12f * dt));
+            Rig.armL.Pose(sl, hl, _hintL);
+            Rig.armR.Pose(sr, hr, _hintR);
             if (IsArmLost(HandSide.Left)) CutArm(0, Rig.armL, sl, hl);
             if (IsArmLost(HandSide.Right)) CutArm(1, Rig.armR, sr, hr);
             Rig.handL.SetPositionAndRotation(hl, locomotion.leftVisual.rotation);
             Rig.handR.SetPositionAndRotation(hr, locomotion.rightVisual.rotation);
+
+            // the jaw flaps open and shut as you speak
+            if (Rig.jaw != null)
+            {
+                float lvl = _mic != null ? Mathf.InverseLerp(0.06f, 0.4f, _mic.Level) : 0f;
+                float flap = lvl * (0.45f + 0.55f * Mathf.Abs(Mathf.Sin(Time.time * 13f)));
+                _jaw = Mathf.Lerp(_jaw, flap, 1f - Mathf.Exp(-25f * dt));
+                Rig.jaw.localRotation = Quaternion.Euler(_jaw * 32f, 0f, 0f);
+            }
         }
 
         private void CutArm(int i, ArmRig arm, Vector3 shoulder, Vector3 hand)
