@@ -18,6 +18,7 @@ namespace Monk.Avatar
         {
             new[] { "Bone_004_L", "Bone_005_L", "Bone_006_L", "Bone_004_R", "Bone_005_R", "Bone_006_R" },
             new[] { "Bone.005.L", "Bone.006.L", "Bone.007.L", "Bone.005.R", "Bone.006.R", "Bone.007.R" },
+            new[] { "UpperArm_L", "LowerArm_L", "Hand_L", "UpperArm_R", "LowerArm_R", "Hand_R" },      // Gorilla_rigged_v4.glb
         };
         [System.ThreadStatic] private static Renderer HeadRenderer;      // set by SplitHead for the rig being built
         private static readonly string[] HeadNames = { "Bone_002", "Head", "head", "Bone.002" };
@@ -39,7 +40,7 @@ namespace Monk.Avatar
             var smrs = model.GetComponentsInChildren<SkinnedMeshRenderer>(true);
             SkinnedMeshRenderer smr = null;
             foreach (var r in smrs)
-                if (r.sharedMesh != null && (smr == null || r.sharedMesh.subMeshCount > smr.sharedMesh.subMeshCount || (r.sharedMesh.subMeshCount == smr.sharedMesh.subMeshCount && r.sharedMesh.vertexCount > smr.sharedMesh.vertexCount))) smr = r;
+                if (r.sharedMesh != null && r.sharedMesh.isReadable && (smr == null || r.sharedMesh.subMeshCount > smr.sharedMesh.subMeshCount || (r.sharedMesh.subMeshCount == smr.sharedMesh.subMeshCount && r.sharedMesh.vertexCount > smr.sharedMesh.vertexCount))) smr = r;
             Transform u0 = null, f0 = null, h0 = null, u1 = null, f1 = null, h1 = null;
             foreach (var set in ArmNames)
             {
@@ -104,13 +105,18 @@ namespace Monk.Avatar
                     else chestSub = i;
                 }
             }
-            BuildMaterials(m);
-            var mats = new Material[subs];
-            for (int i = 0; i < subs; i++) mats[i] = i == chestSub ? m.chest : m.fur;      // the face patch is left plain: this player has no face
-            smr.sharedMaterials = mats;
+            // a model that brings its own textured face (Gorilla_rigged_v4.glb) keeps its own materials and look
+            bool ownLook = faceSub >= 0 && faceSub < named.Length && named[faceSub] != null && named[faceSub].mainTexture != null;
+            if (!ownLook)
+            {
+                BuildMaterials(m);
+                var mats = new Material[subs];
+                for (int i = 0; i < subs; i++) mats[i] = i == chestSub ? m.chest : m.fur;      // the face patch is left plain: this player has no face
+                smr.sharedMaterials = mats;
+            }
             foreach (var r in smrs)
             {
-                if (r != smr && r.sharedMesh != null)
+                if (!ownLook && r != smr && r.sharedMesh != null)
                 {
                     var plain = new Material[Mathf.Max(1, r.sharedMesh.subMeshCount)];
                     for (int i = 0; i < plain.Length; i++) plain[i] = m.fur;
@@ -127,7 +133,7 @@ namespace Monk.Avatar
             {
                 Vector3 d = body.InverseTransformPoint(smr.transform.TransformPoint(centre[faceSub])) - body.InverseTransformPoint(smr.transform.TransformPoint(all));
                 d.y = 0f;
-                if (d.sqrMagnitude > 1e-8f) faceDir = d.normalized;
+                if (d.sqrMagnitude > (ownLook ? 0.0025f : 1e-8f)) faceDir = d.normalized;      // glTF models face +Z already; trust the centroid only when it is clear
             }
             holder.localRotation = Quaternion.FromToRotation(faceDir, Vector3.forward);
             if (faceSub >= 0)
