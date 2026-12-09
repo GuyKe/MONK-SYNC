@@ -22,7 +22,7 @@ namespace Monk.EditorTools
         private static readonly Vector3 CaveCentre = new Vector3(0f, 0f, 330f);
         private const float CaveSpan = 100f;       // the cave's longest side, metres (its file has no sensible real-world scale)
 
-        [MenuItem("Monk/Build Forest and Cave")]
+        [MenuItem("Monk/Stored Maps/Build Forest and Cave")]
         public static void BuildForestCaveMenu() => BuildForestCave();
 
         public static void BuildForestCave()
